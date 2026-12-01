@@ -70,6 +70,7 @@ export function stylePreview(next, force = false) {
     '/examples/' + style + '.mp4',
     '/examples/' + style + '.jpg',
     styleNames[style],
+    0.1, // Display the sample's opening frame as soon as its metadata is available.
   );
 }
 export function showExport(row) {
@@ -154,8 +155,6 @@ export async function loadExports() {
 }
 for (const event of ['timeupdate', 'play', 'pause', 'loadedmetadata', 'volumechange', 'emptied'])
   video.addEventListener(event, playback);
-// Once the sample is decoded, show its native frame at the video's own aspect ratio.
-video.addEventListener('loadeddata', () => video.removeAttribute('poster'));
 video.addEventListener('loadedmetadata', () => {
   if (resumeAt > 0 && Number.isFinite(video.duration)) video.currentTime = Math.min(resumeAt, video.duration);
   resumeAt = 0;
