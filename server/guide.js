@@ -19,9 +19,11 @@ function fitnessLists() {
 
 export function agentGuide(theme, niche) {
   const style = requestStyle(theme, niche);
-  if (isFitness({ theme, niche })) return fs.readFileSync(path.join(ROOT, "AGENT_FITNESS.md"), "utf8") + fitnessLists() +
+  const fitness = isFitness({ theme, niche });
+  const guide = fs.readFileSync(path.join(ROOT, "prompts", "styles", (fitness ? "fitness" : style.id) + ".md"), "utf8");
+  if (fitness) return guide + fitnessLists() +
     "\n\n## GainScan narrated workout lessons\nUse this format for gym instruction about a catalog exercise. Write one workout section per narration paragraph, in order. Repeat an exercise with another view to teach a different phase. Use brief, specific form cues based on the script. Use dose for sets, reps or tempo when provided. Use the moves format above for the anatomical plank mannequin.\n" +
     '{"workout":[{"exercise":"bench-press","view":"three-quarter","cue":"Keep your feet planted","dose":"3 sets of 8"}]}\nViews: three-quarter, front, side, back. The studio times each section to its paragraph and adds captions. Repetition clips loop. Setup and finish clips hold their final pose. Optional playback: once or repeat.\n' +
     workoutCatalog().map(e => e.id + " — " + e.title).join("\n");
-  return fs.readFileSync(path.join(ROOT, `AGENT_${style.id.toUpperCase()}.md`), "utf8");
+  return guide;
 }

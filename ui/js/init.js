@@ -62,7 +62,7 @@
     const th = $("theme").value, back = `📋 Скопировать инструкцию: «${guideName()}»`;
     return copyBtn($("guideBtn"), back, async () => {
       const r = await fetch("/api/agent-guide?theme=" + encodeURIComponent(th));
-      if (!r.ok) throw new Error("файл инструкции не найден рядом с server.js");
+      if (!r.ok) throw new Error("не удалось загрузить инструкцию для выбранного стиля");
       await navigator.clipboard.writeText(await r.text());
     }, "✅ Скопировано — вставьте в чат с ИИ вместе с текстом", 3000)();
   };

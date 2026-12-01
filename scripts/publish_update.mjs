@@ -23,7 +23,7 @@ export const PRIVATE = ["AGENT_FLAT_HERO.md", "src/flat/hero.tsx", "src/flat/set
   "src/demos/FlatSetsCheck.tsx", "src/demos/FlatUICheck.tsx", "src/demos/FlatFocusCheck.tsx",
   "src/demos/Place3DCheck.tsx",
   // личная ниша fitness «Фитнес» (Blender): инструкция, библиотека персонажа, скрипты Blender, наложение; server/fitness.js — общий
-  "AGENT_FITNESS.md", "fitness/", "server/fitness/", "src/fitness/", "ui/examples/fitness.jpg", "ui/examples/fitness.mp4"];
+  "prompts/styles/fitness.md", "fitness/", "server/fitness/", "src/fitness/", "ui/examples/fitness.jpg", "ui/examples/fitness.mp4"];
 export const STUBS = ["src/flat/private.tsx", "src/demos/private.ts"];
 const SKIP = [...EXCLUDE, ...PRIVATE, ...STUBS];
 const excluded = (f) => [...EXCLUDE, ...PRIVATE].some((p) => f === p || (p.endsWith("/") && f.startsWith(p)));

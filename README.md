@@ -26,6 +26,10 @@ The resolution, frame rate, and aspect ratio controls sit above Make video. The 
 
 The writer, render queue, published files, and project history use this checkout. Provider account settings are available in Full Studio. This installation defaults to the signed-in Codex writer. Other writer and voice services use their own credentials. Blender and Chatterbox use this machine’s installed GPU runtimes. Run `./start.sh --check-gpu` to check both.
 
+## Project files
+
+Studio reads its [style guides](prompts/styles/) when it builds writer instructions. The [UI redesign brief](prompts/ui-redesign.txt) lives alongside the other prompts. For local fitness settings, copy the [example configuration](config/studio-private.example.json) to `studio-private.json` in the project root.
+
 ## Development and comparison
 
 The installed desktop copy includes Node.js 24, FFmpeg, npm dependencies, and a Python 3.12 virtual environment. For development commands in this checkout, put the bundled tools on the shell path.

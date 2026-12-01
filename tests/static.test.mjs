@@ -11,7 +11,7 @@ const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const run = (cmd, args) => spawnSync(cmd, args, { cwd: ROOT, encoding: "utf8", shell: process.platform === "win32" && cmd === "npx", windowsHide: true });
 
 test("TypeScript: код студии без ошибок типов", { timeout: 300000 }, () => {
-  const r = run("npx", ["tsc", "--noEmit", "-p", "tsconfig.check.json"]);
+  const r = run("npx", ["tsc", "--noEmit", "-p", "config/tsconfig.check.json"]);
   // сцена ИИ (agent-workspace/Scene.tsx, её тянет Root.tsx) — не код студии: её ошибки ловит сборка (server/typecheck.js)
   const errs = (r.stdout + r.stderr).split(/\r?\n/).filter((l) => /error TS\d+/.test(l) && !/^agent-workspace[\/]/.test(l));
   assert.ok(r.status === 0 || (errs.length === 0 && /agent-workspace/.test(r.stdout)), (r.stdout + r.stderr).slice(-3000));
@@ -72,8 +72,8 @@ test("Python: скрипты компилируются", () => {
 });
 
 test("Инструкции для ИИ на месте и в UTF-8", () => {
-  for (const f of ["AGENT_ANIME.md", "AGENT_CHALKGYM.md", "AGENT_SECONDLOOK.md", "AGENT_FITNESS.md"]) {
-    const guide = fs.readFileSync(path.join(ROOT, f), "utf8");
+  for (const f of ["anime.md", "chalkgym.md", "secondlook.md", "fitness.md"]) {
+    const guide = fs.readFileSync(path.join(ROOT, "prompts", "styles", f), "utf8");
     assert.ok(guide.length > 3000 && !guide.includes("�"), f);
   }
 });
