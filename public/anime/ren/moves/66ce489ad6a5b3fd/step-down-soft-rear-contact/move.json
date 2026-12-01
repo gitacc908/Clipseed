@@ -1,0 +1,9 @@
+{
+  "description": "Three equal-width sprite panels in one horizontal row. Center each full-body pose and its entire low gray step inside its own third, with generous blank margins and fully blank vertical gutters at the one-third and two-thirds boundaries. Keep every floor mark, shadow, shoe and platform edge inside its panel. Use the same athlete, scale, fixed right-facing side view and floor height throughout. First, stand upright with both feet flat on the step. Second, reach the rear foot back toward the floor while slowly bending the planted front knee and hip. Third, hold the rear forefoot softly touching the floor behind the step, rear heel raised and front knee and hip still bent. Keep the full front sole flat on the platform through the final pose. Use a separate short floor line inside each panel.",
+  "kind": "movement",
+  "size": [
+    496,
+    656
+  ],
+  "frames": 3
+}

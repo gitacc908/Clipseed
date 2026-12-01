@@ -1,0 +1,310 @@
+/* палитра «Спокойный графит» (светлая — приглушена на 5 %). Тема: светлая, тёмная или как в системе (ui/js/theme.js ставит data-theme на <html>;
+   без него — prefers-color-scheme). Цвета — только переменные ниже: тёмная тема — это одна замена значений */
+:root {
+  color-scheme:light;
+  --bg:#e5e6e8; --panel:#f2f2f2; --field:#f2f2f2; --soft:#ebecee; --line:#d5d8dc; --text:#1f2328; --mute:#6b7280;
+  --accent:#4e7aae; --accent-soft:#d8e0ea; --on-accent:#ffffff;
+  --ok:#3f7d5c; --ok-soft:#dbe6df; --ok-line:#9ccab0;
+  --bad:#b4483f; --bad-soft:#eee1df; --bad-line:#ebc3be;
+  --warn-soft:#eee8d9; --warn-line:#ebd9a8; --warn-text:#6b5418;
+  --track:#dbdde1; --code:#4b5563; --thumb:#e2e4e7; --star:#e0a43a; --star-off:#c7cbd1;
+  --shadow:0 1px 2px rgba(16,24,40,.05), 0 6px 20px rgba(16,24,40,.06);
+  --media-chip:rgba(0,0,0,.62); --media-text:#ffffff; /* надписи поверх видео и картинок — одинаковые в обеих темах */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+  color-scheme:dark;
+  --bg:#15171b; --panel:#1e2127; --field:#171a1f; --soft:#1a1d22; --line:#2e333b; --text:#e5e8ec; --mute:#9aa3af;
+  --accent:#93b5e1; --accent-soft:#253447; --on-accent:#15171b;
+  --ok:#7db394; --ok-soft:#1e2e26; --ok-line:#3e6b53;
+  --bad:#e39a92; --bad-soft:#3a2224; --bad-line:#6b3a3a;
+  --warn-soft:#332c1c; --warn-line:#5e4e2a; --warn-text:#e3cb8e;
+  --track:#2a2f37; --code:#aeb6c2; --thumb:#252930; --star:#e0b356; --star-off:#4a5059;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --bg:#15171b; --panel:#1e2127; --field:#171a1f; --soft:#1a1d22; --line:#2e333b; --text:#e5e8ec; --mute:#9aa3af;
+  --accent:#93b5e1; --accent-soft:#253447; --on-accent:#15171b;
+  --ok:#7db394; --ok-soft:#1e2e26; --ok-line:#3e6b53;
+  --bad:#e39a92; --bad-soft:#3a2224; --bad-line:#6b3a3a;
+  --warn-soft:#332c1c; --warn-line:#5e4e2a; --warn-text:#e3cb8e;
+  --track:#2a2f37; --code:#aeb6c2; --thumb:#252930; --star:#e0b356; --star-off:#4a5059;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.25);
+}
+* { box-sizing:border-box; }
+html { scrollbar-gutter:stable; } /* место под полосу прокрутки всегда: шаг раскрылся — страница не сдвигается вбок */
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 "Segoe UI", system-ui, sans-serif; }
+header { max-width:1120px; margin:0 auto; padding:22px 20px 6px; display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; }
+header h1 { margin:0; font-size:22px; white-space:nowrap; }
+header span { color:var(--mute); font-size:13px; }
+header > span { flex:1 1 240px; min-width:0; } /* подзаголовок: уже не помещается — шапка переносится строкой, а не сжимает его в столбик */
+/* версия и обновление программы (папка обновлений на Google Диске) */
+header .upd { margin-left:auto; display:flex; align-items:center; gap:8px; white-space:nowrap; }
+header .upd #updVer { cursor:pointer; }
+header .upd button { padding:5px 12px; font-size:13px; }
+header .upd button.ready { background:var(--ok); border-color:var(--ok); color:var(--on-accent); font-weight:600; }
+header .upd button:disabled { opacity:.45; cursor:default; }
+/* тема окна: светлая / тёмная / как в системе (ui/js/theme.js) */
+.theme { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.theme button { border:0; border-radius:0; padding:4px 10px; font-size:13px; color:var(--mute); background:var(--panel); }
+.theme button.on { background:var(--accent-soft); color:var(--accent); font-weight:600; }
+.upd-box { max-width:1080px; margin:6px auto 0; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--panel); font-size:14px; }
+.upd-box.ok { border-color:var(--ok-line); background:var(--ok-soft); }
+.upd-box.bad { border-color:var(--bad-line); background:var(--bad-soft); }
+.upd-box ul { margin:4px 0 0; padding-left:20px; }
+/* шаги по центру окна, панель «ИИ-аккаунт» справа от них: три колонки, боковые не уже 300 px (шаги — 900…1120 px);
+   окно уже ~1580 px — левая колонка уходит, шаги сдвигаются влево, а не сжимаются; уже 1200 px — панель над шагами, у правого края */
+.layout { padding:0 20px; display:grid; grid-template-columns:minmax(300px,1fr) minmax(0,1120px) minmax(300px,1fr); column-gap:20px; align-items:start; }
+@media (max-width: 1579px) { .layout { grid-template-columns:0 minmax(0,1120px) minmax(300px,1fr); } }
+main { grid-column:2; grid-row:1; min-width:0; padding:8px 0 60px; }
+.side { grid-column:3; grid-row:1; justify-self:start; width:300px; position:sticky; top:12px; margin-top:26px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px 18px; box-shadow:var(--shadow); font-size:14px; }
+.side h3 { margin:0 0 10px; font-size:16px; }
+.ai-acc { color:var(--mute); }
+.ai-acc b { color:var(--text); font-weight:600; word-break:break-all; }
+.ai-acc .how { display:block; font-size:13px; }
+.ai-model { display:flex; flex-direction:column; gap:4px; margin-top:8px; }
+.ai-model label { font-size:13px; color:var(--mute); }
+.ai-model select { width:100%; }
+#dsKeyRow:not(.hidden) { display:flex; gap:6px; }
+#dsKeyRow input { flex:1; min-width:0; }
+.ai-btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.ai-btns button { padding:6px 12px; font-size:14px; }
+.ai-btns button.main { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600; }
+.claude-login { margin-top:12px; padding-top:12px; border-top:1px dashed var(--line); }
+.claude-login p { margin:0 0 8px; }
+.claude-login .modes { display:flex; flex-direction:column; gap:8px; margin-bottom:8px; }
+.claude-login .modes button { text-align:left; line-height:1.3; }
+.claude-login .modes small { display:block; color:var(--mute); font-size:12px; }
+.claude-login .code-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+.claude-login input { flex:1; min-width:160px; margin:0; }
+@media (max-width: 1199px) {
+  .layout { display:flex; flex-direction:column; align-items:stretch; max-width:1120px; margin:0 auto; }
+  .side { align-self:flex-end; width:min(100%, 380px); position:static; margin-top:18px; }
+}
+
+/* шаги */
+.step { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px 24px; margin-top:18px; box-shadow:var(--shadow); scroll-margin-top:64px; }
+/* свёрнутый шаг — только заголовок (ui/js/steps.js); стрелка справа */
+.fold-h { cursor:pointer; user-select:none; }
+.fold-ic { margin-left:auto; margin-right:6px; width:9px; height:9px; border-right:2px solid var(--mute); border-bottom:2px solid var(--mute); transform:rotate(45deg); transition:transform .15s; flex:0 0 auto; }
+.step.folded .fold-ic, #stepStyle.collapsed .fold-ic { transform:rotate(-45deg); }
+.step.folded > :not(h2) { display:none !important; }
+.step.folded { padding-top:16px; padding-bottom:16px; }
+.step.folded > h2 { margin:0; }
+/* выбор режима — две крупные карточки над шагами, с пояснением */
+.mode-bar { margin-top:14px; }
+.mode-q { display:block; font-size:13px; font-weight:600; color:var(--mute); margin:0 0 6px 4px; }
+.mode-opts { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.mode-opts button { text-align:left; padding:12px 16px; border-radius:12px; border:2px solid var(--line); background:var(--panel); box-shadow:var(--shadow); }
+.mode-opts button b { display:block; font-size:17px; }
+.mode-opts button small { display:block; color:var(--mute); font-size:13px; line-height:1.4; margin-top:3px; }
+.mode-opts button.on { border-color:var(--accent); background:var(--accent-soft); }
+.mode-opts button.on b { color:var(--accent); }
+@media (max-width: 860px) { .mode-opts { grid-template-columns:1fr; } }
+/* режим окна (ui/js/mode.js): «Просто» прячет ручное — внешний чат, код сцены, сборку своим кодом, склейку */
+body.simple .manual-only, body:not(.simple) .simple-only { display:none !important; }
+body.simple .answer-cols { grid-template-columns:1fr; }
+body.simple .step.batch-idle { display:none; }
+/* «Мои материалы» под стилями: одни вкладки при любом стиле, область постоянной высоты — блок не прыгает */
+.mats { margin-top:12px; }
+.mats > summary { font-weight:600; color:var(--text); }
+.mat-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:4px 0 8px; }
+.mat-tabs button { padding:4px 11px; font-size:13px; border-radius:999px; color:var(--mute); }
+.mat-tabs button.on { background:var(--accent-soft); color:var(--accent); border-color:var(--accent); font-weight:600; }
+.mats .assets { height:240px; overflow:auto; margin-top:0; border-top:0; padding-top:0; }
+/* меню шагов: уже 1580 px — полоской над шагами, шире — столбиком слева от них; всегда на виду */
+.steps-nav { position:sticky; top:0; z-index:5; padding:8px 0; background:var(--bg); }
+.steps-nav .sn { display:flex; gap:6px; flex-wrap:wrap; }
+.steps-nav button { display:inline-flex; align-items:center; gap:7px; padding:4px 11px 4px 5px; font-size:13px; border-radius:999px; color:var(--mute); }
+.steps-nav .d { width:20px; height:20px; border-radius:50%; display:grid; place-items:center; font-size:12px; font-weight:700; background:var(--soft); color:var(--mute); border:1px solid var(--line); }
+.steps-nav button.done .d { background:var(--ok-soft); color:var(--ok); border-color:var(--ok-line); font-size:0; }
+.steps-nav button.done .d::before { content:"✓"; font-size:12px; }
+.steps-nav button.now { color:var(--accent); border-color:var(--accent); background:var(--accent-soft); }
+@media (min-width: 1580px) {
+  .steps-nav { top:26px; height:0; padding:0; background:none; }
+  .steps-nav .sn { position:absolute; right:calc(100% + 20px); top:18px; width:210px; flex-direction:column; gap:2px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px; box-shadow:var(--shadow); }
+  .steps-nav button { border:0; border-radius:8px; width:100%; padding:7px 10px 7px 7px; font-size:14px; }
+  .step { scroll-margin-top:16px; }
+}
+.step > h2 { margin:0 0 4px; font-size:19px; display:flex; align-items:center; gap:12px; }
+.num { flex:0 0 32px; height:32px; border-radius:50%; background:var(--accent); color:var(--on-accent); display:grid; place-items:center; font-size:15px; font-weight:700; }
+.lead { color:var(--mute); margin:0 0 16px 44px; font-size:14px; }
+
+/* шаг 1: выбор стиля — семейства плиток, описание выбранного; свёрнутый шаг — строка-итог «Стиль · ниша · 9:16» */
+.style-sum { font-size:14px; font-weight:600; color:var(--accent); background:var(--accent-soft); padding:3px 11px; border-radius:999px; }
+#stepStyle:not(.collapsed) .style-sum { display:none; }
+#stepStyle.collapsed .style-pick { display:none; }
+.style-recent { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:6px 0 10px 44px; font-size:13px; color:var(--mute); }
+.style-recent:empty { display:none; }
+.style-recent button { padding:3px 11px; font-size:13px; border-radius:999px; }
+#stepStyle.collapsed .style-recent { margin-bottom:0; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(132px, 1fr)); gap:10px; }
+.tile { padding:0; border:2px solid var(--line); border-radius:10px; overflow:hidden; background:var(--panel); text-align:left; cursor:pointer; transition:border-color .15s, transform .15s; }
+.tile:enabled:hover { border-color:var(--mute); transform:translateY(-1px); }
+.tile.on { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.tile .pv { position:relative; display:block; aspect-ratio:16/9; background:var(--thumb); }
+.tile .pv img, .tile .pv video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+.tile .fmt { position:absolute; right:6px; top:6px; z-index:1; font-style:normal; font-size:11px; font-weight:700; padding:1px 6px; border-radius:6px; background:var(--media-chip); color:var(--media-text); }
+.tile .nm { display:block; padding:6px 9px 7px; font-size:14px; font-weight:600; }
+.tile.on .nm { color:var(--accent); }
+.style-info { margin-top:10px; padding:10px 12px; border-radius:10px; background:var(--soft); color:var(--mute); font-size:13.5px; min-height:44px; }
+.style-info b { color:var(--text); }
+
+/* поля */
+label { display:block; margin:12px 0 5px; color:var(--mute); font-size:13px; font-weight:600; }
+input, select, textarea { width:100%; background:var(--field); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 11px; font:inherit; }
+input:focus, select:focus, textarea:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+input[type=range] { padding:0; accent-color:var(--accent); border:0; box-shadow:none; }
+textarea { min-height:260px; resize:vertical; }
+#plot { min-height:180px; }
+#languageChoices { margin:16px 0 8px; border:1px solid var(--line); border-radius:10px; padding:14px; }
+.language-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; }
+.language-choice { padding:10px; border:1px solid var(--line); border-radius:8px; }
+.language-choice label { display:flex; align-items:center; gap:8px; margin:0 0 8px; }
+.language-choice input { width:auto; }
+.language-choice:has(input:checked) { background:var(--accent-soft); border-color:var(--accent); }
+.language-results { display:grid; gap:10px; margin-top:14px; }
+.language-result { border:1px solid var(--line); border-radius:8px; padding:12px; overflow-wrap:anywhere; }
+.language-result a { display:inline-block; margin:8px 14px 0 0; }
+.language-result .err { white-space:pre-wrap; }
+body.demo section[data-step="plot"], body.demo section[data-step="languages"] { display:none; }
+textarea.code { font:12.5px/1.45 Consolas, monospace; white-space:pre; overflow:auto; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+.hint { color:var(--mute); font-size:13px; margin-top:5px; }
+button.mini { padding:2px 9px; font-size:12px; color:var(--mute); border-radius:6px; margin-left:8px; vertical-align:middle; }
+button.mini:hover { color:var(--bad); border-color:var(--bad-line); }
+
+/* кнопки */
+button { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 14px; font:inherit; cursor:pointer; }
+button:hover { border-color:var(--mute); }
+button.done, button.done:hover { background:var(--ok-soft); border-color:var(--ok-line); color:var(--ok); }
+button.big.done { background:var(--ok); border-color:var(--ok); color:var(--on-accent); }
+button.big { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600; font-size:16px; padding:14px 22px; border-radius:10px; }
+button.big:hover { filter:brightness(1.06); }
+button.big:disabled { opacity:.5; cursor:default; }
+.row-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+.ok { color:var(--ok); font-weight:600; }
+
+/* материалы стиля */
+.claude-box { margin-top:14px; }
+.claude-box .row-actions { align-items:center; }
+.claude-box .st { color:var(--mute); font-size:14px; }
+.claude-box .st.err { color:var(--bad); }
+.claude-box .check { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:14px; cursor:pointer; }
+.claude-box .check input { width:auto; margin:0; }
+.assets { margin-top:18px; border-top:1px dashed var(--line); padding-top:14px; }
+.assets h4 { margin:12px 0 6px; font-size:14px; display:flex; justify-content:space-between; align-items:center; }
+.assets h4 button { font-size:12.5px; padding:5px 10px; }
+.thumbs { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; }
+.thumbs figure { margin:0; flex:0 0 auto; text-align:center; font-size:11.5px; color:var(--mute); }
+.thumbs img { display:block; height:74px; border-radius:6px; border:1px solid var(--line); background:var(--thumb); object-fit:contain; }
+.thumbs .wide img { width:132px; object-fit:cover; }
+.thumbs figure { position:relative; }
+.thumbs figure .tools { position:absolute; top:3px; right:3px; display:none; gap:3px; }
+.thumbs figure:hover .tools { display:flex; }
+.thumbs figure .tools button { padding:2px 6px; font-size:12px; border-radius:6px; background:color-mix(in srgb, var(--panel) 92%, transparent); }
+.mat-btns { display:flex; gap:6px; }
+.mat-io { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:16px; font-size:14px; font-weight:600; }
+.mat-io button { font-size:13px; padding:6px 12px; font-weight:500; }
+.mat-io label { display:flex; align-items:center; gap:6px; margin:0; font-size:13px; }
+.mat-io input[type=checkbox] { width:auto; padding:0; margin:0; flex:0 0 auto; accent-color:var(--accent); }
+.mat-io .st { font-weight:400; color:var(--mute); }
+.stage-metrics { margin:12px 0; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+.stage-metrics summary { cursor:pointer; font-size:14px; }
+.stage-metrics table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+.stage-metrics td { padding:5px 0; vertical-align:top; }
+.stage-metrics td:last-child { text-align:right; white-space:nowrap; padding-left:14px; }
+.stage-metrics .metric-detail td:first-child { padding-left:16px; color:var(--mute); }
+.assets h4 .mat-btns button { font-size:12.5px; padding:5px 10px; }
+.mat-result { margin-top:12px; border:1px solid var(--line); border-radius:10px; padding:12px; background:var(--soft); }
+.mat-result h4 { margin:0 0 8px; }
+.char-prev { display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; }
+.char-prev > img { height:300px; border-radius:8px; }
+.char-prev .parts img { height:110px; margin-right:8px; background:var(--thumb); border-radius:6px; }
+.checks { list-style:none; padding:0; margin:8px 0; font-size:14px; }
+.checks .ok { color:var(--ok); } .checks .no { color:var(--bad); }
+.err-box { background:var(--bad-soft); border:1px solid var(--bad-line); color:var(--bad); border-radius:8px; padding:9px 12px; font-size:14px; margin:6px 0; }
+.empty { color:var(--mute); font-size:13px; }
+
+details { margin-top:16px; border:1px solid var(--line); border-radius:10px; padding:10px 14px; background:var(--soft); }
+details summary { cursor:pointer; font-weight:600; color:var(--mute); }
+.render-opts { margin:0 0 14px; } /* формат и качество — в шаге «Сделать ролик», над кнопкой: настройки — до запуска */
+
+/* рендер */
+.progress { display:flex; justify-content:space-between; font-size:14px; margin:16px 0 6px; }
+.bar { height:10px; background:var(--track); border-radius:6px; overflow:hidden; }
+.bar > div { height:100%; width:0; background:var(--accent); transition:width .4s; }
+pre { background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:10px; margin:12px 0 0; max-height:160px; overflow:auto; font:12px/1.4 Consolas, monospace; white-space:pre-wrap; word-break:break-word; color:var(--code); }
+pre.err { color:var(--bad); background:var(--bad-soft); }
+video#video {
+  display:block; width:auto; height:auto; max-width:100%; max-height:min(65vh, 640px);
+  margin:14px auto 0; border-radius:10px; background:#000;
+}
+.bsteps { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+.bsteps span { font-size:13px; padding:4px 10px; border:1px solid var(--line); border-radius:999px; color:var(--mute); background:var(--panel); }
+.bsteps span.done { color:var(--ok); border-color:var(--ok); }
+.bsteps span.now { color:var(--on-accent); background:var(--accent); border-color:var(--accent); font-weight:600; }
+.batch-list { list-style:none; padding:0; margin:10px 0 0; }
+.batch-list li { padding:7px 10px; border:1px solid var(--line); border-radius:8px; margin-top:6px; font-size:14px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.batch-list li.now { border-color:var(--accent); background:var(--accent-soft); }
+.batch-list li .hint { margin:0; }
+.part-editor { margin-top:24px; border-top:1px solid var(--line); padding-top:16px; }
+.part-editor > summary { cursor:pointer; font-weight:600; }
+.part-editor label { display:block; margin-top:12px; }
+.part-editor textarea[readonly] { min-height:110px; }
+.part-editor video { width:100%; max-height:380px; background:#111; border-radius:8px; }
+.part-editor pre { white-space:pre-wrap; max-height:220px; overflow:auto; }
+body.demo .part-editor { display:none !important; }
+#script { min-height:140px; margin-top:10px; }
+#batchVideo { width:100%; border-radius:10px; background:#000; margin-top:12px; }
+.notes { background:var(--warn-soft); border:1px solid var(--warn-line); border-radius:10px; padding:14px 16px; margin-top:14px; }
+.notes h3 { margin:0 0 6px; font-size:15px; }
+.notes ul { margin:0 0 6px 18px; padding:0; font-size:13.5px; }
+#sheet { width:100%; border-radius:8px; display:block; margin-top:10px; border:1px solid var(--line); }
+#history { display:flex; flex-direction:column; max-height:230px; overflow-y:auto; }
+#history > div { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); font-size:13.5px; }
+#history a { color:var(--text); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#history a:hover { color:var(--accent); }
+#history span { color:var(--mute); white-space:nowrap; }
+.hidden { display:none !important; }
+.seg { display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:16px; }
+.seg button { border:0; border-radius:0; padding:9px 16px; background:var(--panel); }
+.seg button.on { background:var(--accent); color:var(--on-accent); font-weight:600; }
+.voicefiles { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:6px; }
+.drop { border:2px dashed var(--line); border-radius:10px; padding:14px; text-align:center; cursor:pointer; background:var(--soft); font-size:14px; }
+.drop:hover, .drop.over { border-color:var(--accent); background:var(--accent-soft); }
+.drop .st { display:block; margin-top:4px; font-size:13px; color:var(--mute); }
+.drop.ok { border-style:solid; border-color:var(--ok); }
+.drop.ok .st { color:var(--ok); font-weight:600; }
+/* склейка */
+#mtList { margin-top:10px; }
+#mtList .row { display:flex; align-items:center; gap:10px; padding:7px 10px; border:1px solid var(--line); border-radius:8px; margin-bottom:6px; background:var(--panel); font-size:14px; }
+#mtList .row b { color:var(--accent); width:22px; }
+#mtList .row .nm { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#mtList .row .du { color:var(--mute); font-size:13px; }
+#mtList .row button { padding:3px 9px; font-size:13px; }
+#mtList .row.drag { opacity:.4; }
+#history button.add { padding:2px 8px; font-size:12.5px; margin-left:8px; }
+#mtVideo { width:100%; border-radius:10px; background:#000; margin-top:12px; }
+
+@media (max-width: 860px) { .grid2, .grid3 { grid-template-columns:1fr; } .lead, .style-recent { margin-left:0; } }
+
+/* шаг 3: каталог голосов Lumean */
+.lumean-list { max-height:320px; overflow:auto; display:grid; gap:6px; margin-top:6px; }
+.lumean-list .lv { display:flex; align-items:center; gap:8px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; }
+.lumean-list .lv .nm { flex:1; font-size:14px; }
+.lumean-list .lv .nm small { display:block; color:var(--mute); }
+
+/* режим демо (ui/js/demo.js) */
+.demo-banner { background:var(--warn-soft); border-bottom:1px solid var(--warn-line); color:var(--warn-text); padding:10px 20px; font-size:15px; line-height:1.4; }
+#estimate.err { color:var(--bad); font-weight:600; }
+body.demo button[data-dir] { display:none !important; }
+.demo-banner #nextGuest { margin-left:12px; }
+.guest-review label { display:block; margin:10px 0 0; font-weight:600; }
+.guest-review textarea, .guest-review input { width:100%; box-sizing:border-box; margin-top:4px; font:inherit; }
+.guest-review .stars button { font-size:34px; line-height:1; background:none; border:none; color:var(--star-off); cursor:pointer; padding:0 4px; }
+.guest-review .stars button.on { color:var(--star); }
+

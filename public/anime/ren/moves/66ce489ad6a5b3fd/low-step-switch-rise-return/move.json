@@ -1,0 +1,9 @@
+{
+  "description": "Three chronological keyframes in one fixed right-facing anime profile. Use identical full-body framing, low gray step and floor line in every frame. Give Ren a white left shoe and an orange right shoe. Frame 1: from the previous touchdown, the white shoe is still flat on the step and the orange shoe touches the floor behind it, poised to switch. Frame 2: after the switch, Ren stands tall on the planted orange shoe with the white shoe suspended just behind him. Frame 3: the orange shoe stays flat on the step while the lead knee and hip bend and the white forefoot gently touches the same floor line behind him. Animate the feet exchanging roles early, followed by a smooth rise and a continuous descent to contact. Keep both shoes visible throughout and show only one pose at a time.",
+  "kind": "movement",
+  "size": [
+    513,
+    707
+  ],
+  "frames": 3
+}

@@ -1,0 +1,21 @@
+Implement the following visual change in Clipseed.
+
+Style: [Chalkboard Gym / Anime/Cartoon Explainer]
+Scope: [new scene in one reel / revise an existing scene / reusable change for future reels]
+Target: [editable scene or project, paragraph, timecode, or reference render]
+Narration or topic: [paste the exact narration if available]
+Visual direction: [what the viewer should see, what should move, and on which spoken cue]
+Keep: [approved elements, framing, timing, character, or adjacent shots]
+Success looks like: [one observable result in the rendered video]
+
+1. Locate the source that owns this change. Read AGENT_CHALKGYM.md or AGENT_ANIME.md and inspect the target scene, including any custom overlays. For a revision, view the relevant seconds of the current render if available. Identify which layer draws the element and which layer controls its timing. For a single reel, work on its editable scene or return a complete replacement Scene.tsx for Studio's manual editor. Clipseed overwrites agent-workspace/Scene.tsx when a successful job syncs its preview. For a reusable change, edit the style implementation that future reels actually use.
+
+2. Before editing, describe the shot in one sentence: what the viewer sees at the start, what changes on a specific word or action, and what they should understand by the end. Choose framing that makes the change readable at phone size. Give the subject, caption, and any labels room. Move the camera only when it helps the viewer follow the action. During an edit, preserve approved narration, paragraph order, and neighboring shots unless the brief changes them.
+
+3. Use the selected style's existing components and assets. Gym uses ChalkGym with GymShot[] in src/chalkgym. Check timeline.ts for shot fields and timing, Puppet.tsx for exercise motion, and Graphics.tsx or Evidence.tsx for the relevant graphic. Anime uses AnimeExplainer with AnimeShot[] in src/anime/index.tsx and Movement.tsx for asset playback and study overlays. Check the available character or movement library before choosing an asset. Respect the selected character, art mode, and style settings.
+
+4. Match one shot to each narrated paragraph. Use BaseProps.segments, its word timings, and the existing style clock. Use an exact spoken cue for the key event and a sensible segment-relative fallback if word timings are missing. Keep motion deterministic when scrubbing to any frame. A manual scene exports a named Scene receiving BaseProps and passes those props through to its style component. Let the existing pipeline supply voice, music, frame rate, and dimensions.
+
+5. For a new reusable option that the automatic writer should produce, update the corresponding shot type, renderer, and storyboard prompt/parser in server/board/chalkgym.js or server/board/anime.js. Make the new field optional with the existing appearance as its default. Verify that parsing retains the field and that the generated scene visibly uses it. Add a Studio control only when the brief calls for a user-selectable setting.
+
+6. Review the affected passage at normal speed in the intended aspect ratio. Inspect the frame before the cue, the action, the settled result, and the cut into the next shot. Compare the same frames with the original for a revision. Check caption clearance, continuity, and whether the motion actually communicates the requested idea. For shared code, run the relevant style tests and check an older shot without the new option. Report what changed, where to edit it again, which preview or timecode to review, and any checks you could not perform.

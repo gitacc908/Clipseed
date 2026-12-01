@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fbf9f5" />
+    <title>Clipseed Studio</title>
+    <link rel="icon" href="/clipseed/icon.png" />
+    <link rel="stylesheet" href="/clipseed/studio.css" />
+    <script type="module" src="/clipseed/studio.js"></script>
+  </head>
+  <body data-pane="create">
+    <header class="top">
+      <a class="brand" href="/"
+        ><img src="/clipseed/icon.png" width="35" height="35" alt="" /><span
+          ><strong>Clipseed <em>Studio</em></strong
+          ><small id="projectName">Untitled reel</small></span
+        ></a
+      >
+      <nav class="steps" aria-label="Creation steps">
+        <button data-step="topic" aria-current="step"><b>1</b> Topic &amp; mode</button><i>›</i
+        ><button data-step="creative"><b>2</b> Creative &amp; voice</button><i>›</i
+        ><button data-step="render"><b>3</b> Render &amp; export</button>
+      </nav>
+      <div class="top-actions">
+        <a class="provider" id="provider" href="/studio/?panel=account" data-tool="account" aria-label="Writer account" aria-haspopup="dialog"
+          ><i class="dot"></i><span>Writer</span></a
+        ><button id="newProject" class="btn"><i data-icon="plus"></i>New</button
+        ><label class="ui-locale" title="Interface language"
+          ><i data-icon="language"></i
+          ><select id="uiLocale" aria-label="Interface language">
+            <option value="auto">Auto</option>
+            <option value="en">EN</option>
+            <option value="ru">RU</option>
+          </select></label
+        ><button id="themeToggle" class="icon-button" aria-label="Switch appearance">
+          <i data-icon="sun"></i></button
+        ><a class="studio-link" href="/studio/" aria-label="Full Studio"
+          title="Full Studio"><i data-icon="grid"></i></a>
+        <button id="headerRender" class="primary header-render"><i data-icon="play"></i><span>Export / Render</span></button>
+      </div>
+    </header>
+    <nav class="mobile-tabs" aria-label="Workspace">
+      <button data-pane="create" aria-pressed="true">Create</button
+      ><button data-pane="stage" aria-pressed="false">Preview &amp; exports</button>
+    </nav>
+    <main class="workspace">
+      <section class="controls" aria-label="Create a video">
+        <div class="cards">
+          <section class="card mode-card" aria-label="Creation mode">
+            <div class="switcher" aria-label="Writer mode">
+              <button data-mode="auto" aria-pressed="true"><i data-icon="wand"></i>Autopilot <small>AI</small></button
+              ><button data-mode="manual" aria-pressed="false">
+                <i data-icon="code"></i>Manual cues
+              </button>
+            </div>
+            <div class="mode-note">
+              <i data-icon="spark"></i
+              ><span id="modeNote">AI-assisted writing, pacing and scene selection</span
+              ><button id="cueEdit" hidden>Edit cues</button>
+            </div>
+          </section>
+          <section class="card idea-card" aria-label="Reel brief">
+            <div class="card-line">
+              <div class="tabs" aria-label="Input type">
+                <button data-input="topic" aria-pressed="true">Topic prompt</button
+                ><button data-input="premise" aria-pressed="false">Story premise</button
+                ><button data-input="script" aria-pressed="false">Paste script</button>
+              </div>
+              <span class="minor meta" id="inputInfo"><i data-icon="timer"></i>Auto length</span>
+            </div>
+            <textarea
+              id="brief"
+              aria-label="Topic prompt"
+              spellcheck="true"
+              placeholder="What should this reel teach or show?"
+            ></textarea>
+            <div class="shortcuts">
+              <button data-dialog="plotDialog"><i data-icon="plan"></i>Scene plan</button
+              ><button data-dialog="titleDialog"><i data-icon="type"></i>Title card</button
+              ><button data-dialog="languageDialog">
+                <i data-icon="language"></i><span id="langChip">English</span></button
+              ><a href="/studio/?panel=materials" class="library" data-tool="materials" aria-haspopup="dialog"
+                >Assets<i data-icon="folder"></i
+              ></a>
+            </div>
+          </section>
+          <section class="card style-card" aria-labelledby="visualHeading">
+            <div class="card-line">
+              <h2 id="visualHeading">Visual style</h2>
+              <span class="minor" id="styleCount"></span>
+              <span id="selectedStyle"></span>
+            </div>
+            <div class="styles" id="styleCards" aria-label="Choose a visual style"></div>
+            <div class="style-options">
+              <label id="castField"
+                >Cast
+                <select id="cast" aria-label="Cast"></select
+              ></label>
+              <label id="paletteField"
+                ><i data-icon="palette"></i
+                ><select id="palette" aria-label="Accent palette">
+                  <option value="amber">Vermilion</option>
+                  <option value="blue">Indigo</option>
+                </select></label
+              >
+              <label id="muscleField" hidden
+                ><select id="muscles" aria-label="Muscle highlights">
+                  <option value="on">Muscle highlights</option>
+                  <option value="off">No highlights</option>
+                </select></label
+              >
+              <label id="cameraField"
+                ><i data-icon="camera"></i
+                ><select id="camera" aria-label="Camera movement">
+                  <option value="dynamic">Dynamic</option>
+                  <option value="calm">Calm</option>
+                </select></label
+              >
+              <span id="storyHint" hidden>Three-shot illustrated mystery</span>
+            </div>
+          </section>
+          <section class="card audio-card" aria-labelledby="audioHeading">
+            <div class="card-line">
+              <h2 id="audioHeading">Audio &amp; voice track</h2>
+              <button class="text-button" data-dialog="audioDialog">
+                Voice settings <i data-icon="sliders"></i>
+              </button>
+            </div>
+            <div class="voice-row">
+              <img id="avatar" src="/clipseed/mira-avatar.webp" alt="" />
+              <div class="voice-name">
+                <strong id="voiceName">Mira</strong
+                ><small id="voiceInfo">English · Chatterbox</small>
+              </div>
+              <button class="btn mini" id="sample"><i data-icon="volume"></i>Sample</button
+              ><button class="btn mini" id="upload"><i data-icon="upload"></i>Upload</button
+              ><input id="voiceFile" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac" hidden />
+            </div>
+            <div class="mix">
+              <div>
+                <div class="mix-title">
+                  <button id="musicPicker" type="button" data-dialog="audioDialog">Music</button
+                  ><output id="musicValue" for="musicLevel"></output>
+                </div>
+                <input
+                  aria-label="Music volume"
+                  type="range"
+                  id="musicLevel"
+                  min="0"
+                  max="50"
+                  step="1"
+                />
+              </div>
+              <div>
+                <label for="effectsLevel"
+                  >Sound FX <output id="effectsValue" for="effectsLevel"></output></label
+                ><input
+                  aria-label="Sound effects level"
+                  type="range"
+                  id="effectsLevel"
+                  min="0"
+                  max="3"
+                  step="1"
+                />
+              </div>
+            </div>
+          </section>
+        </div>
+        <footer class="make-footer">
+          <div class="output-options">
+            <button data-dialog="renderDialog">
+              <i data-icon="frame"></i><span id="formatChip">9:16 Reel</span></button
+            ><button data-dialog="renderDialog" id="qualityChip">720p · 30 fps</button
+            ><span id="draftState">Draft</span
+            ><button data-dialog="renderDialog" class="settings" aria-label="Render settings">
+              <i data-icon="sliders"></i>
+            </button>
+          </div>
+          <button id="make" class="make">
+            <i data-icon="spark"></i><span>Make video</span><small id="makeMode">Autopilot</small>
+          </button>
+        </footer>
+      </section>
+      <section class="stage" aria-label="Preview and exports" id="stage">
+        <nav class="stage-nav" aria-label="Stage view">
+          <button data-view="preview" aria-pressed="true"><i class="live-ring"></i><span id="previewKind">Style preview</span></button
+          ><button class="expand" aria-label="Toggle stage fullscreen" id="fullscreen">
+            <i data-icon="expand"></i>Expand
+          </button>
+        </nav>
+        <div class="stage-body" id="stageBody">
+          <div id="previewView" class="stage-view">
+            <div class="monitor" id="monitor">
+              <video
+                id="player"
+                playsinline
+                preload="metadata"
+                poster="/examples/anime.jpg"
+              ></video>
+              <div class="frame-info"><span id="mediaKind">Preview</span><span id="mediaSize" hidden></span></div>
+              <aside id="cutReady" hidden>
+                <i data-icon="check"></i>
+                <div><strong>Export ready</strong><small id="lastCut"></small></div>
+                <a id="lastDownload" download>MP4 <i data-icon="download"></i></a>
+              </aside>
+              <div class="player-ui">
+                <div class="scrub-row"><input
+                  id="scrub"
+                  type="range"
+                  min="0"
+                  max="1000"
+                  value="0"
+                  step="1"
+                  aria-label="Seek preview"
+                /><span id="timecode">0:00 / –:––</span></div>
+                <div>
+                  <button id="play" aria-label="Play video"><i data-icon="play"></i></button
+                  ><button id="restart" aria-label="Restart video" title="Restart video"><i data-icon="restart"></i></button
+                  ><button id="mute" aria-label="Mute video"><i data-icon="volume"></i></button
+                  ><a
+                    id="playerLab"
+                    hidden
+                    aria-label="Open this frame in Motion Lab"
+                    title="Open this frame in Motion Lab"
+                    ><i data-icon="upRight"></i></a
+                  ><a id="movieDownload" hidden download aria-label="Download current MP4"
+                    ><i data-icon="download"></i>MP4</a>
+                </div>
+              </div>
+            </div>
+
+          </div>
+          <div class="stage-view stage-panel" id="renderView" hidden>
+            <div class="panel-heading">
+              <h2>Render status</h2>
+              <span class="badge" id="renderStatus">Idle</span>
+            </div>
+            <p id="renderDetail">Your next render will appear here.</p>
+            <progress id="renderProgress" max="100" value="0" hidden></progress
+            ><img id="renderFrame" alt="Latest rendered frame" hidden />
+            <p id="renderError" role="alert" hidden></p>
+            <div class="panel-actions">
+              <button class="btn" id="cancelTask" hidden>Stop</button
+              ><button class="btn" id="watchResult" hidden>Play export</button
+              ><a class="btn" id="jobLab" href="/motion-lab/" hidden
+                >Motion Lab <i data-icon="upRight"></i
+              ></a>
+            </div>
+          </div>
+          <div class="stage-view stage-panel" id="exportsView" hidden>
+            <div class="panel-heading">
+              <h2>Project exports</h2>
+              <a href="/motion-lab/">Motion Lab <i data-icon="upRight"></i></a>
+            </div>
+            <div id="exportList"></div>
+          </div>
+        </div>
+        <div class="stage-meta">
+          <span class="live-ring"></span><span id="previewLabel">Style preview</span>
+          <span id="previewRatio"></span>
+        </div>
+      </section>
+      <footer class="exports-tray">
+        <div class="tray-heading">
+          <h2>Recent exports</h2>
+          <span id="trayCount">0 videos</span
+          ><button data-view="render" aria-pressed="false"><i class="dot" id="renderDot"></i>Render status</button>
+          <button data-view="exports" aria-pressed="false">View all <i data-icon="arrow"></i></button>
+        </div>
+        <div id="recent"></div>
+      </footer>
+    </main>
+    <dialog id="plotDialog">
+      <header>
+        <h2>Scene plan</h2>
+        <button class="close" aria-label="Close">×</button>
+      </header>
+      <label for="plot">Beats and visual cues</label
+      ><textarea
+        id="plot"
+        rows="6"
+        placeholder="Describe a beat, shot or reveal per line."
+      ></textarea>
+      <div class="dialog-actions">
+        <button id="writePlot" class="btn"><i data-icon="wand"></i>Generate plan</button
+        ><button class="primary close">Done</button>
+      </div>
+      <p class="dialog-note" id="plotStatus" role="status"></p>
+    </dialog>
+    <dialog id="cuesDialog">
+      <header>
+        <h2>Manual cues</h2>
+        <button class="close" aria-label="Close">×</button>
+      </header>
+      <label for="cueText">Instructions for the storyboard writer</label
+      ><textarea
+        id="cueText"
+        rows="6"
+        placeholder="Specify framing, timing or transitions."
+      ></textarea>
+      <div class="dialog-actions">
+        <button class="tool-link" id="openScene" aria-haspopup="dialog">Open scene code editor <i data-icon="code"></i></button
+        ><button class="primary close">Done</button>
+      </div>
+    </dialog>
+    <dialog id="sceneDialog" class="tool-dialog scene-dialog" aria-labelledby="sceneTitle">
+      <header class="tool-header">
+        <div><h2 id="sceneTitle">Scene code editor</h2><p id="sceneContext"></p></div>
+        <button class="close btn" type="button" aria-label="Close" autofocus>×</button>
+      </header>
+      <div class="scene-body">
+        <div class="scene-file"><label for="sceneCode">Scene.tsx</label><span id="sceneOrigin"></span></div>
+        <textarea id="sceneCode" wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="Paste the complete Scene.tsx here."></textarea>
+        <details class="scene-narration">
+          <summary>Narration used for this render</summary>
+          <label for="sceneText" class="sr-only">Narration used for this render</label>
+          <textarea id="sceneText" rows="4" placeholder="Enter the narration that matches these scenes."></textarea>
+        </details>
+        <details id="sceneLogBox" class="scene-log" hidden>
+          <summary>Render log</summary><pre id="sceneLog" tabindex="0"></pre>
+        </details>
+      </div>
+      <footer class="tool-footer">
+        <p id="sceneStatus" role="status"></p>
+        <div class="tool-actions">
+          <button id="sceneWatch" class="btn" hidden>Watch render</button>
+          <button id="sceneSave" class="btn" aria-keyshortcuts="Control+s Meta+s">Save code</button>
+          <button id="sceneRender" class="primary"><i data-icon="play"></i> Render scene</button>
+        </div>
+      </footer>
+    </dialog>
+    <dialog id="toolsDialog" class="tool-dialog" aria-labelledby="toolTitle">
+      <header class="tool-header">
+        <div><h2 id="toolTitle"></h2></div>
+        <button class="close btn" type="button" aria-label="Close" autofocus>×</button>
+      </header>
+      <div id="toolContent" class="tool-content"></div>
+      <footer class="tool-footer"><button class="primary close">Done</button></footer>
+    </dialog>
+    <dialog id="titleDialog">
+      <header>
+        <h2>Title card</h2>
+        <button class="close" aria-label="Close">×</button>
+      </header>
+      <label>Title<input id="title" maxlength="80" placeholder="Optional opening title" /></label
+      ><label
+        >Subtitle<input id="subtitle" maxlength="80" placeholder="Optional second line" /></label
+      ><label
+        >Card duration (seconds)<input id="introSeconds" type="number" min="0" max="10" step=".5"
+      /></label>
+      <div class="dialog-actions"><button class="primary close">Done</button></div>
+    </dialog>
+    <dialog id="languageDialog">
+      <header>
+        <h2>Reel languages</h2>
+        <button class="close" aria-label="Close">×</button>
+      </header>
+      <label>Source language<select id="sourceLanguage"></select></label>
+      <fieldset>
+        <legend>Export a video for each selected language</legend>
+        <div id="languageList"></div>
+      </fieldset>
+      <div class="dialog-actions"><button class="primary close">Done</button></div>
+    </dialog>
+    <dialog id="audioDialog">
+      <header>
+        <h2>Voice &amp; music</h2>
+        <button class="close" aria-label="Close">×</button>
+      </header>
+      <label
+        >Narration<select id="voiceMode">
+          <option value="chatterbox">Chatterbox · local</option>
+          <option value="tts">Edge TTS</option>
+          <option value="silent">No narration</option>
+          <option value="file" id="fileOption" disabled>Uploaded voice</option>
+          <option value="lumean" id="lumeanOption" hidden>
+            Lumean
+          </option>
+          <option value="eleven" id="elevenOption" hidden>
+            ElevenLabs
+          </option>
+        </select></label
+      ><label id="edgeField" hidden>Edge voice<select id="edgeVoice"></select></label
+      ><label id="chatterField">Chatterbox language<select id="voiceLanguage"></select></label
+      ><label>Music track<select id="musicTrack"></select></label>
+      <div class="dialog-actions">
+        <a href="/studio/?panel=audio" data-tool="audio" aria-haspopup="dialog">All voice providers <i data-icon="upRight"></i></a
+        ><button class="primary close">Done</button>
+      </div>
+    </dialog>
+    <dialog id="renderDialog">
+      <header>
+        <h2>Render settings</h2>
+        <button class="close" aria-label="Close">×</button>
+      </header>
+      <label
+        >Frame<select id="format">
+          <option value="9:16">Vertical · 9:16</option>
+          <option value="16:9">Landscape · 16:9</option>
+          <option value="1:1">Square · 1:1</option>
+        </select></label
+      ><small id="framingNote">Second Look renders in portrait.</small>
+      <div class="dialog-grid">
+        <label
+          >Resolution<select id="quality">
+            <option value="720">720p</option>
+            <option value="1080">1080p</option>
+            <option value="2160">4K</option>
+          </select></label
+        ><label
+          >Frame rate<select id="fps">
+            <option>24</option>
+            <option>30</option>
+            <option>60</option>
+          </select></label
+        >
+      </div>
+      <label
+        >Duration<select id="durationMode">
+          <option value="auto">Match narration</option>
+          <option value="manual">Set seconds</option>
+        </select></label
+      ><label id="secondsField" hidden
+        >Seconds<input id="durationSeconds" min="3" type="number"
+      /></label>
+      <div class="dialog-actions">
+        <a href="/clipseed/comparison.html">Feature comparison</a
+        ><button class="primary close">Done</button>
+      </div>
+    </dialog>
+    <dialog id="newDialog">
+      <header>
+        <h2>Start a new reel?</h2>
+        <button class="close" aria-label="Close">×</button>
+      </header>
+      <p>
+        This clears the current brief and its settings. Your exported videos stay in the library.
+      </p>
+      <div class="dialog-actions">
+        <button class="btn close">Keep editing</button
+        ><button class="primary" id="confirmNew">New reel</button>
+      </div>
+    </dialog>
+    <div id="notice" role="status" hidden></div>
+  </body>
+</html>

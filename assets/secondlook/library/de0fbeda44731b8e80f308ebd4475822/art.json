@@ -1,0 +1,15 @@
+{
+  "scene": "Illustrated portrait wide shot of a quiet clock museum gallery at night. A gray-haired night guard in a navy uniform and black shoes stands to the left of a low wooden step stool beside the clock wall, holding a small flashlight pointed at the floor. Cluster antique clock cases across the wall, with their dials partly turned away or shaded by their housings. Directly above the stool, at the center of the frame, hang a single distinctive front-facing round analog clock with a cobalt-blue rim, white dial, and black minute marks. Leave its dial free of hands for Studio. Keep the guard's face, stool, and blue clock in the middle of the portrait frame. Use a dim amber wall light and keep the upper and lower margins quiet. For the return to wide, use the same framing with the stool directly beneath the blue clock and the guard resting one hand on it. No title cards.",
+  "detail": "Start close on the blue clock at 11:59 with its second hand advancing normally. On the word 'backward', reverse the second hand so it visibly steps counterclockwise.",
+  "target": "The round white dial inside the cobalt-blue rim directly above the wooden step stool at the center of the clock wall.",
+  "kind": "clock",
+  "parent": "",
+  "box": [
+    0.337,
+    0.208,
+    0.687,
+    0.414
+  ],
+  "cropReadable": true,
+  "observation": "The front-facing white dial above the stool has clear minute marks and no existing hands."
+}

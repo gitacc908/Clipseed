@@ -1,0 +1,44 @@
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+/.runtime/
+/.cache/
+/.jobs/
+/.motion-lab/moments/
+/.motion-lab/references/
+/.motion-lab/curl-frames.png
+/renders/
+/screenshots/jobs/
+/.aws/
+/.agents/
+/.codex/
+/studio-private.json
+# Keep third-party source motion files local to the gym library.
+/fitness/gainscan-gym-library/motions/**/*.fbx
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Per-render copies for local Remotion playback
+/public/voiceover.mp3
+/public/music.mp3
+/public/music.wav
+/public/music.m4a
+/public/music.ogg
+/last_error.log
+
+# Local artwork candidates. Published movements stay under their normal versioned IDs.
+/public/anime/*/moves/*/_pending/
+/public/anime/*/moves/*/_drafts/
+/public/chalkgym/moves/*/_pending/
+/public/chalkgym/moves/*/_drafts/
+
+.DS_Store
+Thumbs.db
+*~
+/assets/secondlook/library/.build-*/
+/public/secondlook/
+/public/secondlook-preview.json

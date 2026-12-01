@@ -1,0 +1,15 @@
+{
+  "gym": {
+    "views": ["rack", "log", "load", "graph", "paper", "cohort", "calendar", "compare", "results", "phone", "illustration"],
+    "exercises": ["squat", "calf-raise", "hold"],
+    "effects": ["anatomy", "stack", "stall", "ghost", "reject", "scan", "strength"],
+    "layers": ["actor", "counter", "caption", "board", "evidence", "rack"]
+  },
+  "anime": {
+    "poses": ["host", "point", "squat", "plank", "pushup", "lunge", "press"],
+    "studies": ["hips", "angle", "shins", "load", "depth", "finish"],
+    "muscles": ["arm", "chest", "core", "thigh"],
+    "playback": ["down", "up", "loop", "start", "end"],
+    "layers": ["figure", "detail", "heading", "caption", "lines", "diagram", "transition", "prop"]
+  }
+}

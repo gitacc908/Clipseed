@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GainScan Gym Library</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 Inter,system-ui,sans-serif;color:#eff1ed;background:#181b19}
+*{box-sizing:border-box}body{margin:0}main{max-width:1080px;margin:auto;padding:clamp(18px,4vw,48px)}
+header,.section-head,.controls,.links{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header{border-bottom:1px solid #464c45;padding:12px 0 24px}.links{justify-content:flex-start;gap:18px}
+h1,h2,p{margin:0}h1{font-size:clamp(2.1rem,5vw,4rem);line-height:1.05;letter-spacing:-.052em}h2{font-size:1.32rem;letter-spacing:-.025em}
+a{color:#d6ef81;text-underline-offset:3px}a:focus-visible,input:focus-visible{outline:2px solid #d6ef81;outline-offset:3px}
+section{margin-top:32px}.section-head{margin-bottom:14px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px}
+.card{display:flex;flex-direction:column;text-decoration:none;border:1px solid #414740;border-radius:10px;overflow:hidden;background:#232824;color:#f0f2ed}
+.card[hidden]{display:none}.card:hover{border-color:#adbf74}.card img{width:100%;aspect-ratio:1.35;object-fit:contain;background:#303a43}.caption{padding:12px 14px;display:flex;justify-content:space-between;gap:10px}.time,small{color:#b2b9ad;font-size:.85rem}
+input{font:inherit;border:1px solid #586055;background:#232824;border-radius:5px;color:inherit;padding:6px 10px;max-width:100%}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:.96rem}th,td{border-bottom:1px solid #373d36;padding:8px 0}th{color:#bdc3b9;font-weight:500}td:last-child,th:last-child{text-align:right}td a{white-space:nowrap}footer{margin-top:24px}
+</style>
+<main><header><h1>GainScan Gym Library</h1><nav class="links" aria-label="Character files"><a href="character/GainScan-Q8-Workout.blend" download>Blender rig</a><a href="character/GainScan-Q8.glb" download>Base model</a><a href="library.json">Catalog JSON</a></nav></header>
+<section><div class="section-head"><h2>Play on GainScan</h2><input id="filter" type="search" placeholder="Find an exercise" aria-label="Find an exercise"></div><div id="ready" class="cards"></div></section>
+<section><div class="section-head"><h2>Motion sources</h2></div>
+<table><thead><tr><th>Exercise</th><th>GainScan animation</th><th>Motion file</th></tr></thead><tbody id="rows"></tbody></table><p id="message" role="status"></p></section>
+<footer><a href="https://andersonrohr.gumroad.com/l/mocap_pack6">Mocap Pack 06 by Anderson Rohr</a></footer></main>
+<script type="module">
+const data = await fetch('library.json').then(response => {
+  if (!response.ok) throw new Error('Could not load the exercise catalog');
+  return response.json();
+}).catch(error => { document.querySelector('#message').textContent = error.message; });
+if (data) {
+  const link = (href, title) => Object.assign(document.createElement('a'), {href, textContent: title});
+  for (const clip of data.exercises.filter(clip => clip.status === 'ready')) {
+    const card = link(clip.preview, ''); card.className = 'card';
+    card.dataset.exerciseId = clip.id;
+    const picture = Object.assign(document.createElement('img'), {src: clip.thumbnail, alt: ''});
+    const caption = document.createElement('div'); caption.className = 'caption';
+    const time = document.createElement('span'); time.className = 'time'; time.textContent = clip.durationSeconds.toFixed(1) + ' s';
+    caption.append(clip.title, time); card.append(picture, caption); document.querySelector('#ready').append(card);
+  }
+  const rows = document.querySelector('#rows');
+  function show(query) {
+    rows.replaceChildren();
+    const matches = data.exercises.filter(clip => (clip.title + ' ' + clip.equipment.join(' ')).toLowerCase().includes(query.trim().toLowerCase()));
+    const ids = new Set(matches.map(clip => clip.id));
+    for (const card of document.querySelectorAll('.card')) card.hidden = !ids.has(card.dataset.exerciseId);
+    for (const clip of matches) {
+      const row = rows.insertRow(); row.insertCell().textContent = clip.title;
+      row.insertCell().append(clip.status === 'ready' ? link(clip.preview, 'Play') : 'Needs retargeting');
+      const source = link(clip.source, 'FBX'); source.download = ''; source.setAttribute('aria-label', 'Download ' + clip.title + ' motion');
+      row.insertCell().append(source);
+    }
+    document.querySelector('#message').textContent = rows.children.length ? '' : 'No matching exercises.';
+  }
+  show(''); document.querySelector('#filter').addEventListener('input', event => show(event.target.value));
+}
+</script></html>

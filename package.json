@@ -1,0 +1,37 @@
+{
+  "name": "clipseed",
+  "version": "2.1.26",
+  "description": "Local studio for narrated, illustrated video",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "studio": "npx remotion studio",
+    "studio:demos": "remotion studio src/demos/index.tsx",
+    "publish-update": "node scripts/publish_update.mjs",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\"",
+    "test:quick": "node --test tests/secondlook.test.mjs tests/anime-directions.test.mjs tests/anime.test.mjs tests/chalkgym.test.mjs tests/static.test.mjs tests/voicefile.test.mjs tests/bilingual.test.mjs tests/framecheck.test.mjs tests/claude.test.mjs tests/gemini.test.mjs tests/demo.test.mjs tests/lint.test.mjs tests/board.test.mjs tests/batch.test.mjs tests/batch-state.test.mjs tests/batch-edit.test.mjs tests/montage.test.mjs tests/render-output.test.mjs tests/workspace.test.mjs tests/proc.test.mjs tests/screenshots.test.mjs tests/cancellation.test.mjs tests/voice-request.test.mjs tests/voice-ui.test.mjs tests/metrics.test.mjs tests/metrics-ui.test.mjs tests/materials.test.mjs tests/material-archive.test.mjs tests/material-archive-ui.test.mjs tests/update.test.mjs tests/updater.test.mjs tests/update-ui.test.mjs tests/stockfail.test.mjs tests/stockcheck.test.mjs tests/stockplace.test.mjs tests/stock-cache.test.mjs tests/maps-cache.test.mjs tests/cutout.test.mjs tests/fitness.test.mjs tests/fitness-writer.test.mjs tests/codex.test.mjs tests/languages.test.mjs tests/cjk-timing.test.mjs tests/languages-ui.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@puppeteer/browsers": "^3.2.6",
+    "esbuild": "^0.28.1",
+    "express": "^4.19.2",
+    "puppeteer-core": "^25.16.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.0",
+    "three": "^0.169.0",
+    "typescript": "^5.4.5"
+  },
+  "devDependencies": {
+    "@remotion/cli": "^4.0.0",
+    "@types/express": "^4.17.21",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.7",
+    "@types/three": "^0.169.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "private": true
+}

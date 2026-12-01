@@ -1,0 +1,10 @@
+[
+  { "id": "characters", "title": "Персонажи", "countLabel": "персонажей", "tab": true, "upload": true, "latin": true, "label": "персонаж" },
+  { "id": "backgrounds", "title": "Фоны", "countLabel": "фонов", "tab": true, "upload": true, "latin": true, "label": "фон" },
+  { "id": "clipart", "title": "Животные и предметы", "countLabel": "клипартов", "tab": true, "upload": true, "latin": true, "label": "клипарт" },
+  { "id": "people", "title": "Фото людей", "countLabel": "фото", "tab": true, "upload": true, "latin": false, "label": "фото" },
+  { "id": "footage", "title": "Свои кадры", "countLabel": "своих кадров", "tab": true },
+  { "id": "memes", "title": "Мемы", "countLabel": "мемов", "tab": true },
+  { "id": "music", "title": "Музыка", "countLabel": "музыки" },
+  { "id": "sfx", "title": "Звуки", "countLabel": "звуков" }
+]

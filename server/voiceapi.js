@@ -1,0 +1,39 @@
+// Озвучка через сервис (Lumean, ElevenLabs): общий вид для сборки и «Ролика целиком». Сервис по P.voiceMode; голос
+// объяснения и второй голос («Урок»: носитель изучаемого языка); file(text, голос, log, isCancelled) → { audio, timing }
+// в .cache/voice_uploads, дальше — как «своя озвучка». Текст — с разметкой пауз Lumean {{pause=X}} (lumeanText, bilingual.js).
+import { lumeanVoiceFile } from "./lumean.js";
+import { elevenVoiceFile } from "./elevenlabs.js";
+
+import { DEMO } from "./demo.js";
+import { chatterboxLanguage, chatterboxVoiceFile } from "./chatterbox.js";
+
+export const DEFAULT_VOICE_MODE = DEMO ? "tts" : "chatterbox";
+
+export function requestedVoiceMode(params) {
+  // Older API clients can select a named Studio voice without sending a provider.
+  return params.voiceMode || (params.voice ? "tts" : DEFAULT_VOICE_MODE);
+}
+
+const APIS = {
+  chatterbox: { name: "Chatterbox", file: chatterboxVoiceFile, v1: (P) => chatterboxLanguage(P.chatterboxLanguage), v2: () => "", pick: "select a narration language" },
+  lumean: { name: "Lumean", file: lumeanVoiceFile, v1: (P) => P.lumeanTemplate, v2: (P) => P.lumeanTemplate2, pick: "выберите голос (шаблон) в шаге «Звук»" },
+  eleven: { name: "ElevenLabs", file: elevenVoiceFile, v1: (P) => P.elevenVoice, v2: (P) => P.elevenVoice2, pick: "выберите голос в шаге «Звук»" },
+};
+
+/** Сервис озвучки для параметров сборки или null (голос студии, своя озвучка). */
+export function voiceApi(P) {
+  const mode = requestedVoiceMode(P);
+  if (!Object.hasOwn(APIS, mode)) return null;
+  const A = APIS[mode];
+  const secondLook = mode === "chatterbox" && P.theme === "secondlook";
+  const mira = mode === "chatterbox" && P.theme === "anime" && (P.animeCharacter ?? P.anime?.character?.id) === "mira";
+  const v1 = A.v1(P) || "", v2 = A.v2(P) || "";
+  return {
+    name: A.name, v1, v2,
+    file: mira || secondLook ? (text, language, log, cancelled, options) =>
+      chatterboxVoiceFile(text, language, log, cancelled, { ...options, speaker: secondLook ? "secondlook" : "mira" }) : A.file,
+    need: () => { if (!v1) throw new Error(`${A.name}: ${A.pick}`); },
+    // ключ склейки двух голосов «Урока» (кэш bilingual.js): у Lumean — как раньше, чтобы готовые уроки не заказывались снова
+    pairKey: mode === "lumean" ? `${v1}|${v2}` : `${mode}:${v1}|${v2}`,
+  };
+}

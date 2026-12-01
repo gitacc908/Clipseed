@@ -1,0 +1,9 @@
+{
+  "description": "Draw three matched side-view cartoon panels with a tighter crop than the outgoing shot. In every panel, keep the same listener’s head and lowered hands visible on the left, open canyon space in the middle, and the same sheer rock wall visible on the right. Panel 1: an amber reflected wavefront is just left of the rock face. Panel 2: it is halfway back across the canyon. Panel 3: it reaches the listener’s ear. Draw a bold left-pointing arrow directly beneath the wavefront in every panel. Each arrow’s tail is on the right, nearer the rock wall, and its triangular head is on the left, nearer the listener. Show only the reflected wavefront in all three panels.",
+  "kind": "sequence",
+  "size": [
+    729,
+    718
+  ],
+  "frames": 3
+}

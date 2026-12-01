@@ -1,0 +1,9 @@
+{
+  "description": "Three full-body anime keyframes in a locked right-facing side view, matching Ren's wall-press outfit and wall seam. Include the same wall edge, seam, floor line, both palms, and both feet in every frame. Draw the wall and floor once as a fixed background. Copy both palm contact points and both foot placements from frame one into frames two and three at identical image coordinates. Start with fingers up, palms flat, elbows bent, and the body leaning toward the wall. At midpoint, bend the elbows farther and bring the chest toward the wall while keeping the trunk and legs aligned. Finish by straightening the elbows and moving the chest away. At full extension, preserve the exact wall position and the original hand and foot coordinates. Hold the framing and scale across all three poses.",
+  "kind": "movement",
+  "size": [
+    471,
+    716
+  ],
+  "frames": 3
+}

@@ -1,0 +1,9 @@
+{
+  "description": "Three keyframes in the established right-facing full-body side view. Keep the whole platform, floor line and both feet visible in every panel. Frame 1: small replay inset of the rear heel lifting before the hips on the original step. Main view: show the visibly lower, stable step against a same-scale outline of the original step on the same floor baseline. Pause with the lead sole flat on top and rear heel on the floor line, then show the hips begin to rise while that heel still touches. Frame 2: stand tall with both feet side by side on the lower step. Frame 3: dedicate the entire final frame to rear-foot touchdown. The rear sole rests flat on the floor behind the step, the entire lead sole stays flat on top, and the lead knee and hip remain visibly bent. Hold this split-level pose as the endpoint.",
+  "kind": "sequence",
+  "size": [
+    724,
+    724
+  ],
+  "frames": 3
+}

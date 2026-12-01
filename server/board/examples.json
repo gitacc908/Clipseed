@@ -1,0 +1,82 @@
+[
+  {
+    "id": "tech-phishing",
+    "niche": "tech",
+    "paragraphs": [
+      "One morning an email lands in your inbox. Your bank says your account is locked.",
+      "There is a big red button: verify now. You click it, and a familiar login page opens.",
+      "It looks perfect. The logo, the colors, even the little padlock. But the address is wrong by one letter.",
+      "You type your password. It travels straight to a stranger, and your real bank never sees it.",
+      "Attacks like this hit millions of people. Roughly one in three of them clicks.",
+      "The fix is boring: a password manager will not fill a fake page, and two-step login stops the stranger at the door."
+    ],
+    "board": { "scenes": [
+      { "recipe": "impact", "hero": "Envelope", "label": "FIG. 1  INBOX", "note": "urgent?", "accent": "locked", "accent2": "bank" },
+      { "recipe": "swap", "hero": "Envelope", "other": "Hook", "label": "VERIFY NOW", "note": "the bait", "accent": "click", "accent2": "login" },
+      { "recipe": "evidence", "hero": "Monitor", "headline": "LOGIN PAGE", "note": "one letter off", "label": "FIG. 2  FAKE", "accent": "wrong", "accent2": "letter" },
+      { "recipe": "path", "hero": "Hacker", "other": "Laptop", "traveler": "Key", "label": "PASSWORD SENT", "accent": "stranger" },
+      { "recipe": "multiply", "hero": "Person", "other": "Person", "count": 12, "hi": 4, "label": "1 IN 3 CLICKS", "accent": "clicks", "accent2": "millions" },
+      { "recipe": "steps", "items": ["PasswordField", "Key", "Shield"], "words": ["password", "fill", "two-step"], "label": "THE FIX", "accent": "door" }
+    ] }
+  },
+  {
+    "id": "tech-cloud",
+    "niche": "tech",
+    "paragraphs": [
+      "Every photo you take now leaves your phone within seconds.",
+      "It flies to a data center you will never see, full of humming server racks.",
+      "There it is copied three times, in different buildings, so one fire cannot erase it.",
+      "Inside, software scans it for faces, places and text.",
+      "So the cloud is not a cloud. It is someone else's computer, and it never forgets.",
+      "Want to keep a photo private? Then the only safe copy is the one that never leaves."
+    ],
+    "board": { "scenes": [
+      { "recipe": "impact", "hero": "Phone", "label": "FIG. 1  UPLOAD", "note": "seconds", "accent": "leaves", "accent2": "seconds" },
+      { "recipe": "path", "hero": "ServerRack", "other": "Phone", "traveler": "Folder", "label": "DATA CENTER", "accent": "flies" },
+      { "recipe": "multiply", "hero": "Database", "other": "Database", "count": 3, "hi": 3, "label": "3 COPIES", "accent": "three", "accent2": "fire" },
+      { "recipe": "orbit", "hero": "Eye", "items": ["Face", "Pin", "CodeWindow"], "words": ["faces", "places", "text"], "label": "FIG. 2  SCAN", "accent": "scans" },
+      { "recipe": "tear", "hero": "Cloud", "label": "THE CLOUD", "note": "SOMEONE ELSE'S PC", "accent": "someone", "accent2": "forgets" },
+      { "recipe": "say", "hero": "Lock", "say": "the one that never leaves", "accent": "never" }
+    ] }
+  },
+  {
+    "id": "finance-inflation",
+    "niche": "finance",
+    "paragraphs": [
+      "В две тысячи десятом году на сто рублей можно было купить полную корзину продуктов.",
+      "Сегодня та же сотня покупает меньше половины этой корзины.",
+      "Цены не выросли сами. Деньги подешевели: их стало больше, а товаров — нет.",
+      "Банк печатает новые деньги, они расходятся по экономике и разгоняют цены.",
+      "Каждый год инфляция съедает часть сбережений, даже если вы ничего не тратите.",
+      "Поэтому деньги под матрасом — это не сбережения. Это медленная потеря."
+    ],
+    "board": { "scenes": [
+      { "recipe": "impact", "hero": "GroceryBasket", "label": "2010", "note": "100 ₽", "accent": "корзину", "accent2": "рублей" },
+      { "recipe": "grow", "hero": "PriceUp", "other": "GroceryBasket", "label": "СЕГОДНЯ", "note": "меньше половины", "accent": "меньше" },
+      { "recipe": "swap", "hero": "Banknote", "other": "Receipt", "label": "ДЕНЬГИ ДЕШЕВЕЮТ", "note": "товаров столько же", "accent": "подешевели", "accent2": "больше" },
+      { "recipe": "path", "hero": "Shop", "other": "MoneyPrinter", "traveler": "Cash", "label": "ПЕЧАТНЫЙ СТАНОК", "accent": "расходятся" },
+      { "recipe": "orbit", "hero": "PiggyBank", "items": ["Calendar", "PriceUp", "Hourglass"], "words": ["год", "инфляция", "тратите"], "label": "СБЕРЕЖЕНИЯ", "note": "тает", "accent": "съедает" },
+      { "recipe": "tear", "hero": "Safe", "label": "ПОД МАТРАСОМ", "note": "ПОТЕРЯ", "accent": "потеря", "accent2": "сбережения" }
+    ] }
+  },
+  {
+    "id": "general-history",
+    "niche": "",
+    "paragraphs": [
+      "In fourteen ninety-two three small ships left Spain heading west.",
+      "Columbus promised the queen a short road to India and its spices.",
+      "Instead, after ten weeks at sea, the sailors saw an island nobody in Europe knew.",
+      "Within a century, silver from this new world flooded back across the ocean.",
+      "Prices in Spain doubled, then doubled again. The treasure made the country poorer.",
+      "The road to India was never found. The road to inflation was."
+    ],
+    "board": { "scenes": [
+      { "recipe": "multiply", "hero": "Ship", "other": "Ship", "count": 3, "hi": 1, "label": "1492", "accent": "west", "accent2": "Spain" },
+      { "recipe": "path", "hero": "Island", "other": "Ship", "traveler": "Ship", "label": "THE PROMISE", "note": "spices!", "accent": "road" },
+      { "recipe": "dive", "hero": "Globe", "other": "Island", "label": "TEN WEEKS", "accent": "island" },
+      { "recipe": "steps", "items": ["Island", "Ship", "Coin", "Building"], "words": ["silver", "flooded", "ocean", "back"], "label": "SILVER FLOW", "accent": "silver" },
+      { "recipe": "grow", "hero": "PriceUp", "other": "Coin", "label": "PRICES ×4", "note": "poorer", "accent": "doubled", "accent2": "poorer" },
+      { "recipe": "say", "hero": "Coin", "say": "The road to inflation was", "accent": "inflation" }
+    ] }
+  }
+]

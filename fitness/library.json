@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "character": {
+    "blend": "male_body.blend",
+    "armature": "Armature",
+    "body": "Human"
+  },
+  "fps": 30,
+  "startPose": "stand",
+  "muscles": {
+    "delt_front": {
+      "label": "FRONT DELT",
+      "color": "#ff2a1a"
+    },
+    "delt_side": {
+      "label": "SIDE DELT",
+      "color": "#2a6bff"
+    },
+    "delt_rear": {
+      "label": "REAR DELT",
+      "color": "#2aff4a"
+    },
+    "biceps": {
+      "label": "BICEPS",
+      "color": "#ff2a1a"
+    },
+    "triceps": {
+      "label": "TRICEPS",
+      "color": "#2a6bff"
+    },
+    "forearms": {
+      "label": "FOREARMS",
+      "color": "#ff8a10"
+    },
+    "chest": {
+      "label": "CHEST",
+      "color": "#ff2a1a"
+    },
+    "abs": {
+      "label": "ABS",
+      "color": "#ff2a1a"
+    },
+    "obliques": {
+      "label": "OBLIQUES",
+      "color": "#ff8a10"
+    },
+    "traps": {
+      "label": "TRAPS",
+      "color": "#2a6bff"
+    },
+    "lats": {
+      "label": "LATS",
+      "color": "#2aff4a"
+    },
+    "lower_back": {
+      "label": "LOWER BACK",
+      "color": "#ff8a10"
+    },
+    "glutes": {
+      "label": "GLUTES",
+      "color": "#2aff4a"
+    },
+    "quads": {
+      "label": "QUADS",
+      "color": "#ff2a1a"
+    },
+    "hamstrings": {
+      "label": "HAMSTRINGS",
+      "color": "#2a6bff"
+    },
+    "calves": {
+      "label": "CALVES",
+      "color": "#2aff4a"
+    }
+  },
+  "moves": {
+    "start_plank": {
+      "kind": "transition",
+      "from": "stand",
+      "to": "plank",
+      "title": "Get into plank"
+    },
+    "plank": {
+      "kind": "hold",
+      "pose": "plank",
+      "title": "Plank",
+      "muscles": [
+        "abs",
+        "obliques",
+        "delt_front",
+        "glutes"
+      ]
+    },
+    "end_plank": {
+      "kind": "transition",
+      "from": "plank",
+      "to": "stand",
+      "title": "Stand up"
+    }
+  },
+  "views": {
+    "stand": [
+      "full",
+      "front",
+      "low",
+      "side",
+      "back"
+    ],
+    "plank": [
+      "side",
+      "34",
+      "core",
+      "top",
+      "low",
+      "back"
+    ]
+  }
+}

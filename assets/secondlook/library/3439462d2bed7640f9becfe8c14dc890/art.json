@@ -1,0 +1,15 @@
+{
+  "scene": "Illustrated mystery in a 9:16 portrait frame. Wide opening inside a lighthouse on a dry stone landing. A gray-haired lighthouse keeper in a navy wool coat and rubber boots holds a brass lantern at knee height. Place the keeper just behind the trail, to one side so every print stays visible. A short line of glossy wet boot prints crosses the pale matte floor from an unbroken stone wall at center left toward a sea-facing arch at center right. Every toe points toward the arch. Frame the wall-floor joint, the whole trail, the keeper and the strip of gray sea within the middle of the portrait. In the wide opening the first heel blends into the shadow at the foot of the wall. Cut close for the reveal, then return to the same wide framing for the choice.",
+  "detail": "On the word 'stone', reveal a bead of water caught where the first heel meets the wall. The close-up shows uninterrupted masonry directly above the heel and the boot's toe pointing away toward the sea-facing arch.",
+  "target": "The wall-side edge of the heel on the first wet boot print, exactly where it meets the floor seam beneath the lowest course of the solid stone wall.",
+  "kind": "scenery",
+  "parent": "7392196e198e0d834c976bdc8a06745f",
+  "box": [
+    0.101,
+    0.632,
+    0.163,
+    0.678
+  ],
+  "cropReadable": true,
+  "observation": "A distinct water bead marks the heel where it meets the solid wall. The toe points toward the sea-facing arch."
+}

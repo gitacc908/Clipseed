@@ -1,0 +1,245 @@
+STICKMAN STUDIO — BASE IMAGE LIBRARY (Google Flow)
+Фоны и животные для стиля «Стикманы». Делается один раз, работает во всех роликах.
+Персонажей НЕ рисуем: героя (modern) и предка (caveman) студия оживляет сама поверх картинки.
+Стиль — одним словом «cartoony», как в прошлых шотах. Формат кадра в Flow: фоны 16:9, животные 1:1.
+Файл сохраняй под именем из строки (savanna_day.png, bison.png…):
+  фоны → папка backgrounds, животные → папка clipart (кнопки в окне студии).
+Порядок: сначала группа «ФОНЫ», потом «ВАРИАНТЫ» (к каждому прикрепить его базовый фон — тогда день и ночь совпадут один в один), потом «ЖИВОТНЫЕ».
+Проверка фона: внизу кадра ровная пустая земля (там встанут персонажи), в центре нет крупных предметов, нет людей и надписей.
+======================================================================
+
+ФОНЫ (без персонажа) — 18 шотов — референс НЕ прикреплять
+----------------------------------------------------------------------
+
+savanna_day |
+wide shot of an ancient East African savanna at midday, golden grass, flat-topped acacia trees at the left and right edges, distant blue hills, small white clouds, empty flat ground in the lower part of the frame, no people, cartoony.
+
+desert_day |
+wide shot of a hot sand desert, golden dunes, a few dry dead bushes and rocks at the edges, blazing sun in a pale sky, heat haze, empty flat cracked ground in the lower part of the frame, no people, cartoony.
+
+cave |
+inside a prehistoric cave looking out, rough rock walls and a few stalactites, wide natural opening on the right showing a sunny savanna, warm daylight falling in, empty flat sandy floor in the lower part of the frame, no people, cartoony.
+
+rock_shelter |
+shallow rock shelter under a big stone overhang in rugged mountains, grass mats on the ground at the edges, empty flat dirt floor in the lower part of the frame, no people, cartoony.
+
+camp_day |
+prehistoric hunter-gatherer camp on the edge of the savanna, a hide tent and a branch hut at the left edge, a drying rack with hides at the right edge, a ring of stones for a fire slightly left of center with no fire, empty trampled ground in the lower part of the frame, no people, cartoony.
+
+forest_day |
+clearing in a temperate prehistoric forest, tall trees and pines at the left and right edges, sun rays through the leaves, ferns at the edges, empty flat grassy ground in the lower part of the frame, no people, cartoony.
+
+river_day |
+wide calm river crossing the savanna in the middle distance, reeds and rocks on the near bank at the edges, acacias on the far bank, empty flat grassy bank in the lower part of the frame, no people, cartoony.
+
+ice_age_day |
+ice age tundra, wide snowy plain, distant snowy mountains and a glacier, dark pines at the edges, pale cold sky, low winter sun, empty flat snowy ground in the lower part of the frame, no people, cartoony.
+
+mountains_day |
+rocky mountain pass, steep grey cliffs at the left and right edges, distant snowy peaks, hardy bushes, empty flat rocky path in the lower part of the frame, no people, cartoony.
+
+jungle_day |
+edge of a dense tropical jungle, big leaves, vines and palms framing the left and right edges, humid hazy light, empty flat muddy clearing in the lower part of the frame, no people, cartoony.
+
+beach_day |
+prehistoric seashore, calm sea in the middle distance, rocks with shells at the edges, empty flat sandy beach in the lower part of the frame, no people, cartoony.
+
+bedroom_night |
+cozy modern bedroom at night, a single bed against the left wall taking the left third of the frame, nightstand with a small lamp, small desk fan on the nightstand, window on the right with the moon, empty wooden floor on the right side, no people, cartoony.
+
+kitchen_day |
+modern home kitchen, fridge at the left edge, counter with sink and microwave at the right side, window with daylight, empty tiled floor in the lower part of the frame, no people, cartoony.
+
+living_room_day |
+modern living room, sofa at the left edge, TV on a low stand at the right edge, air conditioner on the wall, window with city view, empty floor in the lower part of the frame, no people, cartoony.
+
+city_street_day |
+modern city street, shops and apartment buildings, parked cars and trees at the edges, sunny sky, empty sidewalk in the lower part of the frame, no people, cartoony.
+
+office_day |
+modern office, desk with a computer at the right edge, water cooler at the left edge, big window with city view, empty floor in the lower part of the frame, no people, cartoony.
+
+lab_day |
+modern science laboratory, shelves with flasks and a microscope on a bench at the left edge, computer screens with charts at the right edge, empty floor in the lower part of the frame, no people, cartoony.
+
+library_day |
+old library with tall shelves of antique books at the left and right edges, warm lamp light, empty wooden floor in the lower part of the frame, no people, cartoony.
+
+======================================================================
+
+ВАРИАНТЫ (без персонажа) — 9 шотов — ПРИКРЕПИТЬ базовый фон из скобок
+----------------------------------------------------------------------
+
+savanna_sunset | (прикрепить savanna_day)
+same scene and same composition, nothing moved, golden hour sunset, big orange sun low on the horizon, warm orange sky, no people, cartoony.
+
+savanna_night | (прикрепить savanna_day)
+same scene and same composition, nothing moved, night, starry sky, crescent moon, cool blue moonlight, trees as dark silhouettes, no people, cartoony.
+
+savanna_storm | (прикрепить savanna_day)
+same scene and same composition, nothing moved, heavy dark grey storm clouds covering the sky, no sun, wet muted colors, puddles on the ground, no falling rain drawn, no people, cartoony.
+
+desert_night | (прикрепить desert_day)
+same scene and same composition, nothing moved, cold desert night, starry sky, moon, blue moonlight on the dunes, no people, cartoony.
+
+cave_night | (прикрепить cave)
+same scene and same composition, nothing moved, night outside the opening with stars and moon, dark cave interior with cool blue light, floor kept empty, no fire, no people, cartoony.
+
+camp_night | (прикрепить camp_day)
+same scene and same composition, nothing moved, night, starry sky, moon, cool blue tones, no fire, no people, cartoony.
+
+ice_age_night | (прикрепить ice_age_day)
+same scene and same composition, nothing moved, freezing night, dark sky with stars and green northern lights, moonlit snow, no people, cartoony.
+
+ice_age_blizzard | (прикрепить ice_age_day)
+same scene and same composition, nothing moved, grey blizzard sky, low visibility haze, wind-blown snow drifts, no falling snow drawn, no people, cartoony.
+
+bedroom_day | (прикрепить bedroom_night)
+same scene and same composition, nothing moved, sunny morning, daylight through the window, lamp off, bright warm colors, no people, cartoony.
+
+======================================================================
+
+ЖИВОТНЫЕ (без персонажа) — 20 шотов — референс НЕ прикреплять, формат 1:1
+----------------------------------------------------------------------
+
+bison |
+single steppe bison, dark brown, big shaggy hump, short curved horns, full body, side view facing right, standing, on a plain white background, no shadow, cartoony.
+
+antelope |
+single impala antelope, tan with white belly, thin curved horns, full body, side view facing right, standing alert, on a plain white background, no shadow, cartoony.
+
+deer |
+single red deer stag with large antlers, full body, side view facing right, standing, on a plain white background, no shadow, cartoony.
+
+mammoth |
+single woolly mammoth, shaggy reddish-brown fur, long curved tusks, full body, side view facing right, walking, on a plain white background, no shadow, cartoony.
+
+wolf |
+single grey wolf, full body, side view facing right, standing, on a plain white background, no shadow, cartoony.
+
+bear |
+single big brown cave bear, full body, side view facing right, walking on four legs, on a plain white background, no shadow, cartoony.
+
+lion |
+single cave lion without a big mane, full body, side view facing right, prowling, on a plain white background, no shadow, cartoony.
+
+sabertooth |
+single saber-toothed cat with long fangs, full body, side view facing right, standing, mouth slightly open, on a plain white background, no shadow, cartoony.
+
+hyena |
+single spotted hyena, full body, side view facing right, walking, on a plain white background, no shadow, cartoony.
+
+boar |
+single wild boar with tusks, full body, side view facing right, standing, on a plain white background, no shadow, cartoony.
+
+horse |
+single wild prehistoric horse, short mane, full body, side view facing right, standing, on a plain white background, no shadow, cartoony.
+
+rabbit |
+single wild hare, full body, side view facing right, sitting, on a plain white background, no shadow, cartoony.
+
+bird |
+single small songbird, full body, side view facing right, perched, on a plain white background, no shadow, cartoony.
+
+vulture |
+single vulture, full body, side view facing right, wings slightly open, on a plain white background, no shadow, cartoony.
+
+snake |
+single coiled venomous snake, head raised, side view facing right, on a plain white background, no shadow, cartoony.
+
+mosquito |
+single oversized cartoon mosquito, side view facing right, flying, on a plain white background, no shadow, cartoony.
+
+fish |
+single big river salmon, side view facing right, on a plain white background, no shadow, cartoony.
+
+crocodile |
+single nile crocodile, full body, side view facing right, lying, mouth slightly open, on a plain white background, no shadow, cartoony.
+
+elephant |
+single african elephant, full body, side view facing right, walking, on a plain white background, no shadow, cartoony.
+
+camel |
+single dromedary camel, full body, side view facing right, standing, on a plain white background, no shadow, cartoony.
+
+======================================================================
+ИСТОРИЧЕСКИЕ ЛОКАЦИИ — для выпусков про Египет, Грецию, Рим, Средневековье
+Сохранять в папку backgrounds. Тот же стиль: «cartoony», 16:9, без людей, внизу пустая земля/пол.
+======================================================================
+
+ФОНЫ (без персонажа) — 18 шотов — референс НЕ прикреплять
+----------------------------------------------------------------------
+
+egypt_nile_day |
+wide shot of the ancient Nile river bank, palm trees and papyrus reeds at the left and right edges, a reed boat on the water, distant pyramids on the horizon, warm sunny sky, empty flat sandy riverbank in the lower part of the frame, no people, cartoony.
+
+egypt_village_day |
+ancient Egyptian village street, mud-brick houses with flat roofs at the left and right edges, palm trees, clay jars by the doors, bright sun, empty flat dirt street in the lower part of the frame, no people, cartoony.
+
+egypt_house_day |
+inside an ancient Egyptian mud-brick house, simple low table with clay jars and bread at the left edge, woven mats, small window with sunlight, painted wall decorations, empty flat clay floor in the lower part of the frame, no people, cartoony.
+
+egypt_field_day |
+ancient Egyptian wheat and barley fields by the Nile, irrigation canals, a shaduf water lift at the left edge, palm trees at the right edge, pyramids far away, empty flat field path in the lower part of the frame, no people, cartoony.
+
+greek_agora_day |
+ancient Greek agora marketplace, stone colonnade and stalls with amphorae and olives at the left and right edges, temple on a hill in the distance, blue sky, empty flat stone-paved square in the lower part of the frame, no people, cartoony.
+
+greek_symposium_night |
+inside an ancient Greek dining room at night, couches with cushions along the left and right walls, low tables with fruit, bread and wine cups, oil lamps glowing, painted walls, empty floor in the lower part of the frame, no people, cartoony.
+
+greek_temple_day |
+ancient Greek marble temple with columns at the right side on a hill, olive trees at the left edge, blue sea in the distance, bright sun, empty flat stone ground in the lower part of the frame, no people, cartoony.
+
+greek_olive_grove_day |
+ancient Greek olive grove on a hillside, olive trees at the left and right edges, stone walls, blue sea far away, warm sun, empty flat dry ground in the lower part of the frame, no people, cartoony.
+
+roman_forum_day |
+ancient Roman forum, marble temples and columns, a triumphal arch at the right edge, statues, blue sky, empty flat stone-paved square in the lower part of the frame, no people, cartoony.
+
+roman_street_day |
+ancient Roman city street, two-story brick and plaster houses with shops at the left and right edges, a street food counter with clay pots, stepping stones, blue sky, empty flat stone-paved street in the lower part of the frame, no people, cartoony.
+
+roman_triclinium_day |
+inside a rich ancient Roman dining room, reclining couches around a low table with bread, grapes and wine at the left side, colorful frescoes and mosaic floor, window with daylight, empty mosaic floor on the right side, no people, cartoony.
+
+roman_kitchen_day |
+ancient Roman kitchen, brick hearth with a small cooking fire at the left edge, hanging pots, amphorae and garlic, a stone table with bread at the right edge, empty flat floor in the lower part of the frame, no people, cartoony.
+
+roman_aqueduct_day |
+wide shot of a long ancient Roman stone aqueduct with many arches crossing green hills, cypress trees at the edges, blue sky, empty flat grassy road in the lower part of the frame, no people, cartoony.
+
+roman_road_day |
+straight ancient Roman stone road through the countryside, milestone and cypress trees at the left edge, a distant villa at the right, blue sky, empty flat road in the lower part of the frame, no people, cartoony.
+
+medieval_village_day |
+medieval European village, timber-framed houses with thatched roofs at the left and right edges, a church tower in the distance, muddy road, fences, cloudy sky, empty flat dirt road in the lower part of the frame, no people, cartoony.
+
+medieval_hall_night |
+inside a medieval great hall at night, long wooden tables with bread, meat and mugs along the left side, big stone fireplace with fire at the right edge, banners on stone walls, torches, empty stone floor in the lower part of the frame, no people, cartoony.
+
+medieval_peasant_house_day |
+inside a poor medieval peasant cottage, small hearth with a pot at the left edge, wooden bench and table with bread, straw on the floor, small window with light, empty floor in the lower part of the frame, no people, cartoony.
+
+medieval_monastery_day |
+medieval monastery courtyard, stone arches and a cloister at the left and right edges, small herb garden, bell tower, soft daylight, empty flat stone ground in the lower part of the frame, no people, cartoony.
+
+======================================================================
+
+ВАРИАНТЫ (без персонажа) — 5 шотов — ПРИКРЕПИТЬ базовый фон из скобок
+----------------------------------------------------------------------
+
+egypt_nile_night | (прикрепить egypt_nile_day)
+same scene and same composition, nothing moved, night, starry sky, moon reflected in the river, cool blue tones, no people, cartoony.
+
+egypt_village_night | (прикрепить egypt_village_day)
+same scene and same composition, nothing moved, night, starry sky, warm oil-lamp light in a few windows, cool blue tones, no people, cartoony.
+
+greek_agora_sunset | (прикрепить greek_agora_day)
+same scene and same composition, nothing moved, golden hour sunset, warm orange sky, long shadows, no people, cartoony.
+
+roman_street_night | (прикрепить roman_street_day)
+same scene and same composition, nothing moved, night, starry sky, a few torches and lit windows, cool blue tones, no people, cartoony.
+
+medieval_village_night | (прикрепить medieval_village_day)
+same scene and same composition, nothing moved, night, starry sky, moon, warm candle light in a few windows, no people, cartoony.

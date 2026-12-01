@@ -1,0 +1,56 @@
+[
+  {
+    "id": "sickle-cut-1940",
+    "paragraphs": [
+      "May 1940. France and Britain wait for Germany behind the strongest army in Europe.",
+      "The Allies expect the attack through Belgium, so their best divisions rush north to meet it.",
+      "But the real blow comes through the Ardennes forest, where nobody expects tanks.",
+      "On May 13 German panzers cross the Meuse at Sedan.",
+      "Then they turn west and race to the sea at Abbeville.",
+      "Nearly 400,000 Allied soldiers are now trapped against the coast at Dunkirk.",
+      "In ten days, the campaign that France expected to last months was effectively decided."
+    ],
+    "board": {
+      "palette": "operational",
+      "sides": [
+        { "id": "a", "name": "Germany", "flag": "de", "color": "gray", "unit": "armor" },
+        { "id": "b", "name": "Allies", "flag": "fr", "color": "blue", "unit": "infantry" }
+      ],
+      "scenes": [
+        { "recipe": "chapter", "kicker": "Move One", "title": "The Sickle Cut", "subtitle": "France, May 1940" },
+        { "recipe": "deploy", "side": "b", "places": ["Antwerp", "Brussels", "Namur"], "accent": "north" },
+        { "recipe": "attack", "side": "a", "from": "Bastogne", "to": "Sedan", "accent": "Ardennes", "accent2": "tanks" },
+        { "recipe": "place", "place": "Sedan", "places": ["Sedan"], "words": ["Sedan"], "accent": "Meuse", "date": "May 13" },
+        { "recipe": "attack", "side": "a", "from": "Sedan", "to": "Abbeville", "accent": "west", "accent2": "sea" },
+        { "recipe": "pincer", "side": "a", "from": ["Abbeville", "Ghent"], "to": "Dunkirk", "accent": "trapped", "accent2": "coast" },
+        { "recipe": "fact", "big": "TEN DAYS", "caption": "to decide the fate of France" }
+      ]
+    }
+  },
+  {
+    "id": "stalingrad-1942-ru",
+    "paragraphs": [
+      "Осень 1942 года. Немецкая армия Паулюса застряла в руинах Сталинграда.",
+      "Город почти взят, но фланги держат слабые румынские армии.",
+      "Девятнадцатого ноября советские войска бьют с севера, а на следующий день — с юга.",
+      "Клещи смыкаются у Калача. В кольце оказываются почти триста тысяч солдат.",
+      "Манштейн пытается пробить коридор к окружённым, но его останавливают.",
+      "В феврале 1943 года армия Паулюса сдаётся. Это перелом всей войны."
+    ],
+    "board": {
+      "palette": "snow",
+      "sides": [
+        { "id": "a", "name": "Germany", "flag": "de", "color": "gray", "unit": "armor" },
+        { "id": "b", "name": "Soviet Union", "flag": "su", "color": "red", "unit": "infantry" }
+      ],
+      "scenes": [
+        { "recipe": "place", "place": "Stalingrad", "places": ["Stalingrad"], "words": ["Сталинграда"], "accent": "руинах", "date": "1942" },
+        { "recipe": "front", "side": "a", "places": [[42.6, 49.6], [43.8, 49.3], [44.6, 48.8]], "accent": "фланги" },
+        { "recipe": "pincer", "side": "b", "from": [[42.8, 49.9], [44.9, 47.9]], "to": [43.53, 48.69], "accent": "севера", "accent2": "юга" },
+        { "recipe": "quote", "place": [43.53, 48.69], "say": "В кольце оказываются почти триста тысяч солдат", "accent": "кольце" },
+        { "recipe": "commander", "name": "Erich von Manstein", "place": [43.15, 47.63], "accent": "Манштейн" },
+        { "recipe": "fact", "big": "1943", "caption": "Paulus surrenders" }
+      ]
+    }
+  }
+]

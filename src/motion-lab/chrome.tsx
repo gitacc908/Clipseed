@@ -1,0 +1,80 @@
+const russianLabels: Record<string, string> = {
+  "Back to draft": "К черновику",
+  "Style library": "Библиотека стилей",
+  "Open saved reel": "Открыть ролик",
+  "Choose a reel": "Выберите ролик",
+  "Reopen revision": "Открыть правку",
+  "Choose a named revision": "Выберите сохранённую правку",
+  "Shot elements": "Элементы кадра",
+  "Motion library": "Библиотека движений",
+  "Chalkboard Gym": "Зал с мелом",
+  "Anime Explainer": "Аниме",
+  "Passage": "Фрагмент",
+  "Browse style library": "Библиотека стилей",
+  "Style": "Стиль",
+  "Find a motion": "Найти движение",
+  "Find an element or motion…": "Поиск элемента или движения…",
+  "No matching elements.": "Подходящих элементов нет.",
+  "No editable shot data.": "Нет данных для редактирования кадра.",
+  "Custom scene · original render": "Своя сцена · исходный ролик",
+  "Motion preview": "Предпросмотр движения",
+  "Preview layers": "Слои предпросмотра",
+  "Full shot": "Весь кадр",
+  "Isolate element": "Один элемент",
+  "Draft": "Черновик",
+  "Reference": "Образец",
+  "Compare": "Сравнить",
+  "Original render": "Исходный ролик",
+  "Original variation": "Исходный вариант",
+  "Frozen reference": "Сохранённый образец",
+  "Visual variant": "Вариант кадра",
+  "Variation": "Вариант",
+  "Fork variant": "Создать копию",
+  "Heading": "Заголовок",
+  "Spoken cue word": "Слово для сигнала",
+  "Motion": "Движение",
+  "Calm": "Плавное",
+  "Dynamic": "Динамичное",
+  "Palette": "Палитра",
+  "Amber": "Янтарная",
+  "Blue": "Синяя",
+  "Character": "Персонаж",
+  "Element entrance": "Появление элемента",
+  "Sample timing": "Время образца",
+  "Revision review": "Проверка правки",
+  "Revision name": "Название правки",
+  "Name this edit": "Назовите правку",
+  "Frame note": "Заметка к кадру",
+  "Save revision": "Сохранить правку",
+  "Export Scene.tsx": "Экспорт Scene.tsx",
+  "Copy edit brief": "Копировать описание",
+  "Render revised reel": "Собрать ролик с правками",
+  "Usage rule": "Правило использования",
+  "Approve variant and rule": "Одобрить вариант и правило",
+  "Artwork check": "Проверка иллюстраций",
+  "Custom scene": "Своя сцена",
+  "Open the style library": "Открыть библиотеку стилей",
+  "Opening": "Начало",
+  "Clue": "Подсказка",
+  "Return": "Возврат",
+  "Storyboard": "Раскадровка",
+  "Source illustration": "Исходная иллюстрация",
+  "Frame review": "Проверка кадров",
+  "Play": "Воспроизвести",
+  "Pause": "Пауза",
+  "Loop passage": "Зациклить фрагмент",
+  "Frame": "Кадр",
+};
+
+export const t = (label: string) =>
+  document.documentElement.lang === "ru" ? russianLabels[label] ?? label : label;
+
+export function LabHeader() {
+  return (
+    <header className="lab-header">
+      <a href="/" className="brand"><img src="/clipseed/icon.png" alt="" /><strong>Clipseed</strong></a>
+      <a className="lab-section" href="/motion-lab/">Motion Lab</a>
+      <a className="studio" href="/"><span aria-hidden="true">←</span> {t("Back to draft")}</a>
+    </header>
+  );
+}

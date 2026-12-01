@@ -1,0 +1,9 @@
+{
+  "description": "Three 9:16 anime keyframes, each with two stacked right-facing side views of Ren, cropped head to hips with both palms and the near elbow visible. Use a single continuous vertical wall seam through both views, at exactly the same pixel column in all three keyframes. Draw each panel's wall and both flat palm contacts on a locked layer reused across frames. Upper view matches the preceding wall push-up: elbows nearly straight in frame 1, visibly bent with chest closer to the wall in frame 2, then back to frame 1 in frame 3. Lower view matches wall-press-hold: clearly bent elbows, fixed shoulder and torso, and flat palms. Duplicate that lower drawing exactly in all three frames. Use natural shading with no angle guides or baked-in labels.",
+  "kind": "sequence",
+  "size": [
+    543,
+    965
+  ],
+  "frames": 3
+}

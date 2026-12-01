@@ -1,0 +1,15 @@
+{
+  "scene": "Illustrated 9:16 wide shot inside a closed tailor shop. Look toward the pale plaster wall from beside the cutting table, almost square to the wall. At center, a plain slate-gray coat hangs nearly flush to the plaster. Its flat, bare collar sits just below the exposed curved tip of a brass hook. A lit brass task lamp at the right edge of the wide view grazes the wall, casting the coat's shadow immediately to the left of the hook. Keep the shadow snug against the collar, with the area where the brim and fingers will appear no more than a hook-width from the brass tip. In the opening wide, let the upper shadow merge into a soft dark patch beside the collar. The short-haired tailor, in a cream shirt with rolled sleeves and a charcoal apron, stands at the left edge of the wide view, clear of the hook and its shadow. Keep her face, the lamp, and the coat's upper half in the central band of the portrait frame. Cut close on the cue, then return to the same wide angle as she looks from the lamp to the coat. No title cards.",
+  "detail": "On 'hat', reveal in a single close-up the exposed brass hook and bare collar on the right and, directly beside them on the left, the crisp shadow of a tipped hat brim with two raised fingers pinching its edge. Keep the full hook tip, collar, brim and fingertips inside the crop so the viewer can compare the coat with its shadow at a glance.",
+  "target": "The exposed curved tip of the brass wall hook above the flat gray collar, together with the narrow patch of plaster immediately to its left at the same height.",
+  "kind": "scenery",
+  "parent": "",
+  "box": [
+    0.3,
+    0.215,
+    0.707,
+    0.375
+  ],
+  "cropReadable": false,
+  "observation": "The exposed brass hook and bare collar sit beside a visible hat-brim shadow with two raised fingers. The wide shot needs a matched close-up for the reveal."
+}

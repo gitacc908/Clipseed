@@ -1,0 +1,9 @@
+{
+  "description": "Match the registered push-up top frame in art style and side view. Keyframe 1 shows the latest still alone. Keyframe 2 shows the first still sliding in from the left as the latest still slides right. Keyframe 3 shows both in equal side-by-side panels. Use the same image of Mira in both stills, with identical scale and crop inside each panel. Keep her full silhouette, head facing right, extended arms, palms and toes on the floor, and plain wall visible in every panel. No text or equipment.",
+  "kind": "sequence",
+  "size": [
+    724,
+    724
+  ],
+  "frames": 3
+}

@@ -1,0 +1,759 @@
+{
+  "name": "GainScan Gym Library",
+  "id": "gainscan-gym",
+  "version": 1,
+  "character": {
+    "name": "GainScan Q8",
+    "model": "character/GainScan-Q8.glb",
+    "rig": "character/GainScan-Q8-Workout.blend",
+    "reference": "character/reference.png",
+    "armature": "GainScan Workout Controls",
+    "body": "GainScan Q8"
+  },
+  "collections": {
+    "existing-workout": {
+      "name": "Original GainScan workout motions",
+      "skeleton": "Mixamo"
+    },
+    "mocap-pack-06": {
+      "name": "Mocap Pack 06 · Fitness and Workout",
+      "creator": "Anderson Rohr",
+      "skeleton": "Rokoko Default",
+      "url": "https://andersonrohr.gumroad.com/l/mocap_pack6",
+      "usage": "Personal and commercial projects. Standalone redistribution of the motion pack is restricted."
+    },
+    "mixamo-fitness": {
+      "name": "Mixamo fitness",
+      "skeleton": "Mixamo"
+    }
+  },
+  "exercises": [
+    {
+      "id": "air-squat",
+      "title": "Air squat",
+      "equipment": [],
+      "source": "motions/mixamo/Air Squat.fbx",
+      "collection": "existing-workout",
+      "blenderAction": "Air squat",
+      "status": "ready",
+      "glb": "exercises/q8-air-squat.glb",
+      "preview": "exercises/q8-air-squat.html",
+      "thumbnail": "previews/air-squat.jpg",
+      "animation": "Animation",
+      "durationSeconds": 1.9,
+      "skinning": "SkinTokens",
+      "alternateSources": [
+        "motions/mixamo-fitness/Air Squat.fbx"
+      ]
+    },
+    {
+      "id": "alternating-dumbbell-curl",
+      "title": "Alternating dumbbell curl",
+      "equipment": [
+        "dumbbells"
+      ],
+      "source": "motions/mixamo/Bicep Curl.fbx",
+      "collection": "existing-workout",
+      "blenderAction": "Alternating dumbbell curl",
+      "status": "ready",
+      "glb": "exercises/q8-dumbbell-curl.glb",
+      "preview": "exercises/q8-dumbbell-curl.html",
+      "thumbnail": "previews/alternating-dumbbell-curl.jpg",
+      "animation": "Animation",
+      "durationSeconds": 5.9
+    },
+    {
+      "id": "box-step-up-and-down-01",
+      "title": "Box step up and down 01",
+      "equipment": [
+        "box"
+      ],
+      "source": "motions/rokoko/01_Box_Step_Up_And_Down_01.fbx",
+      "collection": "mocap-pack-06",
+      "take": 1,
+      "status": "ready",
+      "glb": "exercises/q8-box-step-up-and-down-01.glb",
+      "preview": "exercises/q8-box-step-up-and-down-01.html",
+      "thumbnail": "previews/box-step-up-and-down-01.jpg",
+      "animation": "Box step up and down 01",
+      "durationSeconds": 4.2,
+      "sourceStartSeconds": 6.233,
+      "sourceEndSeconds": 10.4
+    },
+    {
+      "id": "box-step-up-and-down-02",
+      "title": "Box step up and down 02",
+      "equipment": [
+        "box"
+      ],
+      "source": "motions/rokoko/02_Box_Step_Up_And_Down_02.fbx",
+      "collection": "mocap-pack-06",
+      "take": 2,
+      "status": "ready",
+      "glb": "exercises/q8-box-step-up-and-down-02.glb",
+      "preview": "exercises/q8-box-step-up-and-down-02.html",
+      "thumbnail": "previews/box-step-up-and-down-02.jpg",
+      "animation": "Box step up and down 02",
+      "durationSeconds": 2.733,
+      "sourceStartSeconds": 14.1,
+      "sourceEndSeconds": 16.8
+    },
+    {
+      "id": "box-step-up-and-down-03",
+      "title": "Box step up and down 03",
+      "equipment": [
+        "box"
+      ],
+      "source": "motions/rokoko/03_Box_Step_Up_And_Down_03.fbx",
+      "collection": "mocap-pack-06",
+      "take": 3,
+      "status": "ready",
+      "glb": "exercises/q8-box-step-up-and-down-03.glb",
+      "preview": "exercises/q8-box-step-up-and-down-03.html",
+      "thumbnail": "previews/box-step-up-and-down-03.jpg",
+      "animation": "Box step up and down 03",
+      "durationSeconds": 2.9,
+      "sourceStartSeconds": 13.067,
+      "sourceEndSeconds": 15.933
+    },
+    {
+      "id": "box-step-up-and-down-04",
+      "title": "Box step up and down 04",
+      "equipment": [
+        "box"
+      ],
+      "source": "motions/rokoko/04_Box_Step_Up_And_Down_04.fbx",
+      "collection": "mocap-pack-06",
+      "take": 4,
+      "status": "ready",
+      "glb": "exercises/q8-box-step-up-and-down-04.glb",
+      "preview": "exercises/q8-box-step-up-and-down-04.html",
+      "thumbnail": "previews/box-step-up-and-down-04.jpg",
+      "animation": "Box step up and down 04",
+      "durationSeconds": 2.8,
+      "sourceStartSeconds": 16.267,
+      "sourceEndSeconds": 19.033
+    },
+    {
+      "id": "forward-backward-run",
+      "title": "Forward backward run",
+      "equipment": [],
+      "source": "motions/rokoko/05_Forward_Backward_Run.fbx",
+      "collection": "mocap-pack-06",
+      "take": 5,
+      "status": "ready",
+      "glb": "exercises/q8-forward-backward-run.glb",
+      "preview": "exercises/q8-forward-backward-run.html",
+      "thumbnail": "previews/forward-backward-run.jpg",
+      "animation": "Forward backward run",
+      "durationSeconds": 6.133,
+      "sourceStartSeconds": 6.867,
+      "sourceEndSeconds": 12.967
+    },
+    {
+      "id": "jumping-jacks",
+      "title": "Jumping jacks",
+      "equipment": [],
+      "source": "motions/rokoko/06_Jumping_Jacks.fbx",
+      "collection": "mocap-pack-06",
+      "take": 6,
+      "status": "ready",
+      "glb": "exercises/q8-jumping-jacks.glb",
+      "preview": "exercises/q8-jumping-jacks.html",
+      "thumbnail": "previews/jumping-jacks.jpg",
+      "animation": "Jumping jacks",
+      "durationSeconds": 1.333,
+      "sourceStartSeconds": 2.8,
+      "sourceEndSeconds": 4.1
+    },
+    {
+      "id": "standing-jump",
+      "title": "Standing jump",
+      "equipment": [],
+      "source": "motions/rokoko/07_Standing_Jump.fbx",
+      "collection": "mocap-pack-06",
+      "take": 7,
+      "status": "ready",
+      "glb": "exercises/q8-standing-jump.glb",
+      "preview": "exercises/q8-standing-jump.html",
+      "thumbnail": "previews/standing-jump.jpg",
+      "animation": "Standing jump",
+      "durationSeconds": 3.133,
+      "sourceStartSeconds": 4.767,
+      "sourceEndSeconds": 7.867
+    },
+    {
+      "id": "stretching-01",
+      "title": "Stretching 01",
+      "equipment": [],
+      "source": "motions/rokoko/08_Stretching_01.fbx",
+      "collection": "mocap-pack-06",
+      "take": 8,
+      "status": "ready",
+      "glb": "exercises/q8-stretching-01.glb",
+      "preview": "exercises/q8-stretching-01.html",
+      "thumbnail": "previews/stretching-01.jpg",
+      "animation": "Stretching 01",
+      "durationSeconds": 5.167,
+      "sourceStartSeconds": 11.533,
+      "sourceEndSeconds": 16.667
+    },
+    {
+      "id": "stretching-02",
+      "title": "Stretching 02",
+      "equipment": [],
+      "source": "motions/rokoko/09_Stretching_02.fbx",
+      "collection": "mocap-pack-06",
+      "take": 9,
+      "status": "ready",
+      "glb": "exercises/q8-stretching-02.glb",
+      "preview": "exercises/q8-stretching-02.html",
+      "thumbnail": "previews/stretching-02.jpg",
+      "animation": "Stretching 02",
+      "durationSeconds": 6.9,
+      "sourceStartSeconds": 5.667,
+      "sourceEndSeconds": 12.533
+    },
+    {
+      "id": "stretching-03",
+      "title": "Stretching 03",
+      "equipment": [
+        "stretch support"
+      ],
+      "source": "motions/rokoko/10_Stretching_03.fbx",
+      "collection": "mocap-pack-06",
+      "take": 10,
+      "status": "ready",
+      "glb": "exercises/q8-stretching-03.glb",
+      "preview": "exercises/q8-stretching-03.html",
+      "thumbnail": "previews/stretching-03.jpg",
+      "animation": "Stretching 03",
+      "durationSeconds": 8.767,
+      "sourceStartSeconds": 3.333,
+      "sourceEndSeconds": 12.067
+    },
+    {
+      "id": "stretching-04",
+      "title": "Stretching 04",
+      "equipment": [
+        "raised heel support"
+      ],
+      "source": "motions/rokoko/11_Stretching_04.fbx",
+      "collection": "mocap-pack-06",
+      "take": 11,
+      "status": "ready",
+      "glb": "exercises/q8-stretching-04.glb",
+      "preview": "exercises/q8-stretching-04.html",
+      "thumbnail": "previews/stretching-04.jpg",
+      "animation": "Stretching 04",
+      "durationSeconds": 7.967,
+      "sourceStartSeconds": 3.067,
+      "sourceEndSeconds": 11.0
+    },
+    {
+      "id": "weighted-forward-lunge",
+      "title": "Weighted forward lunge",
+      "equipment": [
+        "dumbbells"
+      ],
+      "source": "motions/rokoko/12_Weighted_Forward_Lunge.fbx",
+      "collection": "mocap-pack-06",
+      "take": 12,
+      "status": "ready",
+      "glb": "exercises/q8-weighted-forward-lunge.glb",
+      "preview": "exercises/q8-weighted-forward-lunge.html",
+      "thumbnail": "previews/weighted-forward-lunge.jpg",
+      "animation": "Weighted forward lunge",
+      "durationSeconds": 3.433,
+      "sourceStartSeconds": 7.2,
+      "sourceEndSeconds": 10.6
+    },
+    {
+      "id": "dumbbell-squat",
+      "title": "Dumbbell squat",
+      "equipment": [
+        "dumbbells"
+      ],
+      "source": "motions/rokoko/13_Dumbbell_Squat.fbx",
+      "collection": "mocap-pack-06",
+      "take": 13,
+      "status": "ready",
+      "glb": "exercises/q8-dumbbell-squat.glb",
+      "preview": "exercises/q8-dumbbell-squat.html",
+      "thumbnail": "previews/dumbbell-squat.jpg",
+      "animation": "Dumbbell squat",
+      "durationSeconds": 3.3,
+      "sourceStartSeconds": 13.067,
+      "sourceEndSeconds": 16.333
+    },
+    {
+      "id": "calf-raise",
+      "title": "Calf raise",
+      "equipment": [
+        "step",
+        "balance rail"
+      ],
+      "source": "motions/rokoko/14_Calf_Raise.fbx",
+      "collection": "mocap-pack-06",
+      "take": 14,
+      "status": "ready",
+      "glb": "exercises/q8-calf-raise.glb",
+      "preview": "exercises/q8-calf-raise.html",
+      "thumbnail": "previews/calf-raise.jpg",
+      "animation": "Calf raise",
+      "durationSeconds": 2.933,
+      "sourceStartSeconds": 17.567,
+      "sourceEndSeconds": 20.467
+    },
+    {
+      "id": "barbell-upright-row",
+      "title": "Barbell upright row",
+      "equipment": [
+        "barbell"
+      ],
+      "source": "motions/rokoko/15_Barbell_Upright_Row.fbx",
+      "collection": "mocap-pack-06",
+      "take": 15,
+      "status": "ready",
+      "glb": "exercises/q8-barbell-upright-row.glb",
+      "preview": "exercises/q8-barbell-upright-row.html",
+      "thumbnail": "previews/barbell-upright-row.jpg",
+      "animation": "Barbell upright row",
+      "durationSeconds": 2.833,
+      "sourceStartSeconds": 18.1,
+      "sourceEndSeconds": 20.9
+    },
+    {
+      "id": "barbell-curl",
+      "title": "Barbell curl",
+      "equipment": [
+        "barbell"
+      ],
+      "source": "motions/rokoko/16_Barbell_Curl.fbx",
+      "collection": "mocap-pack-06",
+      "take": 16,
+      "status": "ready",
+      "glb": "exercises/q8-barbell-curl.glb",
+      "preview": "exercises/q8-barbell-curl.html",
+      "thumbnail": "previews/barbell-curl.jpg",
+      "animation": "Barbell curl",
+      "durationSeconds": 3.167,
+      "sourceStartSeconds": 16.8,
+      "sourceEndSeconds": 19.933,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "dumbbell-curl-rotation",
+      "title": "Dumbbell curl rotation",
+      "equipment": [
+        "dumbbells"
+      ],
+      "source": "motions/rokoko/17_Dumbbell_Curl_Rotation.fbx",
+      "collection": "mocap-pack-06",
+      "take": 17,
+      "status": "ready",
+      "glb": "exercises/q8-dumbbell-curl-rotation.glb",
+      "preview": "exercises/q8-dumbbell-curl-rotation.html",
+      "thumbnail": "previews/dumbbell-curl-rotation.jpg",
+      "animation": "Dumbbell curl rotation",
+      "durationSeconds": 3.067,
+      "sourceStartSeconds": 18.1,
+      "sourceEndSeconds": 21.133
+    },
+    {
+      "id": "dumbbell-lateral-raise",
+      "title": "Dumbbell lateral raise",
+      "equipment": [
+        "dumbbells"
+      ],
+      "source": "motions/rokoko/18_Dumbbell_Lateral_Raise.fbx",
+      "collection": "mocap-pack-06",
+      "take": 18,
+      "status": "ready",
+      "glb": "exercises/q8-lateral-raise.glb",
+      "preview": "exercises/q8-lateral-raise.html",
+      "thumbnail": "previews/dumbbell-lateral-raise.jpg",
+      "animation": "Animation",
+      "durationSeconds": 2.3
+    },
+    {
+      "id": "seated-row",
+      "title": "Seated row",
+      "equipment": [
+        "row machine or cable"
+      ],
+      "source": "motions/rokoko/19_Seated_Row.fbx",
+      "collection": "mocap-pack-06",
+      "take": 19,
+      "status": "ready",
+      "glb": "exercises/q8-seated-row.glb",
+      "preview": "exercises/q8-seated-row.html",
+      "thumbnail": "previews/seated-row.jpg",
+      "animation": "Seated row",
+      "durationSeconds": 3.367,
+      "sourceStartSeconds": 15.1,
+      "sourceEndSeconds": 18.433
+    },
+    {
+      "id": "pec-deck",
+      "title": "Pec deck",
+      "equipment": [
+        "pec deck"
+      ],
+      "source": "motions/rokoko/20_Pec_Deck.fbx",
+      "collection": "mocap-pack-06",
+      "take": 20,
+      "status": "ready",
+      "glb": "exercises/q8-pec-deck.glb",
+      "preview": "exercises/q8-pec-deck.html",
+      "thumbnail": "previews/pec-deck.jpg",
+      "animation": "Pec deck",
+      "durationSeconds": 3.6,
+      "sourceStartSeconds": 13.533,
+      "sourceEndSeconds": 17.1
+    },
+    {
+      "id": "bench-press",
+      "title": "Bench press",
+      "equipment": [
+        "bench",
+        "barbell"
+      ],
+      "source": "motions/rokoko/21_Bench_Press.fbx",
+      "collection": "mocap-pack-06",
+      "take": 21,
+      "status": "ready",
+      "glb": "exercises/q8-bench-press.glb",
+      "preview": "exercises/q8-bench-press.html",
+      "thumbnail": "previews/bench-press.jpg",
+      "animation": "Bench press",
+      "durationSeconds": 4.067,
+      "sourceStartSeconds": 18.733,
+      "sourceEndSeconds": 22.767
+    },
+    {
+      "id": "biceps-pose",
+      "title": "Biceps pose",
+      "equipment": [],
+      "source": "motions/rokoko/22_Biceps_Pose.fbx",
+      "collection": "mocap-pack-06",
+      "take": 22,
+      "status": "ready",
+      "glb": "exercises/q8-biceps-pose.glb",
+      "preview": "exercises/q8-biceps-pose.html",
+      "thumbnail": "previews/biceps-pose.jpg",
+      "animation": "Biceps pose",
+      "durationSeconds": 5.5,
+      "sourceStartSeconds": 1.067,
+      "sourceEndSeconds": 6.533
+    },
+    {
+      "id": "air-squat-bent-arms",
+      "title": "Air squat with bent arms",
+      "equipment": [],
+      "source": "motions/mixamo-fitness/Air Squat Bent Arms.fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-air-squat-bent-arms.glb",
+      "preview": "exercises/q8-air-squat-bent-arms.html",
+      "thumbnail": "previews/air-squat-bent-arms.jpg",
+      "animation": "Air squat with bent arms",
+      "durationSeconds": 1.867,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "back-squat",
+      "title": "Back squat",
+      "equipment": [
+        "barbell"
+      ],
+      "source": "motions/mixamo-fitness/Back Squat.fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-back-squat.glb",
+      "preview": "exercises/q8-back-squat.html",
+      "thumbnail": "previews/back-squat.jpg",
+      "animation": "Back squat",
+      "durationSeconds": 2.267,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "back-squat-setup",
+      "title": "Back squat · setup",
+      "equipment": [
+        "barbell"
+      ],
+      "source": "motions/mixamo-fitness/Back Squat (1).fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-back-squat-setup.glb",
+      "preview": "exercises/q8-back-squat-setup.html",
+      "thumbnail": "previews/back-squat-setup.jpg",
+      "animation": "Back squat · setup",
+      "durationSeconds": 9.967,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "back-squat-finish",
+      "title": "Back squat · finish",
+      "equipment": [
+        "barbell"
+      ],
+      "source": "motions/mixamo-fitness/Back Squat (2).fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-back-squat-finish.glb",
+      "preview": "exercises/q8-back-squat-finish.html",
+      "thumbnail": "previews/back-squat-finish.jpg",
+      "animation": "Back squat · finish",
+      "durationSeconds": 5.967,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "burpee",
+      "title": "Burpee",
+      "equipment": [],
+      "source": "motions/mixamo-fitness/Burpee.fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-burpee.glb",
+      "preview": "exercises/q8-burpee.html",
+      "thumbnail": "previews/burpee.jpg",
+      "animation": "Burpee",
+      "durationSeconds": 3.133,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "burpee-start",
+      "title": "Burpee · start",
+      "equipment": [],
+      "source": "motions/mixamo-fitness/Burpee Start.fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-burpee-start.glb",
+      "preview": "exercises/q8-burpee-start.html",
+      "thumbnail": "previews/burpee-start.jpg",
+      "animation": "Burpee · start",
+      "durationSeconds": 1.667,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "burpee-finish",
+      "title": "Burpee · finish",
+      "equipment": [],
+      "source": "motions/mixamo-fitness/Burpee End.fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-burpee-finish.glb",
+      "preview": "exercises/q8-burpee-finish.html",
+      "thumbnail": "previews/burpee-finish.jpg",
+      "animation": "Burpee · finish",
+      "durationSeconds": 2.433,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "clean-and-jerk",
+      "title": "Clean and jerk",
+      "equipment": [
+        "barbell"
+      ],
+      "source": "motions/mixamo-fitness/Clean And Jerk.fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-clean-and-jerk.glb",
+      "preview": "exercises/q8-clean-and-jerk.html",
+      "thumbnail": "previews/clean-and-jerk.jpg",
+      "animation": "Clean and jerk",
+      "durationSeconds": 17.333,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "dumbbell-front-raise",
+      "title": "Dumbbell front raise",
+      "equipment": [
+        "dumbbells"
+      ],
+      "source": "motions/mixamo-fitness/Front Raises.fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-dumbbell-front-raise.glb",
+      "preview": "exercises/q8-dumbbell-front-raise.html",
+      "thumbnail": "previews/dumbbell-front-raise.jpg",
+      "animation": "Dumbbell front raise",
+      "durationSeconds": 6.233,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "overhead-squat",
+      "title": "Overhead squat",
+      "equipment": [
+        "barbell"
+      ],
+      "source": "motions/mixamo-fitness/Overhead Squat.fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-overhead-squat.glb",
+      "preview": "exercises/q8-overhead-squat.html",
+      "thumbnail": "previews/overhead-squat.jpg",
+      "animation": "Overhead squat",
+      "durationSeconds": 1.867,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "overhead-squat-setup",
+      "title": "Overhead squat · setup",
+      "equipment": [
+        "barbell"
+      ],
+      "source": "motions/mixamo-fitness/Overhead Squat (2).fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-overhead-squat-setup.glb",
+      "preview": "exercises/q8-overhead-squat-setup.html",
+      "thumbnail": "previews/overhead-squat-setup.jpg",
+      "animation": "Overhead squat · setup",
+      "durationSeconds": 5.8,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "overhead-squat-finish",
+      "title": "Overhead squat · finish",
+      "equipment": [
+        "barbell"
+      ],
+      "source": "motions/mixamo-fitness/Overhead Squat (1).fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-overhead-squat-finish.glb",
+      "preview": "exercises/q8-overhead-squat-finish.html",
+      "thumbnail": "previews/overhead-squat-finish.jpg",
+      "animation": "Overhead squat · finish",
+      "durationSeconds": 3.533,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "pistol-squat",
+      "title": "Pistol squat",
+      "equipment": [],
+      "source": "motions/mixamo-fitness/Pistol.fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-pistol-squat.glb",
+      "preview": "exercises/q8-pistol-squat.html",
+      "thumbnail": "previews/pistol-squat.jpg",
+      "animation": "Pistol squat",
+      "durationSeconds": 4.033,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "pistol-squat-setup",
+      "title": "Pistol squat · setup",
+      "equipment": [],
+      "source": "motions/mixamo-fitness/Pistol Start.fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-pistol-squat-setup.glb",
+      "preview": "exercises/q8-pistol-squat-setup.html",
+      "thumbnail": "previews/pistol-squat-setup.jpg",
+      "animation": "Pistol squat · setup",
+      "durationSeconds": 1.767,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "snatch",
+      "title": "Snatch",
+      "equipment": [
+        "barbell"
+      ],
+      "source": "motions/mixamo-fitness/Snatch (1).fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-snatch.glb",
+      "preview": "exercises/q8-snatch.html",
+      "thumbnail": "previews/snatch.jpg",
+      "animation": "Snatch",
+      "durationSeconds": 5.433,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "snatch-setup",
+      "title": "Snatch · setup",
+      "equipment": [
+        "barbell"
+      ],
+      "source": "motions/mixamo-fitness/Snatch (2).fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-snatch-setup.glb",
+      "preview": "exercises/q8-snatch-setup.html",
+      "thumbnail": "previews/snatch-setup.jpg",
+      "animation": "Snatch · setup",
+      "durationSeconds": 4.567,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "snatch-finish",
+      "title": "Snatch · finish",
+      "equipment": [
+        "barbell"
+      ],
+      "source": "motions/mixamo-fitness/Snatch.fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-snatch-finish.glb",
+      "preview": "exercises/q8-snatch-finish.html",
+      "thumbnail": "previews/snatch-finish.jpg",
+      "animation": "Snatch · finish",
+      "durationSeconds": 1.167,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "sumo-high-pull",
+      "title": "Sumo high pull",
+      "equipment": [
+        "barbell"
+      ],
+      "source": "motions/mixamo-fitness/Sumo High Pull (1).fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-sumo-high-pull.glb",
+      "preview": "exercises/q8-sumo-high-pull.html",
+      "thumbnail": "previews/sumo-high-pull.jpg",
+      "animation": "Sumo high pull",
+      "durationSeconds": 2.6,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "sumo-high-pull-setup",
+      "title": "Sumo high pull · setup",
+      "equipment": [
+        "barbell"
+      ],
+      "source": "motions/mixamo-fitness/Sumo High Pull.fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-sumo-high-pull-setup.glb",
+      "preview": "exercises/q8-sumo-high-pull-setup.html",
+      "thumbnail": "previews/sumo-high-pull-setup.jpg",
+      "animation": "Sumo high pull · setup",
+      "durationSeconds": 4.0,
+      "skinning": "SkinTokens"
+    },
+    {
+      "id": "sumo-high-pull-finish",
+      "title": "Sumo high pull · finish",
+      "equipment": [
+        "barbell"
+      ],
+      "source": "motions/mixamo-fitness/Sumo High Pull (2).fbx",
+      "collection": "mixamo-fitness",
+      "status": "ready",
+      "glb": "exercises/q8-sumo-high-pull-finish.glb",
+      "preview": "exercises/q8-sumo-high-pull-finish.html",
+      "thumbnail": "previews/sumo-high-pull-finish.jpg",
+      "animation": "Sumo high pull · finish",
+      "durationSeconds": 1.267,
+      "skinning": "SkinTokens"
+    }
+  ]
+}

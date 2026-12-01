@@ -1,0 +1,13 @@
+Redesign the parts of Clipseed that still look and feel like ReelPilot. Plan first, show me the plan, then execute it in the same session. This is primarily UI/UX work.
+
+Work in /home/lawlight/Desktop/Clipseed. The running app is http://127.0.0.1:3210/. Use /home/lawlight/Desktop/ReelPilot as a read-only comparison. Use the updated Google Stitch screen projects/15857189663232070388/screens/71246c4b2f1244279256b22e8630228b and the compact Clipseed home screen as the design references.
+
+First, open Clipseed and follow the shortcuts. Start with Manual cues → Open scene code editor. Today it takes me to /studio/?panel=editor and drops me into the old ReelPilot interface. Also inspect Assets, Voice settings → All voice providers, the writer account button, Full Studio, and Motion Lab. Show a short prioritized plan naming the inherited surfaces, the interaction you want for each, and how you will check the result. Then implement it.
+
+Start execution with the scene editor. Open a Clipseed-styled drawer, dialog, or workspace panel from the existing button. Let me edit the real scene code and use the existing manual render action. Preserve my brief, settings, generated narration, and edits. Closing the editor should return me to the same creation screen. Apply the same interaction principle to assets, provider settings, and account setup. Give the dedicated Full Studio and Motion Lab views the same Clipseed typography, spacing, controls, and navigation.
+
+Keep everyday creation on one screen at 1280 × 720. Keep Make video visible, the controls compact and readable, and long code, catalogs, and logs scrollable inside their panels. Reuse Clipseed’s teal accent, light control panels, dark preview stage, mobile tabs, and English/Russian labels. Preserve ReelPilot’s capabilities and API contracts. Limit implementation changes to presentation and the wiring needed for these interactions.
+
+The compact UI is in ui/clipseed/. The inherited Studio is in ui/index.html, ui/style.css, ui/workspace.css, and ui/js/. Motion Lab is in ui/motion-lab/ and src/motion-lab/. Existing capability coverage is documented in ui/clipseed/comparison.html.
+
+Verify in a browser. From a generated draft, open the scene editor, edit and save code, reopen it, and render the edited scene. Check that Assets and provider settings preserve the draft and that the return navigation works. Check 1280 × 720 and a 390 × 844 phone viewport. Run the relevant UI tests and scripts/compare-studio.mjs with both apps running. Finish with a brief list of redesigned surfaces, screenshots or preview links, and any remaining inherited screens.

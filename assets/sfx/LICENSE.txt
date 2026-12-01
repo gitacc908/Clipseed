@@ -1,0 +1,10 @@
+Встроенные звуки студии.
+
+Синтезированы кодом (scripts/build_sfx.py): whoosh, whoosh_soft, marker, amb_fire, amb_rain, amb_wind.
+
+Остальные — из бесплатных наборов Kenney (www.kenney.nl): Interface Sounds, Impact Sounds, RPG Audio.
+Лицензия Creative Commons Zero (CC0) — можно использовать где угодно, в том числе в монетизированных
+роликах, указывать автора не обязательно.
+http://creativecommons.org/publicdomain/zero/1.0/
+
+Свой звук вместо встроенного: положи файл с тем же именем (pop.mp3, whoosh.wav…) в папку sfx/ в корне студии.

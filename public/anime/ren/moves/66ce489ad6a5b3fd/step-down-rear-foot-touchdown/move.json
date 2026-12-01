@@ -1,0 +1,9 @@
+{
+  "description": "Three full-body side-view keyframes facing right, with the same athlete and low step. Keep the whole platform, floor and both feet visible. Frame 1: stand tall with both soles flat on the step, matching the preceding shot. During the transition the foot that came up second reaches backward as the lead knee and hip slowly bend. Frame 2: show that rear foot fully flat and taking weight on the floor behind the step, with a clear sole-to-floor contact line. The lead sole is still fully flat on the step and the lead knee and hip are visibly bent. Frame 3: the lead foot has followed down and both soles rest on the floor. Keep the rear foot fixed at its touchdown position from frame 2 through frame 3.",
+  "kind": "movement",
+  "size": [
+    534,
+    703
+  ],
+  "frames": 3
+}

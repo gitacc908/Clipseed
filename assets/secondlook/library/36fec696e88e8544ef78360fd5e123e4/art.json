@@ -1,0 +1,16 @@
+{
+  "scene": "Illustrated portrait wide shot inside a closed ferry terminal after dark. A gray-haired attendant in a navy cardigan and rolled white cuffs stands behind the shuttered ticket counter. Her fingers rest on the edge of a crisp cream ticket lying in the shallow brass return tray. A glass boarding door and the lit gangway beyond it are visible over her shoulder. Keep her face, ticket, tray, and boarding door within the middle of the portrait frame. The ticket lies face-up, square to camera, with a blank horizontal destination box centered in its top third. Use muted blue shadows and a warm counter lamp. After the close-up, return to the same wide composition with the attendant holding the ticket between both hands, glancing toward the gangway.",
+  "detail": "Cut close as the attendant lifts the ticket by its lower corners into the counter light. Keep the destination box flat and facing the camera. It stays blank until Studio typesets HOME on the spoken cue.",
+  "target": "The blank horizontal destination box in the top third of the cream ticket in the brass return tray directly below the ticket window.",
+  "kind": "inscription",
+  "parent": "442882bfe05bcd262854d35653d2fb24",
+  "correction": "The opening clearly shows the blank destination box, and both close-ups show HOME legibly. The return matches the opening composition and both choices are readable. The close-up only changes the crop: the ticket stays in the tray, with the attendant's hand at its upper-left edge. She never lifts it by the lower corners as requested.",
+  "box": [
+    0.127,
+    0.43,
+    0.872,
+    0.484
+  ],
+  "cropReadable": true,
+  "observation": "The ticket is held by its lower corners, and the blank destination box faces the camera clearly."
+}

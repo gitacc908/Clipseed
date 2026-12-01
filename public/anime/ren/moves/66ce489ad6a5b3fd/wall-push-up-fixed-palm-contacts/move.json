@@ -1,0 +1,9 @@
+{
+  "description": "Three full-body keyframes in a fixed 9:16 anime side view, facing right and matching wall-press-hold. Turn the camera just enough toward the wall to show both hands separately. In every panel, show the same wall seam and both feet planted. Draw both palms flat against the wall, fingers up, at the same two shoulder-width contact points in all three panels. Show each forearm connecting its elbow to its planted wrist. Start with Ren's elbows already bent at the angle of the preceding hold. In the middle, keep both palms and wrists fixed against the wall as both elbows bend farther and the chest moves closer. Finish with both elbows straight, both palms still flat at their original contacts, and the chest farther from the wall. Keep the torso and legs aligned as Ren pivots at the ankles. The wall is the only equipment.",
+  "kind": "movement",
+  "size": [
+    476,
+    871
+  ],
+  "frames": 3
+}

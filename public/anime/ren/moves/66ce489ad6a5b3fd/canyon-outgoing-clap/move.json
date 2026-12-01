@@ -1,0 +1,9 @@
+{
+  "description": "Draw three matched wide side-view cartoon panels. In every panel, show the same listener at left with hands touching at chest height, open canyon space in the middle, and the same sheer rock wall at right. Panel 1: a cyan sound wavefront is just to the right of the clapping hands. Panel 2: it is halfway across the canyon. Panel 3: it reaches the rock face. Draw a clear right-pointing arrow beside the wavefront in every panel, with its arrowhead facing the wall.",
+  "kind": "sequence",
+  "size": [
+    724,
+    724
+  ],
+  "frames": 3
+}

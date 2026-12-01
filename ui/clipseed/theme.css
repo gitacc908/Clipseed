@@ -1,0 +1,52 @@
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/inter-400.ttf');
+}
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/inter-500.ttf');
+  font-weight: 500;
+}
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/inter-600.ttf');
+  font-weight: 600;
+}
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/inter-700.ttf');
+  font-weight: 700;
+}
+:root {
+  color-scheme: light;
+  --paper: #f6f5f1;
+  --card: #fff;
+  --field: #faf9f6;
+  --line: #dcdad4;
+  --soft: #efeee9;
+  --ink: #232922;
+  --muted: #636b64;
+  --teal: #087e73;
+  --tint: #e4f5ef;
+  --dark: #16191c;
+  --darkline: #33383c;
+  --stage-text: #f1f3f1;
+  font:
+    13px/1.4 Inter,
+    Arial,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #1d2220;
+  --card: #272d29;
+  --field: #222824;
+  --line: #434942;
+  --soft: #303732;
+  --ink: #f4f5ee;
+  --muted: #b4bcb3;
+  --teal: #6cdac7;
+  --tint: #233f37;
+}

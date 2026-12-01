@@ -1,0 +1,62 @@
+/** Слово озвучки: время в секундах от начала видео (абсолютное). */
+export type Word = { w: string; start: number; end: number };
+/** words — тайминги каждого слова от edge-tts (может отсутствовать — тогда оценка по длине слов). */
+export type Segment = { text: string; start: number; end: number; words?: Word[] };
+
+export type ShotTreatment = {
+  motion?: "dynamic" | "calm"; palette?: "amber" | "blue";
+  layer?: string; entrance?: "fade" | "rise" | "settle"; seconds?: number;
+};
+export type AnimeMove = {
+  size: number[]; frames: number; file: string; description: string; kind?:"movement"|"illustration"|"sequence";
+  landmarks?: Record<string, number[][]>;
+};
+export type BaseProps = {
+  secondLook?: {art:Record<string,import("../shared/secondlook").StoryArt>};
+  durationInSeconds: number;
+  fps: number;
+  width: number;
+  height: number;
+  title: string;
+  subtitle: string;
+  chalkGym?: { motion: "dynamic" | "calm"; anatomy: boolean; moves: Record<string, AnimeMove> };
+  anime?: {
+    character: { id: string; moves?: Record<string, AnimeMove>; cels: Record<string, { size: number[]; anchors?: Record<string, number[]>; areas?: Record<string, number[]> }> };
+    palette: "amber" | "blue";
+    motion: "calm" | "dynamic";
+  };
+  language?: string; // Output locale: helps the browser select matching CJK glyph forms.
+  segments: Segment[];
+  voiceDelay: number; // секунд тишины перед голосом
+  musicFile: string; // URL музыки задачи, имя в public/ для старого предпросмотра или ""
+  voiceFile?: string; // URL озвучки задачи; без него Studio использует прежний public/voiceover.mp3
+  musicVolume: number; // 0..1
+  jobId?: string; // задача студии (подбор кадров «Хроники» пишет в её журнал)
+  theme?: string; // Studio style ID or the stored theme of an archived scene
+  niche?: string; // ниша канала поверх paper: finance (гроссбух) | tech (синька) | "" — меняет оформление кита
+  chapter?: string; // «04 / 05» — номер главы части «Ролика целиком» (у «Хроники» заставка становится карточкой главы)
+  intro?: number; // заставка с заголовком в начале, сек (0 — нет); 1-я сцена начинается с segments[0].start = intro
+  people?: string[]; // файлы из папки people/ (фото людей; сервер подставляет их в рамки по имени)
+  characters?: string[]; // персонажи-стикманы из папки characters/ (имена без расширения)
+  clipart?: string[]; // свои клипарты из папки clipart/ (имена без расширения)
+  demo?: boolean; // режим демо: водяной знак DEMO поверх ролика (server/demo.js)
+  backgrounds?: string[]; // свои фоны сцен из папки backgrounds/ (имена без расширения)
+  introCast?: string[]; // герои заставки стикманов: первый — главный (справа), второй — слева (выбирает сервер)
+  introBg?: string; // фон заставки стикманов: первый Backdrop / InkScene сцены (выбирает сервер)
+};
+
+export const defaultProps: BaseProps = {
+  durationInSeconds: 10,
+  fps: 30,
+  width: 1920,
+  height: 1080,
+  title: "ЗАГОЛОВОК",
+  subtitle: "ПОДЗАГОЛОВОК",
+  segments: [
+    { text: "Первая карточка сцены.", start: 0, end: 5 },
+    { text: "Вторая карточка сцены.", start: 5, end: 10 },
+  ],
+  voiceDelay: 0.3,
+  musicFile: "",
+  musicVolume: 0.12,
+};

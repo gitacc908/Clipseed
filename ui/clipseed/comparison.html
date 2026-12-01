@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Feature comparison · Clipseed</title>
+    <link rel="icon" href="/clipseed/icon.png" />
+    <style>
+      @font-face {
+        font-family: Inter;
+        src: url('/fonts/inter-400.ttf');
+      }
+      @font-face {
+        font-family: Inter;
+        src: url('/fonts/inter-600.ttf');
+        font-weight: 600;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f6f5f1;
+        color: #232922;
+        font:
+          15px/1.55 Inter,
+          Arial,
+          sans-serif;
+      }
+      header {
+        padding: 12px max(20px, calc((100% - 960px) / 2));
+        background: #fff;
+        border-bottom: 1px solid #dcdad4;
+      }
+      a {
+        color: #086c62;
+      }
+      header a {
+        display: inline-flex;
+        gap: 9px;
+        align-items: center;
+        text-decoration: none;
+        font-weight: 600;
+      }
+      header img {
+        width: 30px;
+        height: 30px;
+      }
+      main {
+        max-width: 1000px;
+        margin: auto;
+        padding: 20px 20px 56px;
+      }
+      h1,
+      h2 {
+        line-height: 1.2;
+        letter-spacing: -0.03em;
+      }
+      h1 {
+        font-size: clamp(27px, 4vw, 40px);
+        margin-bottom: 12px;
+      }
+      h2 {
+        font-size: 23px;
+        margin: 32px 0 8px;
+      }
+      p {
+        max-width: 80ch;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: white;
+        font-size: 14px;
+      }
+      td,
+      th {
+        text-align: left;
+        border: 1px solid #dddcd6;
+        padding: 9px;
+        vertical-align: top;
+      }
+      th {
+        background: #e4f4ed;
+        color: #20453b;
+      }
+      pre,
+      code {
+        font-size: 0.92em;
+      }
+      pre {
+        padding: 12px 16px;
+        background: #eae9e2;
+        overflow: auto;
+        border-radius: 8px;
+      }
+      .table-wrap {
+        overflow: auto;
+        margin: 16px 0;
+      }
+      section a {
+        white-space: nowrap;
+      }
+      @media (max-width: 600px) {
+        main {
+          padding: 12px;
+        }
+        td,
+        th {
+          padding: 6px;
+        }
+        table {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="/"><img src="/clipseed/icon.png" alt="" />Clipseed Studio</a>
+    </header>
+    <main>
+      <h1>Clipseed and ReelPilot feature comparison</h1>
+      <p>
+        Compared the local ReelPilot working copy with Clipseed on 1 December 2026. The compact
+        creator, Full Studio, and Motion Lab are three entry points into the same Clipseed server.
+      </p>
+      <p>
+        <strong>No missing ReelPilot API routes or Full Studio controls were found.</strong>
+        Advanced editing and account management live in Full Studio. The creation controls and Make
+        video button fit on the compact screen at 1280 × 720, 1440 × 900, and 1024 × 640. At 390 ×
+        844, Create and Preview share the screen through two tabs.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Compared surface</th>
+              <th>ReelPilot</th>
+              <th>Present in Clipseed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Registered HTTP method and path pairs</td>
+              <td>127</td>
+              <td>127</td>
+            </tr>
+            <tr>
+              <td>Method and path pairs under <code>/api/</code>, included above</td>
+              <td>101</td>
+              <td>101</td>
+            </tr>
+            <tr>
+              <td>Workflow sections in the original Studio</td>
+              <td>10</td>
+              <td>10</td>
+            </tr>
+            <tr>
+              <td>Original interface controls and links</td>
+              <td>192</td>
+              <td>192</td>
+            </tr>
+            <tr>
+              <td>Named HTML elements, matched by ID, tag and input type</td>
+              <td>277</td>
+              <td>277</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The check loaded the actual Express route registrations, parsed both served interfaces in
+        Chrome, and compared their catalogs. All 16 route-module files use the same handlers as
+        ReelPilot. Clipseed adds a health check and named entry points for the compact and full
+        workspaces.
+      </p>
+      <h2>Where each feature lives</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ReelPilot capability</th>
+              <th>Compact creator</th>
+              <th>Full Studio, Motion Lab, or API</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Topic-to-reel, story premise, supplied narration, and visual directions</td>
+              <td>Topic prompt, Story premise, Paste script, and Manual cues</td>
+              <td>Full Studio also accepts scene code and instructions from an external writer.</td>
+            </tr>
+            <tr>
+              <td>Storyboard and planning</td>
+              <td>Generate or edit the scene plan and opening title</td>
+              <td>
+                Full Studio exposes the separate writer, scene editor, regeneration, and repair
+                actions.
+              </td>
+            </tr>
+            <tr>
+              <td>Chalkboard Gym, Anime Explainer, Second Look</td>
+              <td>Three style cards, cast, color accents, camera, and style-specific options</td>
+              <td>
+                Full Studio has the style catalog and examples. Motion Lab has the movement library.
+              </td>
+            </tr>
+            <tr>
+              <td>Artwork production and review</td>
+              <td>The render uses the Studio asset pipeline and reports its job state</td>
+              <td>
+                Motion Lab has per-shot artwork, frozen references, revisions, comparisons, and
+                approvals.
+              </td>
+            </tr>
+            <tr>
+              <td>Narration and timed audio</td>
+              <td>Chatterbox, Edge TTS, uploaded voice, sample playback, silence, and language</td>
+              <td>
+                Full Studio has Lumean and ElevenLabs account setup and catalogs, custom voice IDs,
+                speech adjustments, and uploaded word timings or subtitles.
+              </td>
+            </tr>
+            <tr>
+              <td>Music and effects</td>
+              <td>Track picker, mix levels, and sound effects</td>
+              <td>Full Studio has music and SFX folders and detailed audio controls.</td>
+            </tr>
+            <tr>
+              <td>Output and translation</td>
+              <td>
+                Resolution, frame rate, supported aspect ratios, timed duration, and separate
+                language editions
+              </td>
+              <td>
+                Full Studio adds per-edition voices, script downloads, and failed-edition retries.
+              </td>
+            </tr>
+            <tr>
+              <td>Rendering, monitoring, and export</td>
+              <td>
+                Make video, stage progress and frames, cancellation, player, downloads, and recent
+                exports
+              </td>
+              <td>
+                Full Studio adds contact sheets, detailed logs, metrics, repair tools, and export
+                deletion.
+              </td>
+            </tr>
+            <tr>
+              <td>Long scripts and montage</td>
+              <td>Long pasted scripts route into the batch workflow</td>
+              <td>
+                Full Studio has split previews, resume, part edits and restores, montage uploads,
+                and rejoining.
+              </td>
+            </tr>
+            <tr>
+              <td>Materials and stock</td>
+              <td>Assets opens the library directly</td>
+              <td>
+                Full Studio has material upload, rename, deletion, stock keys and search, archive
+                import/export, and recovery.
+              </td>
+            </tr>
+            <tr>
+              <td>Motion Lab</td>
+              <td>Open an export or the current player frame</td>
+              <td>
+                Motion Lab has layer and movement editing, narration auditions, approved writer
+                rules, revision render/export, and artwork approval.
+              </td>
+            </tr>
+            <tr>
+              <td>Accounts, app preferences, and maintenance</td>
+              <td>
+                Writer connection status, English/Russian interface, appearance, and new drafts
+              </td>
+              <td>
+                Full Studio has the writer accounts, provider settings, update controls, feedback,
+                and the original simple/manual modes.
+              </td>
+            </tr>
+            <tr>
+              <td>Private fitness, legacy assets, and automation</td>
+              <td>Public styles appear on the main screen</td>
+              <td>
+                The original API supports private GainScan rendering, workout thumbnails, terrain,
+                stock, guides, and external render/update-code requests.
+              </td>
+            </tr>
+            <tr>
+              <td>Demo mode</td>
+              <td>The server opens the dedicated demo interface when enabled</td>
+              <td>The original demo restrictions, watermark, and feedback paths are present.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h2>Catalogs and installation state</h2>
+      <p>
+        Both servers returned the same creation options. These include three public styles, two
+        Anime characters, fourteen voice choices, seven export languages, four music tracks,
+        forty-four private workout exercises, and four workout views. The published Gym library, the
+        original 42 Ren movements and 32 Mira movements, and the two saved writer rules matched. New
+        artwork can be created separately in either app.
+      </p>
+      <p>
+        Clipseed has its own projects, renders, jobs, caches, and drafts. The original
+        installation’s render history and pending artwork are still in ReelPilot. Optional provider
+        credentials are configured in Full Studio. The installed copy uses the signed-in Codex
+        writer, local Chatterbox, and the same disabled-updater setting as the source.
+      </p>
+      <h2>Verification</h2>
+      <p>
+        The compact browser check covered 1280 × 720, 1024 × 640, and 390 × 844, plus route
+        selection for topics, premises, long scripts, and language editions. A separate layout check
+        covered 1440 × 900. The advanced browser checks exercised draft restoration, material tabs,
+        locales, translated-edition controls, and draft handoff between the two interfaces.
+      </p>
+      <p>
+        The source test suite passed 387 tests with nine optional checks skipped in its default run.
+        Five browser checks also passed when run separately, including the new compact test. The
+        Motion Lab check reopened a revision after a server restart, rendered it, and auditioned Gym
+        and Anime. Its temporary test cache was seeded with published-art observations from the
+        source checkout. TypeScript, dependency imports, video rendering and decoding, Blender GPU
+        rendering, and Chatterbox CUDA also passed.
+      </p>
+      <p>
+        The compact UI produced a Chalkboard Gym reel, a three-shot Second Look mystery, and an
+        Anime reel narrated by Mira. All three published MP4s played and had H.264 video, AAC audio,
+        and saved Motion Lab jobs. The writer selected the shots and artwork without manual
+        production changes. An earlier Anime curl draft failed artwork review when the count
+        advanced too early. The final Anime test used another local server process so the preview
+        stayed available.
+      </p>
+      <p>
+        The route and UI counts measure feature availability. Paid third-party account operations,
+        remote updates, and the Windows launcher were outside the live checks on this Linux
+        installation.
+      </p>
+      <p>
+        To rerun the structural comparison while both apps are running, use the following in the
+        Clipseed folder.
+      </p>
+      <pre><code>.runtime/node/bin/node scripts/compare-studio.mjs</code></pre>
+      <section>
+        <h2>Verified exports</h2>
+        <p>
+          <a href="/renders/anime_005.mp4">Mira Anime MP4</a> ·
+          <a href="/motion-lab/?job=mx4y1xbt54c2">Anime storyboard</a>
+        </p>
+        <p>
+          <a href="/renders/secondlook_003.mp4">Second Look MP4</a> ·
+          <a href="/motion-lab/?job=mx4xb4amfa4b">Second Look storyboard</a>
+        </p>
+        <p>
+          <a href="/renders/chalkgym_001.mp4">Chalkboard Gym MP4</a> ·
+          <a href="/motion-lab/?job=mx4xffgm4fac">Gym storyboard</a>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,174 @@
+// Параметры запроса на сборку: проверка кода и текста, значения по умолчанию, размер кадра.
+import { inspectScene } from "./motion-lab/moments.js";
+import { validateStoryShots } from "../shared/secondlook.ts";
+import { storyAssets } from "./secondlook-art.js";
+import { splitText } from "./pipeline/segments.js";
+import { animeMoves } from "./anime-moves.js";
+import { animePack } from "./anime.js";
+import fs from "fs";
+import path from "path";
+import { clamp, num } from "./util.js";
+import { requestedVoiceMode } from "./voiceapi.js";
+import { chatterboxLanguage } from "./chatterbox.js";
+import { parseShot, lintFitness, loadLibrary } from "./fitness.js";
+import { isArchivedStyle, isFitness, requestStyle } from "./styles.js";
+import { DEFAULT_VOICE, SILENT_SLOWER, INTRO_DEFAULT, MAX_SECONDS, MUSIC, DEFAULT_MUSIC_BY_THEME, VOICE_UPLOADS } from "./config.js";
+
+export function dims(format, quality) {
+  const short = { 720: 720, 1080: 1080, 2160: 2160 }[quality] || 1080;
+  const wide = Math.round((short * 16) / 9 / 2) * 2;
+  if (format === "9:16") return [short, wide];
+  if (format === "1:1") return [short, short];
+  return [wide, short];
+}
+
+// ───────────────────────── ПАРАМЕТРЫ ЗАПРОСА ─────────────────────────
+function gymSceneMoves(code) {
+  const moves = animeMoves("coach","chalkgym");
+  const literal = code.match(/const shots:\s*GymShot\[\]\s*=\s*(\[[\s\S]*?\]);\s*export const Scene/);
+  if (!literal) return moves;
+  let shots;
+  try { shots = JSON.parse(literal[1]); } catch { return moves; }
+  const selected = {};
+  for (const shot of shots) if (shot.exercise && !["squat","calf-raise","hold"].includes(shot.exercise)) {
+    if (!Object.hasOwn(moves,shot.exercise)) throw new Error("Missing gym exercise: " + shot.exercise);
+    selected[shot.exercise] = moves[shot.exercise];
+  }
+  return selected;
+}
+export function normalize(b, { savedScene = false } = {}) {
+  const archived = savedScene && isArchivedStyle(b);
+  const style = archived ? { id: b.theme, format: "16:9" } : requestStyle(b.theme, b.niche);
+  const code = typeof b.code === "string" && b.code.trim() ? b.code : null;
+  const text = String(b.text ?? b.voiceText ?? "").trim();
+  if (!code) throw new Error("Вставьте код сцены, который вернул ИИ (шаг 3, поле «Код сцены»).");
+  if (!text) throw new Error("Нужен текст озвучки");
+  const fitness = isFitness(b);
+  if (fitness) {
+    const errors = lintFitness(parseShot(code), text, loadLibrary());
+    if (errors.length) throw new Error("Описание «Фитнеса» с ошибками:\n- " + errors.join("\n- "));
+  } else {
+    if (/^\s*#\s|\*\*Текст озвучки|Инструкция для ИИ/.test(code))
+      throw new Error("В поле «Код сцены» вставлена инструкция для ИИ. Вставьте сюда код Scene.tsx, который вернул ИИ.");
+    if (!/export\s+(const|function)\s+Scene\b/.test(code) || !/\bimport\b/.test(code))
+      throw new Error("В коде нет «export const Scene» или import — вставьте файл Scene.tsx целиком, без пояснений и без ``` .");
+    {
+      const c = code.trim();
+      const cnt = (ch) => c.split(ch).length - 1;
+      const open = cnt("{");
+      const close = cnt("}");
+      if (!/[};)]$/.test(c) || open !== close)
+        throw new Error("Код обрезан или неполный (не сходятся скобки, последняя строка: «" + c.split("\n").pop().slice(0, 80) + "»). Попросите ИИ прислать Scene.tsx полностью, а если не помещается — сделать сцены компактнее.");
+    }
+    if (code.includes("```"))
+      throw new Error("В коде остались обратные кавычки ```. Уберите их: нужен только сам код.");
+  }
+  if (text.length > 20000)
+    throw new Error("Текст слишком длинный (максимум 20 000 символов)");
+
+  // своя озвучка: файлы, загруженные через /api/upload-voice (имя = хэш содержимого)
+  // «Без голоса» (silent): ролик без диктора — озвучка голосом студии только для времени сцен (на SILENT_SLOWER % медленнее,
+  // чтобы успевали читать субтитры), в звук ролика голос не попадает (muteVoice); «Ролик целиком» передаёт muteVoice сам
+  const muteVoice = b.voiceMode === "silent" || b.muteVoice === true;
+  // lumean — озвучка через API Lumean (server/lumean.js): голос = шаблон из кабинета Lumean, дальше как «своя озвучка»;
+  // eleven — напрямую через ElevenLabs (server/elevenlabs.js): голос = voice_id из своих голосов аккаунта, дальше так же
+  const requested = requestedVoiceMode(b);
+  const voiceMode = ["file", "lumean", "eleven", "chatterbox"].includes(requested) ? requested : "tts";
+  const lumeanTemplate = String(b.lumeanTemplate || "").replace(/[^\w-]/g, "").slice(0, 64);
+  // «Урок»: второй голос Lumean — носитель изучаемого языка (вставки {xx: …} в тексте); пара языков — коды ru, en, ar, zh…
+  const lumeanTemplate2 = String(b.lumeanTemplate2 || "").replace(/[^\w-]/g, "").slice(0, 64);
+  const elevenVoice = String(b.elevenVoice || "").replace(/[^\w-]/g, "").slice(0, 64);
+  const elevenVoice2 = String(b.elevenVoice2 || "").replace(/[^\w-]/g, "").slice(0, 64);
+  const lang = (v, d) => (/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(String(v || "")) ? String(v) : d);
+  if (voiceMode === "lumean" && !lumeanTemplate) throw new Error("Lumean: выберите голос (шаблон) в шаге «Звук»");
+  if (voiceMode === "eleven" && !elevenVoice) throw new Error("ElevenLabs: выберите голос в шаге «Звук»");
+  const upl = (v) => { const f = path.basename(String(v || "")); return f && fs.existsSync(path.join(VOICE_UPLOADS, f)) ? f : ""; };
+  const voiceAudio = upl(b.voiceAudio), voiceTiming = upl(b.voiceTiming);
+  // тайминги необязательны: без них студия распознает слова в озвучке сама (server/voicetiming.js)
+  if (voiceMode === "file" && !voiceAudio)
+    throw new Error("Своя озвучка: загрузите в шаге «Звук» озвучку (mp3); файл таймингов (json) — по желанию.");
+  const voice = String(b.voice || DEFAULT_VOICE).trim();
+  if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]+){1,3}$/.test(voice))
+    throw new Error("Некорректный ID голоса");
+
+  let music = "";
+  const selectedMusic = b.music === undefined ? DEFAULT_MUSIC_BY_THEME[style.id] : b.music;
+  if (selectedMusic) {
+    const name = path.basename(String(selectedMusic));
+    if (fs.existsSync(path.join(MUSIC, name))) music = name;
+  }
+
+  const archivedStock = archived && style.id === "stock";
+  let secondLook;
+  if (style.id === "secondlook") {
+    const scene = inspectScene(code, style.id);
+    if (scene.kind !== "storyboard") throw Error("Use a Second Look storyboard generated by Studio.");
+    validateStoryShots(scene.shots, splitText(text,true));
+    secondLook = { art:storyAssets(scene.shots) };
+  }
+  const vertical = !!secondLook || fitness || (archivedStock && ["fun", "razbor"].includes(b.niche));
+  const pace = archivedStock ? ({ mystic: -10, fun: 15 }[b.niche] ?? 0) : 0;
+  return {
+    code,
+    text,
+    voiceMode,
+    chatterboxLanguage: voiceMode === "chatterbox" ? chatterboxLanguage(b.chatterboxLanguage) : undefined,
+    voiceAudio,
+    voiceTiming,
+    lumeanTemplate,
+    lumeanTemplate2,
+    elevenVoice,
+    elevenVoice2,
+    langNative: lang(b.langNative, "ru"),
+    langTarget: lang(b.langTarget, "ar"),
+    outputLanguage: ["en", "zh", "ja", "ko", "ru", "es", "pt"].includes(b.outputLanguage) ? b.outputLanguage : undefined,
+    voice,
+    rate: clamp(num(b.rate, -50, 50, 0) - (b.voiceMode === "silent" ? SILENT_SLOWER : 0) + pace, -50, 50),
+    muteVoice,
+    pitch: num(b.pitch, -50, 50, 0),
+    ...(secondLook ? { secondLook, artMode:"story", artTopic:String(b.artTopic || "").slice(0,1500) } : {}),
+    ...(!fitness && !archived && !secondLook ? {
+      artMode: "auto",
+      artTopic: String(b.artTopic || "").slice(0, 1500),
+      artDirection: String(b.idea || "").slice(0, 1500),
+    } : {}),
+    ...(style.id === "chalkgym" ? { chalkGym: {
+      motion: b.gymMotion === "calm" ? "calm" : "dynamic",
+      anatomy: b.gymAnatomy !== "off",
+      moves: gymSceneMoves(code),
+    } } : {}),
+    ...(style.id === "anime" ? { anime: {
+      character: animePack(b.animeCharacter || "ren", code),
+      palette: b.animePalette === "blue" ? "blue" : "amber",
+      motion: b.animeMotion === "calm" ? "calm" : "dynamic",
+    } } : {}),
+    theme: style.id,
+    niche: fitness || archived ? b.niche || "" : "",
+    title: String(b.title ?? "").slice(0, 80),
+    subtitle: String(b.subtitle ?? "").slice(0, 80),
+    chapter: String(b.chapter ?? "").slice(0, 20), // «04 / 05» — номер главы у части «Ролика целиком» (заставка «Хроники» — карточка главы)
+    // заставка: только в режиме кода и только если есть заголовок
+    intro:
+      !vertical && String(b.title ?? "").trim()
+        ? clamp(Number.isFinite(Number(b.introSeconds)) && String(b.introSeconds).trim() !== "" ? Number(b.introSeconds) : INTRO_DEFAULT, 0, 10)
+        : 0,
+    format: vertical ? "9:16" : ["16:9", "9:16", "1:1"].includes(b.format) ? b.format : style.format,
+    quality: String(b.quality || "1080"),
+    // звуковые эффекты (поп, вжух, удар, фон костра…): по умолчанию включены, громкость 0–2 (1 — обычная)
+    sfx: !(b.sfx === false || ["false", "0", "off", "no"].includes(String(b.sfx ?? "").toLowerCase())),
+    sfxVolume: b.sfxVolume == null || String(b.sfxVolume).trim() === "" || !Number.isFinite(Number(b.sfxVolume)) ? 1 : clamp(Number(b.sfxVolume), 0, 2),
+    fps: fitness ? 30 : [24, 30, 60].includes(Number(b.fps)) ? Number(b.fps) : 30,
+    durationMode: b.durationMode === "manual" ? "manual" : "auto",
+    requireFullVoice: b.requireFullVoice === true,
+    durationSeconds: num(
+      b.durationSeconds ?? b.durationInSeconds,
+      3,
+      MAX_SECONDS,
+      10,
+    ),
+    music,
+    musicVolume: clamp(Number(b.musicVolume ?? 12) / 100, 0, 1),
+    // «Ролик целиком»: «<пакет>:<часть>» — части одного ролика не повторяют стоковые кадры друг друга (server/stock.js)
+    stockSeries: /^[\w-]{1,40}:\d{1,4}$/.test(String(b.stockSeries ?? "")) ? String(b.stockSeries) : "",
+  };
+}

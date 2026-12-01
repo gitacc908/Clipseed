@@ -1,0 +1,15 @@
+{
+  "scene": "Illustrated 9:16 portrait frame inside an empty tailor shop after closing. A short-haired tailor in a cream shirt with rolled sleeves and a charcoal apron has just hung a plain gray coat on a brass hook. Its collar lies flat and both sleeves hang straight. She stands to the left of the coat, with her hand still near its shoulder. A lit brass task lamp sits on the cutting table to the right, angled toward the coat. The coat's shadow falls to its left on the plaster wall. In the opening wide shot, the tailor's near shoulder hides the top of the shadow, leaving a broad patch of darkness visible below. Keep her face, the coat, the hook, the lamp and the shadow within the middle of the frame. On the cue, cut close past her shoulder. Return to the opening wide framing with the tailor's hand lowered as she looks from the lamp to the coat. No title cards.",
+  "detail": "On 'hat', reveal the shadow of a head with a broad brim tilted forward and a raised hand pinching the front edge. Keep the actual brass hook, flat collar and nearest hanging sleeve visible at the right edge of the close-up.",
+  "target": "The upper edge of the coat's shadow on the plaster immediately left of the brass hook, level with the coat collar and partly hidden behind the tailor's near shoulder in the opening wide shot.",
+  "kind": "scenery",
+  "parent": "",
+  "box": [
+    0.25,
+    0.158,
+    0.461,
+    0.298
+  ],
+  "cropReadable": true,
+  "observation": "The wall shadow left of the hook shows a forward-tilted brim and a raised hand pinching its edge."
+}

@@ -1,0 +1,9 @@
+{
+  "description": "Three keyframes, each with two vertically stacked full-body views. Top shows the spring-assisted attempt from the preceding shot. Bottom shows the paused attempt. Match the established right-facing side view, athlete, scale, low step and starting foot positions. Show the full platform, both feet and a fixed floor line beneath the starting rear heel in both views throughout. Frame 1: both attempts start with the whole lead sole on the step and the rear heel on the line. Frame 2: above, the rear heel has lifted while the pelvis stays at its starting height; below, the pelvis has visibly risen and the lead knee has opened while the rear heel still touches the line. Frame 3: both athletes finish in the identical tall stance with both feet flat side by side on the platform. The bottom rear heel leaves the line only after frame 2.",
+  "kind": "sequence",
+  "size": [
+    512,
+    1024
+  ],
+  "frames": 3
+}

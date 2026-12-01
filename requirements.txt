@@ -1,0 +1,9 @@
+edge-tts==7.3.1
+numpy==2.2.6
+scipy==1.15.3
+opencv-python-headless==5.0.0.93
+rembg==2.0.69
+onnxruntime==1.23.2
+pillow==12.3.0
+faster-whisper==1.2.1
+ctranslate2==4.8.3

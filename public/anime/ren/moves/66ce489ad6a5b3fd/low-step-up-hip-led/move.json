@@ -1,0 +1,9 @@
+{
+  "description": "Match the athlete, low step, floor, locked wide 9:16 side view and fixed starting hip-height guide from low-step-up-toe-push-off. Every keyframe shows the full athlete, both shoes, the floor and the entire step. 1. Match the first rep's starting position with one shoe flat on the step and one flat on the floor. 2. The hips move just above the guide over the planted step foot while the trailing shoe still touches the floor, with no early heel flick. Make this middle pose readable as a brief hold. 3. As the hips continue rising, the trailing shoe peels away and clears the floor. The leading shoe remains flat and planted throughout.",
+  "kind": "movement",
+  "size": [
+    550,
+    721
+  ],
+  "frames": 3
+}

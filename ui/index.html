@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full Studio · Clipseed</title>
+<link rel="icon" href="/clipseed/icon.png">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/workspace.css">
+<script src="/js/theme.js"></script>
+<script src="/js/en.js"></script>
+<script src="/js/i18n.js"></script>
+</head>
+<body>
+<div id="embeddedTool" hidden></div>
+<header class="workspace-header">
+  <a class="studio-brand" href="/" aria-label="Clipseed — начало"><img src="/clipseed/icon.png" alt=""><span><strong>Clipseed</strong><small>Все инструменты</small></span></a>
+  <a class="studio-back" href="/"><span aria-hidden="true">←</span> К черновику</a>
+  <div class="header-actions"><button type="button" class="engine-pill" id="accountOpen" aria-label="Настройки ИИ-аккаунта"><span class="status-dot"></span><span id="engineLabel">ИИ-аккаунт</span><span class="engine-mobile" aria-hidden="true">ИИ</span></button>
+  <label class="language-control"><span class="sr-only">Язык интерфейса</span><img id="uiLanguageFlag" src="/icons/flag-en.svg" alt="" aria-hidden="true" width="24" height="16"><svg class="language-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg><select id="uiLanguage" aria-label="Язык интерфейса"><option value="auto">Язык браузера</option><option value="en" data-no-i18n>🇬🇧 English</option><option value="ru" data-no-i18n>🇷🇺 Русский</option></select></label>
+  <details class="appearance-menu"><summary aria-label="Тема окна" title="Тема окна">◐</summary><div class="theme" id="themeSwitch"><button type="button" data-t="light">☀ Светлая</button><button type="button" data-t="dark">☾ Тёмная</button><button type="button" data-t="system">🖥 Системная</button></div></details>
+  <button class="export-action" aria-label="Экспорт / Рендер" title="Экспорт / Рендер" type="button" data-go="build"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg><span class="export-label">Экспорт / Рендер</span></button></div>
+</header>
+<div id="updBox" class="upd-box" hidden></div>
+<div class="layout">
+<!-- ИИ-АККАУНТ: вход в свой Claude для кнопок «✨ … через Claude» (server/claude.js) -->
+<dialog class="account-dialog" id="accountDialog"><button type="button" class="dialog-close" id="accountClose" aria-label="Закрыть настройки аккаунта">×</button>
+<aside class="side" id="aiSide">
+  <h3>🤖 ИИ-аккаунт</h3>
+  <div class="ai-acc" id="claudeAcc"><span id="claudeAccTxt">ИИ: проверяю аккаунт…</span></div>
+  <div class="ai-model hidden" id="claudeModelRow"><label for="claudeModel">Модель</label>
+    <select id="claudeModel"><option value="codex">Codex — ваш аккаунт ChatGPT</option><option value="grok">Grok — xAI, по своему ключу API</option><option value="sonnet">Sonnet — Claude</option><option value="opus">Opus — Claude</option><option value="local">Локальная модель (Ollama) — без лимитов, проба</option><option value="deepseek">DeepSeek — дёшево, по своему ключу</option><option value="gemini">Gemini — бесплатно по ключу Google, видит кадры</option></select>
+    <div class="hint hidden" id="claudeLocalSt"></div>
+    <div class="hidden" id="grokKeyRow"><label for="grokKey">API-ключ xAI</label><input type="password" id="grokKey" placeholder="Ключ xAI (console.x.ai)" autocomplete="off"><button type="button" id="grokKeyBtn">Сохранить ключ</button><div class="hint">Оплата по использованию API xAI. Пустое поле удаляет сохранённый ключ.</div></div>
+    <div class="hidden" id="dsKeyRow"><input type="password" id="dsKey" placeholder="Ключ DeepSeek: sk-… (platform.deepseek.com → API keys)" autocomplete="off">
+      <button type="button" id="dsKeyBtn">Сохранить ключ</button></div>
+    <div class="hidden" id="gmKeyRow"><input type="password" id="gmKey" placeholder="Ключ Gemini: AIza… или AQ.… (aistudio.google.com → Get API key)" autocomplete="off">
+      <button type="button" id="gmKeyBtn">Сохранить ключ</button></div></div>
+  <div class="ai-btns"><button type="button" class="hidden main" id="claudeLogin">🔑 Войти в Claude</button><button type="button" class="hidden" id="claudeSwitch">Сменить аккаунт</button><button type="button" class="hidden" id="claudeLogout">Выйти</button></div>
+  <div class="claude-login hidden" id="claudeLoginBox">
+    <div id="claudeChoose">
+      <p><b>Как войти в Claude?</b></p>
+      <div class="modes">
+        <button type="button" data-mode="claudeai">⭐ Подписка Claude<small>Pro или Max — без доплат</small></button>
+        <button type="button" data-mode="console">💳 Без подписки<small>Anthropic Console, оплата по использованию</small></button>
+        <button type="button" id="claudeModeKey">🔑 Свой ключ API<small>sk-ant-… из console.anthropic.com</small></button>
+      </div>
+      <div class="code-row hidden" id="claudeKeyRow"><input id="claudeKey" type="password" placeholder="Ключ API: sk-ant-…" autocomplete="off"><button type="button" id="claudeKeyBtn">Сохранить</button></div>
+      <div class="hint">Бесплатный аккаунт claude.ai здесь не работает — нужна подписка или оплата по использованию (пополняете счёт в Anthropic Console). Модель выбирается в панели: Sonnet (по умолчанию, экономит лимит) или Opus.</div>
+      <div class="code-row"><button type="button" class="js-login-cancel">Отмена</button></div>
+    </div>
+    <div id="claudeWait" class="hidden">
+      <p>⏳ Открылся браузер — войдите там в <b>свой</b> аккаунт (<span id="claudeWaitWhat">Claude</span>) и нажмите «Authorize». Окно студии само увидит вход.</p>
+      <p>Браузер не открылся? <a href="#" target="_blank" rel="noopener" id="claudeLoginUrl">Открыть страницу входа</a> — после входа сайт покажет код: скопируйте его и вставьте сюда.</p>
+      <div class="code-row"><input id="claudeCode" placeholder="Код со страницы входа" autocomplete="off"><button type="button" id="claudeCodeBtn">Готово</button><button type="button" class="js-login-cancel">Отмена</button></div>
+    </div>
+    <div class="hint" id="claudeLoginSt"></div>
+  </div>
+</aside></dialog>
+<main>
+  <aside class="pipeline-sidebar"><div class="pipeline-label">Инструменты студии</div><nav class="steps-nav" id="stepsNav" aria-label="Шаги"></nav><div class="sidebar-bottom"><div class="upd"><span id="updVer" tabindex="0" role="button" title="Проверить обновления ещё раз"></span><button id="updBtn" disabled>Обновить</button></div></div></aside>
+  <div class="workspace-intro"><h1>Режим и стиль</h1></div>
+  <!-- режим окна: «Просто» / «Вручную» (ui/js/mode.js) -->
+  <div class="mode-bar" id="modeSwitch">
+    <span class="mode-q">Как будете делать ролик?</span>
+    <div class="mode-opts">
+      <button type="button" data-m="simple"><b>Автопилот</b><small>ИИ напишет сценарий и сцены, студия соберёт видео.</small></button>
+      <button type="button" data-m="manual"><b>Ручной режим</b><small>Редактируйте код сцен, собирайте видео и склеивайте части.</small></button>
+    </div>
+  </div>
+
+  <!-- 1. СТИЛЬ -->
+  <section class="step" data-step="style" id="stepStyle">
+    <h2><span class="num">1</span>Выберите визуальный стиль<span class="style-sum" id="styleSum"></span></h2>
+    <div class="style-recent" id="styleRecent"></div>
+    <div class="style-pick">
+      <p class="lead">От стиля зависит инструкция для ИИ и материалы, которые понадобятся. Наведите на плитку — пример и описание.</p>
+      <a class="motion-lab-link" href="/motion-lab/">Motion Lab</a>
+      <div class="styles" id="styles"></div>
+      <div class="style-detail"><video id="stylePreview" controls playsinline preload="none" aria-label="Пример выбранного стиля"></video><div><div class="style-info" id="styleInfo"></div></div></div>
+      <details class="mats" id="matsBox">
+        <summary>💾 Мои материалы <span class="hint" style="display:inline;font-weight:400">— персонажи, фоны, фото, видео и музыка</span></summary>
+        <div class="mat-tabs" id="matTabs"></div>
+        <div class="assets" id="assets"></div>
+        <div id="matResult" class="mat-result hidden"></div>
+        <div class="mat-io">
+          <span>Все материалы одним архивом:</span>
+
+          <button type="button" id="matExport" title="Персонажи, фоны, клипарты, фото людей, свои кадры, мемы, своя музыка и звуки — одним архивом. Ключи, проекты и ролики не включаются.">⬇ Сохранить всё в zip</button>
+
+          <button type="button" id="matImportBtn" title="Архив «Сохранить всё в zip» с другого компьютера (или старый materials.zip)">⬆ Загрузить из zip</button>
+          <input type="file" id="matImport" accept=".zip,application/zip" hidden>
+          <label><input type="checkbox" id="matReplace"> Заменять совпадающие файлы с резервной копией</label>
+          <button type="button" id="matRecover" hidden>↶ Восстановить материалы</button>
+          <span class="st" id="matIoSt"></span>
+        </div>
+      </details>
+    </div>
+    <input type="hidden" id="theme" value="">
+  </section>
+
+  <!-- 2. ИНСТРУКЦИЯ ДЛЯ ИИ -->
+  <section class="step manual-only" data-step="ai">
+    <h2><span class="num">2</span>Отправьте инструкцию ИИ</h2>
+    <p class="lead">Скопируйте и вставьте в новый чат с ИИ (Claude, ChatGPT…) вместе с текстом выпуска. ИИ вернёт текст по абзацам и код сцены.</p>
+    <div style="margin-left:44px">
+      <button class="big" id="guideBtn">📋 Скопировать инструкцию</button>
+    </div>
+  </section>
+
+  <!-- 3. ТЕКСТ И КОД -->
+  <section class="step" data-step="answer">
+    <h2><span class="num">3</span><span class="ttl">Вставьте ответ ИИ</span></h2>
+    <p class="lead" id="answerLead">Текст озвучки — абзацами (пустая строка между ними), код — целиком, как прислал ИИ.</p>
+    <div id="chalkGymControls" hidden>
+      <label for="gymTopic">Тема урока в зале</label>
+      <input id="gymTopic" maxlength="1500" placeholder="Например: когда добавить вес в приседе">
+      <p class="hint">Оставьте текст озвучки ниже пустым, чтобы ИИ написал сценарий по теме.</p>
+      <div class="row">
+        <label>Движение камеры<select id="gymMotion"><option value="dynamic">Динамичное</option><option value="calm">Спокойное</option></select></label>
+        <label>Подсветка мышц<select id="gymAnatomy"><option value="on">По сценарию</option><option value="off">Без подсветки</option></select></label>
+      </div>
+      <p class="hint">Недостающие иллюстрации создаются автоматически.</p>
+    </div>
+    <div id="secondLookControls" hidden>
+      <label for="secondLookSource">Источник истории</label>
+      <select id="secondLookSource"><option value="premise">Из одной идеи</option><option value="script">Из текста озвучки</option></select>
+      <div id="secondLookPremise">
+      <label for="secondLookTopic">Завязка истории</label>
+      <input id="secondLookTopic" maxlength="1500" placeholder="Ночной сторож замечает часы со стрелкой, идущей назад.">
+      </div>
+    </div>
+    <div id="animeControls" hidden>
+      <label for="animeTopic">Тема для аниме-ролика</label>
+      <input id="animeTopic" maxlength="1500" placeholder="Например: чем планка отличается от отжимания">
+      <p class="hint">Оставьте текст озвучки ниже пустым, чтобы ИИ написал сценарий по теме.</p>
+      <div class="grid3">
+        <label>Персонаж аниме<select id="animeCharacter"></select></label>
+        <label>Цвет акцента<select id="animePalette"><option value="amber">Киноварь</option><option value="blue">Индиго</option></select></label>
+        <label>Движение камеры<select id="animeMotion"><option value="dynamic">Динамичное</option><option value="calm">Спокойное</option></select></label>
+      </div>
+      <p class="hint">Недостающие иллюстрации создаются автоматически.</p>
+    </div>
+    <div class="grid2 answer-cols">
+      <div>
+        <label for="text">Текст озвучки <button type="button" class="mini" id="clrText">✕ очистить</button></label>
+        <textarea id="text" placeholder="Абзац 1…&#10;&#10;Абзац 2…"></textarea>
+        <div class="hint" id="estimate"></div>
+      </div>
+      <div class="manual-only">
+        <label for="code">Код сцены (Scene.tsx) <button type="button" class="mini" id="clrCode">✕ очистить</button></label>
+        <textarea id="code" class="code" spellcheck="false" placeholder="Scene.tsx"></textarea>
+      </div>
+    </div>
+    <div class="grid3">
+      <div><label for="title">Заголовок заставки</label><input id="title" maxlength="80" placeholder="пусто — без заставки"></div>
+      <div><label for="subtitle">Подпись под заголовком</label><input id="subtitle" maxlength="80"></div>
+      <div><label for="introSeconds">Заставка, сек (лучше 2–3)</label><input type="number" id="introSeconds" min="0" max="10" step="0.5" value="3"></div>
+    </div>
+    <div class="row-actions"><button type="button" id="clrStep3">🧹 Очистить текст, код, заголовок и свою озвучку</button></div>
+  </section>
+
+  <section class="step" data-step="plot">
+    <h2><span class="num">4</span>Сюжет / Plot</h2>
+    <p class="lead">План истории: с чего начать, что показать в каждой сцене и чем закончить. Он помогает ИИ собрать понятный ролик.</p>
+    <div class="grid2">
+      <div><label for="plotMode">Как подготовить сюжет</label><select id="plotMode"><option value="auto">Использовать план ниже; если пусто — создать автоматически</option><option value="off">Без отдельного плана</option></select></div>
+      <div class="row-actions"><button type="button" id="plotBtn">✨ Создать сюжет из текста</button><button type="button" id="plotCancel" class="hidden">Остановить</button></div>
+    </div>
+    <label for="plot">План сцен — можно изменить своими словами</label>
+    <textarea id="plot" maxlength="6000" placeholder="1. Зацепить внимание вопросом.&#10;2. Показать тренировку и проблему.&#10;3. Показать, как GainScan помогает записать подходы.&#10;4. Закончить приглашением попробовать приложение."></textarea>
+    <div class="hint">План не озвучивается. В видео звучит текст из предыдущего шага. Чтобы изменить уже готовую сцену, создайте её заново через ИИ.</div>
+    <div class="st" id="plotStatus" role="status" aria-live="polite"></div>
+    <details id="plotDraftBox" class="hidden"><summary>Новый план (ваши изменения сохранены)</summary><textarea id="plotDraft" readonly></textarea><button type="button" id="plotApply">Использовать этот план</button></details>
+  </section>
+
+  <section class="step" data-step="languages">
+    <h2><span class="num">5</span>Языки готового видео / Output languages</h2>
+    <p class="lead">Отметьте нужные языки — студия сделает отдельный MP4 для каждого. Без отметок работает обычная сборка.</p>
+    <div class="grid2">
+      <div><label for="sourceLanguage">Язык исходного текста</label><select id="sourceLanguage"><option value="auto">Определить автоматически</option></select></div>
+      <div><label for="languageSource">Какие сцены использовать</label><select id="languageSource"><option value="generate">Создать по тексту и сюжету</option><option value="existing">Сохранить текущие сцены</option></select></div>
+    </div>
+    <fieldset id="languageChoices"><legend>Языки и голоса</legend><div id="languageList" class="language-grid"></div></fieldset>
+    <div class="hint">Переводятся речь, субтитры и надписи сцены. Время сцен подстраивается под новый голос. Надписи внутри фотографий, видео и скриншотов остаются исходными. Для каждого языка можно выбрать отдельный голос.</div>
+    <div class="row-actions"><button type="button" class="big" id="languageMakeBtn">🎬 Создать выбранные версии</button><button type="button" id="languageCancel" class="hidden">Остановить</button><button type="button" id="languageRetry" class="hidden">↻ Повторить незавершённые</button></div>
+    <div class="st" id="languageStatus" role="status" aria-live="polite"></div>
+    <div id="languageResults" class="language-results"></div>
+  </section>
+
+  <!-- ЗВУК: голос, музыка, эффекты -->
+  <section class="step" data-step="sound">
+    <h2><span class="num">4</span>Звук</h2>
+    <p class="lead">Голос диктора, музыка и звуковые эффекты.</p>
+    <div class="seg"><button id="vmTts">🗣 Голос студии (TTS)</button><button id="vmFile">🎙 Своя озвучка (файл)</button><button id="vmSilent">🔇 Без голоса</button><button id="vmLumean">🎙 Lumean</button><button id="vmEleven">🎙 ElevenLabs</button><button id="vmChatterbox">Chatterbox</button></div>
+    <div class="hint hidden" id="silentHint">Ролик без диктора: только звуки, музыка и субтитры. Голос ниже студия использует лишь для времени сцен — читает текст на 15% медленнее, чтобы зритель успевал читать; в ролик голос не попадает.</div>
+    <input type="hidden" id="voiceMode"><input type="hidden" id="voiceAudio"><input type="hidden" id="voiceTiming">
+    <div id="chatterboxBox" class="hidden"><p id="storyChatterboxVoice" class="hint hidden">Рассказчик Second Look</p><p id="miraChatterboxVoice" class="hint hidden">Женский голос Миры</p><label for="chatterboxLanguage">Язык озвучки</label><select id="chatterboxLanguage"><option value="ar">العربية</option><option value="da">Dansk</option><option value="de">Deutsch</option><option value="el">Ελληνικά</option><option value="en" selected>English</option><option value="es">Español</option><option value="fi">Suomi</option><option value="fr">Français</option><option value="he">עברית</option><option value="hi">हिन्दी</option><option value="it">Italiano</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="ms">Bahasa Melayu</option><option value="nl">Nederlands</option><option value="no">Norsk</option><option value="pl">Polski</option><option value="pt">Português</option><option value="ru">Русский</option><option value="sv">Svenska</option><option value="sw">Kiswahili</option><option value="tr">Türkçe</option><option value="zh">中文</option></select></div>
+    <div id="lumeanBox" class="hidden">
+      <div class="hint">Озвучка через <b>Lumean</b>: студия сама отправит текст голосом из вашего кабинета Lumean, дождётся и возьмёт тайминги слов. Голоса — это ваши <b>шаблоны озвучки</b> в кабинете Lumean. Оплата — с баланса и подписки Lumean; тот же текст тем же голосом второй раз не заказывается. Ключ: кабинет Lumean → «Мои API-ключи», пресет <b>full</b>.</div>
+      <div class="row"><input id="lumeanKeyInput" type="password" placeholder="ключ API Lumean" autocomplete="off" style="flex:1"><button type="button" id="lumeanKeySave">Сохранить ключ</button></div>
+      <div class="row"><select id="lumeanTemplate" style="flex:1"></select><button type="button" id="lumeanReload">⟳ Голоса</button><button type="button" id="lumeanCatalog">＋ Голос из каталога</button></div>
+    </div>
+    <div id="elevenBox" class="hidden">
+      <div class="hint">Озвучка напрямую через <b>ElevenLabs</b>: студия сама отправит текст выбранным голосом и возьмёт тайминги слов. Голоса — ваши голоса в аккаунте ElevenLabs (My Voices) или «＋ Голос из каталога». Оплата — символами вашей подписки ElevenLabs; тот же текст тем же голосом второй раз не озвучивается. Ключ у каждого свой и хранится только на этом компьютере: elevenlabs.io → Developers → API Keys (права Text to Speech и Voices) → вставьте ниже. Голоса из каталога через API доступны только на платной подписке.</div>
+      <div class="row"><input id="elevenKeyInput" type="password" placeholder="ключ API ElevenLabs" autocomplete="off" style="flex:1"><button type="button" id="elevenKeySave">Сохранить ключ</button></div>
+      <div class="row"><select id="elevenVoice" style="flex:1"></select><button type="button" id="elevenReload">⟳ Голоса</button><button type="button" id="elevenCatalog">＋ Голос из каталога</button></div>
+    </div>
+    <div id="apiBox" class="hidden">
+      <div id="apiCat" class="hidden">
+        <div class="row"><input id="apiQ" placeholder="поиск голоса (имя, стиль)" style="flex:1"><select id="apiGender"><option value="">любой</option><option value="male">мужской</option><option value="female">женский</option></select><button type="button" id="apiFind">Найти</button></div>
+        <div id="apiList" class="lumean-list"></div>
+      </div>
+      <div class="hint" id="apiStatus"></div>
+    </div>
+    <div id="fileBox" class="hidden">
+      <div class="hint">Озвучка и тайминги <b>всего ролика</b> — загружаются один раз. В «Текст озвучки» вставляйте текст <b>этой части</b> (~2 мин): студия сама найдёт его в озвучке и возьмёт только этот отрезок. Текст должен совпадать с озвученным слово в слово; заголовки без озвучки пропустит. Тайминги — файл, который сервис озвучки отдаёт вместе с mp3 (json от Lumean / ElevenLabs, Whisper или субтитры srt / vtt): <b>перетащите mp3 и тайминги вместе</b> — студия сама разложит. Без таймингов студия распознает слова сама (первый раз скачает модель ~150 МБ; около минуты на 10 минут озвучки), но иностранные названия при этом распознаются обрывками.</div>
+      <div class="voicefiles">
+        <label class="drop" id="dropAudio">🎵 Озвучка (mp3, wav, m4a)<span class="st" id="stAudio">нажмите или перетащите файл</span><input type="file" id="fileAudio" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,audio/*,.json,.srt,.vtt" multiple hidden></label>
+        <label class="drop" id="dropTiming">⏱ Тайминги (json, srt, vtt)<span class="st" id="stTiming">нажмите или перетащите файл</span><input type="file" id="fileTiming" accept=".json,.srt,.vtt,application/json,.mp3,.wav,.m4a,audio/*" multiple hidden></label>
+      </div>
+      <div class="hint hidden" id="timingHint"></div>
+      <div class="row-actions"><button type="button" class="mini" id="clrVoice" style="margin-left:0">✕ Убрать озвучку и тайминги</button></div>
+    </div>
+    <div id="voiceBox">
+      <div class="grid3">
+        <div><label for="voice">Голос</label><select id="voice"></select></div>
+        <div><label>Скорость речи: <b id="rateV">0%</b></label><input type="range" id="rate" min="-40" max="40" step="5" value="0"></div>
+        <div><label>Тон: <b id="pitchV">0 Гц</b></label><input type="range" id="pitch" min="-20" max="20" step="2" value="0"></div>
+      </div>
+      <div class="grid3"><div class="ttune"><label for="customVoice">Свой ID голоса</label><input id="customVoice" placeholder="например, es-ES-AlvaroNeural"></div></div>
+    </div>
+    <div class="row-actions" id="previewRow"><button id="previewBtn">▶ Прослушать голос</button><audio id="previewAudio" controls class="hidden" style="height:38px"></audio></div>
+    <div class="hint hidden" id="previewStatus" role="status"></div>
+    <div class="grid3">
+      <div><label for="music">Музыка</label><select id="music"></select></div>
+      <div><label>Громкость музыки: <b id="musicVolumeV">12%</b></label><input type="range" id="musicVolume" min="0" max="50" step="1" value="12"></div>
+    </div>
+    <div class="grid3">
+        <div><label for="sfx">Звуковые эффекты</label>
+          <select id="sfx"><option value="on" selected>Включены — поп, вжух, удар, костёр…</option><option value="off">Выключены</option></select></div>
+        <div><label for="sfxVolume">Громкость эффектов</label>
+          <select id="sfxVolume"><option value="0.5">Тише</option><option value="1" selected>Обычная</option><option value="1.5">Громче</option></select></div>
+    </div>
+    <div class="row-actions"><button data-dir="music">📂 Папка music (свои mp3)</button><button data-dir="sfx">📂 Папка sfx (свои звуки)</button></div>
+  </section>
+
+  <!-- СДЕЛАТЬ РОЛИК: Claude пишет, студия собирает (простой режим — одна кнопка: часть или «Ролик целиком» по длине) -->
+  <section class="step" data-step="make">
+    <h2><span class="num">5</span><span class="ttl">Сделайте ролик</span></h2>
+    <p class="lead" id="makeLead"></p>
+    <div style="margin-left:44px">
+      <details class="render-opts">
+        <summary>Формат, качество, длительность</summary>
+        <div class="grid3">
+          <div><label for="format">Формат</label>
+            <select id="format"><option value="16:9">16:9 — YouTube</option><option value="9:16">9:16 — Shorts / Reels</option><option value="1:1">1:1 — квадрат</option></select></div>
+          <div><label for="quality">Качество</label>
+            <select id="quality"><option value="720" selected>720p</option><option value="1080">1080p</option><option value="2160">4K</option></select></div>
+          <div><label for="fps">Кадров в секунду</label><select id="fps"><option value="30" selected>30</option><option value="60">60 — плавнее, рендер ×2 дольше</option><option value="24">24</option></select></div>
+        </div>
+        <div class="grid3">
+          <div><label for="durationMode">Длительность</label>
+            <select id="durationMode"><option value="auto">По голосу</option><option value="manual">Вручную</option></select></div>
+          <div id="manualBox" class="hidden"><label for="durationSeconds">Секунд</label><input type="number" id="durationSeconds" min="3" value="30"><div class="hint" id="durHint"></div></div>
+        </div>
+      </details>
+      <div class="claude-box">
+        <label for="idea">Замысел ролика <span class="hint" style="display:inline">— необязательно: о чём, для кого, в чём фишка; ИИ учтёт при выборе кадров и графики</span></label>
+        <textarea id="idea" rows="2" maxlength="1500" style="min-height:0;height:96px" placeholder="Например: история одного здания через 150 лет — от «уродливого скелета» до символа Парижа; зрители 25–45, любят «тогда и сейчас»"></textarea>
+        <div class="row-actions"><button class="big simple-only" id="makeBtn">🎬 Сделать ролик</button><button class="big manual-only" id="claudeBtn">✨ Написать через Claude</button><button type="button" class="hidden" id="claudeCancel">✕ Отменить</button><span class="st" id="claudeSt"></span></div>
+        <div class="hint simple-only" id="makeRoute"></div>
+        <label class="check manual-only"><input type="checkbox" id="claudeAuto" checked> сразу собрать видео и исправить замечания (до 2 правок)</label>
+        <div class="hint manual-only">Без внешнего чата: вставьте текст выпуска (этой части) в «Текст озвучки» на шаге 3 и нажмите кнопку — выбранный ИИ напишет абзацы и код и сам заполнит шаг 3.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- СБОРКА -->
+  <section class="step" data-step="build">
+    <h2><span class="num">6</span><span class="ttl">Соберите видео</span></h2>
+    <p class="lead" id="buildLead">После сборки — контактный лист и замечания студии: «✨ Исправить через Claude» отдаст их Claude в фоне (до 2 правок со сборкой), или скопируйте их в свой чат с ИИ.</p>
+    <div class="render-body">
+      <div class="render-console">
+        <div class="render-screen">
+          <video id="video" controls class="hidden"></video>
+          <img id="composingPreview" class="hidden" alt="Предпросмотр сборки">
+        </div>
+        <div class="render-sidebar">
+          <div class="row-actions render-controls"><button class="big manual-only" id="renderBtn">🎬 Собрать видео</button><button id="cancelBtn" class="hidden">Отменить</button><button type="button" id="clrStep4" title="Удалить собранное видео (в Корзину) и убрать с экрана замечания и лог">🧹 Очистить</button></div>
+          <div id="delAsk" class="notes hidden" style="margin-top:10px">
+            Удалить <b id="delName"></b> с диска? Видео уйдёт в Корзину.
+            <div class="row-actions"><button type="button" id="delYes" style="color:var(--bad);border-color:var(--bad-line)">🗑 Да, удалить</button><button type="button" id="delNo">Отмена</button></div>
+          </div>
+          <div class="progress"><span id="stage">Ожидание</span><span><span id="timing" class="hint"></span> <b id="pct"></b></span></div>
+          <div class="bar"><div id="fill"></div></div>
+          <div id="frameCount" class="hint hidden"></div>
+          <details id="jobMetrics" class="stage-metrics" hidden><summary>Время по этапам</summary><div class="metrics-body"></div></details>
+          <pre id="log" class="hidden"></pre>
+          <div class="row-actions"><button id="claudeFixErrBtn" class="hidden">✨ Исправить ошибку через Claude</button><a id="artworkIssue" class="hidden">Inspect artwork check</a><button id="copyLogBtn" class="hidden">📋 Скопировать ошибку для ИИ</button></div>
+          <div class="row-actions render-actions"><button type="button" id="openMotionMoment" class="hidden">Open in Motion Lab</button><a id="download" class="hidden"><button>⬇ Скачать mp4</button></a><a id="sources" class="hidden" target="_blank"><button>📄 Источники кадров</button></a><button data-dir="renders">📂 Папка с видео</button></div>
+          <div class="render-history">
+            <h4>Последние видео <span class="hint" style="font-weight:400">— «➕» кладёт видео в склейку</span></h4>
+            <div id="history"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="feedback" class="notes hidden">
+        <h3>Отправить ИИ на доработку</h3>
+        <ul id="warnings"></ul>
+        <div class="row-actions">
+          <button id="claudeFixBtn">✨ Исправить через Claude (до 2 правок)</button>
+          <button id="copySheetBtn" class="manual-only">🖼 Скопировать контактный лист</button>
+          <button id="copyNotesBtn" class="manual-only">📋 Скопировать замечания</button>
+        </div>
+        <div class="hint">Вставьте в тот же чат с ИИ картинку (Ctrl+V) и замечания — он пришлёт исправленный код. Вставьте его в шаг 3 и соберите заново.</div>
+        <a id="sheetLink" target="_blank"><img id="sheet" alt="Контактный лист"></a>
+        <div class="hint" id="sheetMore"></div>
+      </div>
+
+      <div id="shotsBox" class="notes hidden">
+        <h3>🎨 Шоты для генерации во Flow</h3>
+        <div class="hint" id="shotsHint"></div>
+        <pre id="shotsText" style="max-height:260px"></pre>
+        <div class="row-actions"><button id="copyShotsBtn">📋 Скопировать шоты</button><button data-dir="backgrounds">📂 backgrounds</button><button data-dir="clipart">📂 clipart</button></div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="step manual-only" data-step="montage">
+    <h2><span class="num">6</span>Склейте части в один ролик</h2>
+    <p class="hint">Длинный ролик делается частями. Положите сюда лучшие части по порядку — кнопкой «➕» в списке видео или перетащите файлы из папки с видео. Порядок меняется стрелками или перетаскиванием строк.</p>
+    <div id="mtDrop" class="drop">🎞 Перетащите сюда mp4 из папки или строку из «Последние видео» <span class="st">или нажмите, чтобы выбрать файлы</span><input type="file" id="mtFile" accept="video/*" multiple hidden></div>
+    <div id="mtList"></div>
+    <div id="mtTotal" class="hint"></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="mtTrim" checked style="width:auto"> Убрать лишние паузы на стыках частей (между частями останется ~0.5 с)</label>
+    <div class="row-actions"><button id="mtGo" class="big">🎬 Склеить в один ролик</button><button id="mtCancel" class="hidden">Отменить</button><button id="mtClear">Очистить список</button></div>
+    <div id="mtProg" class="hidden"><div class="progress"><span id="mtStage">Склейка…</span><span id="mtPct">0%</span></div><div class="bar"><div id="mtBar"></div></div></div>
+    <details id="montageMetrics" class="stage-metrics" hidden><summary>Время по этапам</summary><div class="metrics-body"></div></details>
+    <pre id="mtErr" class="err hidden"></pre>
+    <div id="mtResult" class="hidden"><video id="mtVideo" controls></video><div class="row-actions"><a id="mtDownload"><button>⬇ Скачать</button></a><a id="mtSources" class="hidden" target="_blank"><button>📄 Источники кадров</button></a><button data-dir="renders">📂 Папка с видео</button></div></div>
+  </section>
+
+  <!-- 6. РОЛИК ЦЕЛИКОМ (server/batch.js) -->
+  <section class="step" data-step="batch">
+    <h2><span class="num">7</span>🚀 Ролик целиком — автомат</h2>
+    <p class="lead">Сценарий → готовый ролик без вашего участия: студия делит сценарий на части по разделам (заголовок раздела — заставкой части на 3,5 с, длинный раздел — на части ~2 мин), ИИ пишет и правит каждую (до 2 правок), части собираются и склеиваются. Стиль — шаг «Стиль»; заголовок первой части — «Ответ ИИ»; голос и музыка — «Звук»; формат и качество — у «Сборки». Озвучка — голосом студии (edge-tts: студия сама озвучит весь сценарий, заголовки разделов не читаются) или своя: озвучка и тайминги <b>всего ролика</b> на шаге 3 («Своя озвучка»).</p>
+    <div style="margin-left:44px">
+      <div id="batchResume" class="notes hidden"></div>
+      <label class="drop manual-only" id="dropScript">📄 Сценарий (.txt)<span class="st" id="stScript">нажмите или перетащите файл — или вставьте текст ниже</span><input type="file" id="fileScript" accept=".txt,text/plain" hidden></label>
+      <textarea class="manual-only" id="script" placeholder="Сценарий целиком — абзацы через пустую строку, со своей озвучкой — слово в слово как в ней. Строку «TITLE: …» студия пропустит, заголовки разделов (строки ЗАГЛАВНЫМИ) покажет заставкой своей части — даже если диктор их прочёл, голос заголовка вырежется."></textarea>
+      <div class="row-actions"><button id="splitBtn" class="manual-only">✂ Показать части</button><button class="big manual-only" id="batchBtn">🚀 Сделать ролик целиком</button><button class="hidden" id="batchStop">⏹ Остановить</button></div>
+      <div class="hint" id="batchParts"></div>
+      <div id="batchBox" class="hidden">
+        <div class="bsteps" id="batchSteps"></div>
+        <div class="progress"><span id="batchStage">…</span><span><span id="batchTime" class="hint"></span> <b id="batchPct"></b></span></div>
+        <div class="bar"><div id="batchFill"></div></div>
+        <ul id="batchList" class="batch-list"></ul>
+        <div id="batchWait" class="notes hidden">
+          <h3>🎨 Нужны картинки для стикманов</h3>
+          <div class="hint" id="batchWaitHint"></div>
+          <pre id="batchShots" style="max-height:260px"></pre>
+          <div class="row-actions"><button id="batchCopyShots">📋 Скопировать шоты</button><button id="batchSkip">Собрать без них (запасные картинки)</button><button data-dir="backgrounds">📂 Папка backgrounds</button><button data-dir="clipart">📂 Папка clipart</button></div>
+        </div>
+        <pre id="batchLog" class="hidden"></pre>
+        <div id="batchDone" class="hidden"><video id="batchVideo" controls></video><div class="row-actions"><a id="batchDownload" download><button>⬇ Скачать готовый ролик</button></a><a id="batchSources" class="hidden" target="_blank"><button>📄 Источники кадров</button></a><button data-dir="renders">📂 Папка с видео</button></div></div>
+      </div>
+      <details id="partEditor" class="manual-only part-editor">
+        <summary>✏️ Изменить часть готового ролика</summary>
+        <p class="hint">Выберите пакет и часть. Исправьте её код вручную или через внешний чат и соберите новый вариант. Озвучка, текст и настройки берутся из сохранённого пакета. После просмотра примите замену и склейте ролик заново.</p>
+        <div class="row-actions"><button type="button" id="peRefresh">↻ Обновить список</button><span class="st" id="peStatus" role="status"></span></div>
+        <div class="grid2">
+          <label>Сохранённый ролик<select id="peBatch" aria-label="Сохранённый ролик"></select></label>
+          <label>Часть<select id="pePart" aria-label="Часть ролика"></select></label>
+        </div>
+        <div id="peFields" class="hidden">
+          <div class="hint" id="peAssembly"></div>
+          <details><summary>Текст озвучки этой части (сохраняется)</summary><textarea id="peText" readonly aria-label="Текст озвучки части"></textarea></details>
+          <div class="row-actions"><button type="button" id="peCopy">📋 Скопировать для правки</button></div>
+          <label>Код Scene.tsx этой части<textarea class="code" id="peCode" spellcheck="false" aria-label="Код выбранной части"></textarea></label>
+          <div class="row-actions"><button type="button" class="big" id="peRender">🎬 Собрать эту часть</button><button type="button" id="peStop" class="hidden">⏹ Остановить</button><button type="button" id="peAccept" disabled>✓ Принять замену</button><button type="button" id="peRestore" disabled>↶ Вернуть предыдущую версию</button></div>
+          <div class="grid2">
+            <div><h3>Текущая часть</h3><video id="peOriginal" controls preload="metadata"></video></div>
+            <div id="pePreviewBox" class="hidden"><h3>Новый вариант</h3><video id="pePreview" controls preload="metadata"></video><pre id="peWarnings" class="notes hidden"></pre><a id="peSheet" class="hidden" target="_blank">🖼 Контактный лист</a></div>
+          </div>
+          <div class="row-actions"><button type="button" class="big" id="peJoin">🔗 Пересобрать ролик целиком</button><a id="peFull" class="hidden" target="_blank">▶ Открыть ролик целиком</a></div>
+          <div class="hint">Предыдущие видео остаются в папке renders. Кнопка возврата переключает текущую и предыдущую версии части.</div>
+        </div>
+      </details>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="workspace-actionbar"><div class="selection-context"><span>Выбранный стиль:</span><strong id="selectedStyleLabel">Выберите стиль</strong><span class="mode-context">Режим: <b id="selectedModeLabel">Автопилот</b></span></div><div class="context-actions"><button type="button" id="previewStyleBtn">▷ &nbsp; Превью стиля</button><button type="button" class="continue-action" data-go="answer">Перейти к сценарию <span aria-hidden="true">→</span></button></div></div>
+<script src="/js/common.js"></script>
+<script src="/js/styles.js"></script>
+<script src="/js/materials.js"></script>
+<script src="/js/voice.js"></script>
+<script src="/js/metrics.js"></script>
+<script src="/js/render.js"></script>
+<script src="/js/claude.js"></script>
+<script src="/js/languages.js"></script>
+<script src="/js/batch.js"></script>
+<script src="/js/batch-edit.js"></script>
+<script src="/js/montage.js"></script>
+<script src="/js/update.js"></script>
+<script src="/js/demo-examples.js"></script>
+<script src="/js/demo.js"></script>
+<script src="/js/steps.js"></script>
+<script src="/js/mode.js"></script>
+<script src="/js/workspace.js"></script>
+<script src="/js/embedded-tool.js"></script>
+<script src="/js/init.js"></script>
+</body>
+</html>

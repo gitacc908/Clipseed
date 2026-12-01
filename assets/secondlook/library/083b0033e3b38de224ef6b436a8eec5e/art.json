@@ -1,0 +1,15 @@
+{
+  "scene": "Illustrated wide shot in a 9:16 portrait frame on an empty wooden ferry dock at blue hour. A traveler with short dark curls, a rust-colored raincoat, and a canvas shoulder bag crouches beside a waist-high timber mooring post with a split top. They pinch the lower corners of a cream ferry ticket with a clipped upper-right corner, just lifted from the post. The ticket's outward face has a faded blue stripe. Across the dock, a small white ferry waits with its gangway down and warm light spilling from its open doorway. Keep the traveler's face and hands, the split post, and the foot of the gangway in the middle of the frame, with dark water above and wet planks below. After the close-up, return to the same wide framing. The traveler stands beside the post, ticket in hand, looking toward the open gangway.",
+  "detail": "In close-up, follow the ticket as the traveler turns it over, then holds the reverse flat and square to camera. Keep the clipped corner and both thumbs in frame. Leave the destination panel blank until the spoken word HOME, when Studio typesets HOME in its center.",
+  "target": "The blank horizontal destination panel in the upper third of the reverse of the cream ticket pinched between the traveler's hands above the split-top mooring post.",
+  "kind": "inscription",
+  "parent": "",
+  "box": [
+    0.238,
+    0.419,
+    0.781,
+    0.479
+  ],
+  "cropReadable": true,
+  "observation": "The blank destination panel is front-facing, unobstructed, and clearly defined."
+}

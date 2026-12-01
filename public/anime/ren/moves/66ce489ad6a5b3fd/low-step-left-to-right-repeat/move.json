@@ -1,0 +1,9 @@
+{
+  "description": "Three equal-width anime panels, fixed right-facing near-profile view, Ren head to toe, with the same low gray step and floor line in every view. Keep the near and far shoes visible. Ren's anatomical left shoe and calf cuff are white, and his right shoe and cuff are orange throughout. Panel 1 matches the preceding touchdown: left sole flat on the deck, left knee and hip bent, right forefoot touching the floor behind. Panel 2 shows the exchanged stance at the same scale: right sole flat on the deck, right knee bent, left shoe flat on the floor behind. Panel 3 stacks two full-body views at equal scale, each with the entire step and floor line: above, Ren finishes tall over the straight right leg as the left shoe lifts beside the deck; below, his right knee and hip bend as the left forefoot touches the floor behind, with the right sole still flat on the deck.",
+  "kind": "sequence",
+  "size": [
+    512,
+    1024
+  ],
+  "frames": 3
+}

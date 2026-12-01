@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Motion Lab · Clipseed</title>
+  <link rel="icon" href="/clipseed/icon.png">
+  <link rel="stylesheet" href="lab.css">
+  <script src="/js/theme.js"></script>
+  <script src="/js/en.js"></script>
+  <script src="/js/i18n.js"></script>
+</head>
+<body>
+  <div id="lab">
+    <header class="lab-header">
+      <a href="/" class="brand"><img src="/clipseed/icon.png" alt=""><strong>Clipseed</strong></a>
+      <a class="lab-section" href="/motion-lab/">Motion Lab</a>
+      <a class="studio" href="/">← К черновику</a>
+    </header>
+    <main><h1>Motion Lab</h1><p id="loading">Загружаю библиотеку движений…</p></main>
+  </div>
+  <script src="player.js" defer onerror="document.getElementById('loading').textContent='The preview engine could not load. Refresh to retry.'"></script>
+</body>
+</html>

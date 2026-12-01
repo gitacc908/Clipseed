@@ -1,0 +1,9 @@
+{
+  "description": "Three vertical anime-style teaching panels with identical side-view framing. In each panel show Ren full-body, both feet and the floor line, with one dumbbell in the hand or beside the same foot. Panel 1: Ren stands tall with the dumbbell at the thigh and elbow extended. Panel 2: Ren curls the dumbbell toward the shoulder, elbow close to the ribs, wrist straight. Panel 3: Ren has lowered the dumbbell to the thigh in a small profile inset, while the main figure bends at the hips and knees to place it flat on the floor and opens the hand. The reverse sequence starts with a visible grip and lift from the floor. Keep Ren's clothing, working arm, dumbbell, and floor contact position consistent. No text.",
+  "kind": "sequence",
+  "size": [
+    724,
+    724
+  ],
+  "frames": 3
+}

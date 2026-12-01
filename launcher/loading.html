@@ -1,0 +1,77 @@
+<!doctype html>
+<!-- Заставка окна студии: ярлык открывает её сразу (file://…/loading.html?port=3210), пока сервер запускается.
+     Каждые 0.3 с пробует загрузить иконку студии с сервера; загрузилась — сервер готов, окно переходит в студию.
+     Картинка, а не fetch: так не мешают правила CORS и доступа из file:// к localhost. -->
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Clipseed Studio</title>
+<link rel="icon" href="../ui/favicon.png">
+<style>
+  :root { --bg:#f6f3ee; --panel:#fff; --line:#e6e0d6; --text:#2a2520; --mute:#857a6c; --accent:#d93829; --soft:#fbe9e6; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; }
+  body { background:var(--bg); color:var(--text); font-family:"Segoe UI", system-ui, sans-serif; display:grid; place-items:center; }
+  .card { width:min(440px, calc(100% - 32px)); background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:36px 32px 30px;
+    box-shadow:0 1px 2px rgba(40,30,20,.06), 0 10px 30px rgba(40,30,20,.08); text-align:center; }
+  .logo { width:72px; height:72px; margin:0 auto 18px; position:relative; }
+  .logo img { width:100%; height:100%; animation:breathe 1.6s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform:scale(1.07); } }
+  h1 { font-size:20px; margin:0 0 6px; letter-spacing:.2px; }
+  .status { color:var(--mute); font-size:14px; min-height:20px; margin:0 0 22px; transition:opacity .25s; }
+  .bar { height:8px; background:#efe9e0; border-radius:6px; overflow:hidden; position:relative; }
+  .bar > div { position:absolute; top:0; bottom:0; left:0; width:0; background:var(--accent); border-radius:6px; transition:width .35s ease-out; }
+  .bar.done > div { width:100% !important; }
+  .err { display:none; margin-top:20px; padding:12px 14px; background:var(--soft); border:1px solid #e5b4ae; border-radius:10px; font-size:13px; text-align:left; line-height:1.45; }
+  .err code { font-family:Consolas, monospace; font-size:12px; }
+  body.failed .err { display:block; }
+  body.failed .bar > div { background:var(--mute); }
+  body.failed .logo img { animation:none; opacity:.5; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo"><img src="../ui/favicon.png" alt=""></div>
+    <h1>Clipseed Studio</h1>
+    <p class="status" id="status">Запускаю студию…</p>
+    <div class="bar" id="bar"><div id="fill"></div></div>
+    <div class="err">Сервер студии не ответил за минуту. Закройте окно и запустите ярлык ещё раз.
+      Если не поможет — посмотрите журнал <code>.cache\studio.log</code> в папке студии.</div>
+  </div>
+<script>
+  const port = new URLSearchParams(location.search).get("port") || "3210";
+  const target = "http://localhost:" + port + "/";
+  const fill = document.getElementById("fill"), status = document.getElementById("status");
+  // что показывать по ходу ожидания (обычно сервер готов за 1–3 с)
+  const steps = [[0, "Запускаю студию…"], [1.2, "Поднимаю сервер…"], [3, "Загружаю стили и материалы…"], [8, "Почти готово…"], [20, "Запуск занимает больше обычного…"]];
+  const t0 = Date.now();
+  let ready = false;
+  const tick = () => {
+    if (ready) return;
+    const s = (Date.now() - t0) / 1000;
+    // полоса подходит к 90% и замедляется: так не обещает лишнего, но видно, что идёт работа
+    fill.style.width = (90 * (1 - Math.exp(-s / 2.5))).toFixed(1) + "%";
+    status.textContent = steps.filter(([at]) => s >= at).pop()[1];
+    if (s > 60) { document.body.classList.add("failed"); status.textContent = "Сервер не запустился"; return; }
+    setTimeout(tick, 200);
+  };
+  // новая проверка каждые 0.25 с, не дожидаясь прошлой: попытка на закрытый порт в Windows висит ~2 с, а так сервер
+  // замечаем сразу, как только он поднялся
+  const probe = () => {
+    if (ready || document.body.classList.contains("failed")) return;
+    const img = new Image();
+    img.onload = () => {
+      if (ready) return;
+      ready = true;
+      status.textContent = "Готово";
+      document.getElementById("bar").classList.add("done");
+      setTimeout(() => location.replace(target), 150);
+    };
+    img.src = "http://127.0.0.1:" + port + "/favicon.png?t=" + Date.now();
+    setTimeout(probe, 250);
+  };
+  tick();
+  probe();
+</script>
+</body>
+</html>
