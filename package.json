@@ -1,6 +1,6 @@
 {
   "name": "clipseed",
-  "version": "2.1.26",
+  "version": "2.1.27",
   "description": "Local studio for narrated, illustrated video",
   "type": "module",
   "main": "server.js",

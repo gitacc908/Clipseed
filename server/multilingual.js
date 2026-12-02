@@ -140,7 +140,7 @@ export async function translateScene(source, edition, task, ask = askClaude) {
 export function languagesView(task) {
   const job = jobs.get(task.jobId);
   return { id: task.id, kind: "languages", status: task.status, stage: task.stage, error: task.error,
-    plot: task.plot || "", model: task.model, jobId: task.jobId,
+    artworkPreview: task.artworkPreview, plot: task.plot || "", model: task.model, jobId: task.jobId,
     progress: job?.status === "running" ? Math.round(job.progress) : null,
     seconds: Math.round(((task.ended || Date.now()) - task.started) / 1000),
     outputs: task.outputs.map(({ language, label, voice, requestedVoice, status, videoUrl, duration, warnings, error, jobId }) =>

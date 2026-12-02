@@ -141,9 +141,11 @@ export async function storyArtwork(board, task, onStage) {
   const wide = board.reuseOpening
     ? { id: board.reuseOpening, ...registeredArt(board.reuseOpening) }
     : await register(board, "", task, onStage);
+  task.artworkPreview = { url: "/motion-lab/public/secondlook/" + wide.id + "/scene.webp" };
   if (board.reuseOpening) onStage("Second Look · reusing the registered opening");
   const detail =
     wide.cropReadable && wide.box[2] - wide.box[0] >= 0.18 ? wide : await register(wide, wide.id, task, onStage);
+  task.artworkPreview = { url: "/motion-lab/public/secondlook/" + detail.id + "/scene.webp" };
   return { wide: wide.id, detail: detail.id };
 }
 export async function repairStoryArt(shots, issue, task, onStage) {

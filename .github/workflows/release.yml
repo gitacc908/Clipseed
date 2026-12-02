@@ -1,0 +1,35 @@
+name: Publish Clipseed update
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: clipseed-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check packaging, installation and rollback
+        run: node --test tests/github-update.test.mjs tests/updater.test.mjs tests/update-ui.test.mjs
+      - name: Publish versioned application package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$(node -p "require('./package.json').version")"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists."
+            exit 0
+          fi
+          node scripts/clipseed-release.mjs "$RUNNER_TEMP/Clipseed-update.tar.gz"
+          gh release create "$tag" "$RUNNER_TEMP/Clipseed-update.tar.gz" --target "$GITHUB_SHA" --title "Clipseed $tag" --generate-notes

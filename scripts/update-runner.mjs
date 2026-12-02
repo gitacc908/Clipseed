@@ -62,6 +62,11 @@ export function startServer(root, port, token) {
     child.on("error", (e) => { child.startError = e; }); return child;
   } finally { fs.closeSync(log); }
 }
+function rememberLauncher(root, port, child, token) {
+  const file = path.join(root, ".cache", "launcher.json");
+  if (fs.existsSync(file) && JSON.parse(fs.readFileSync(file, "utf8")).port === port)
+    atomicJson(file, { port, pid: child.pid, token });
+}
 export async function health(child, root, port, version, token, legacy = false) {
   for (let i = 0; i < 100; i++) {
     if (child.startError || child.exitCode != null || child.signalCode != null) throw new Error("Сервер не запустился: " + (child.startError?.message || "процесс завершился"));
@@ -91,7 +96,7 @@ function heartbeat(root) {
 }
 function snapshotRunner(tx) {
   const source = path.dirname(fileURLToPath(import.meta.url)), dest = path.join(tx.dir, "runner"); fs.mkdirSync(dest);
-  for (const name of ["updater.mjs", "update-runner.mjs", "update-transaction.mjs", "python-runtime.mjs"]) fs.copyFileSync(path.join(source, name), path.join(dest, name));
+  for (const name of ["updater.mjs", "update-runner.mjs", "update-transaction.mjs", "python-runtime.mjs", "release-files.mjs", "git-update.mjs"]) fs.copyFileSync(path.join(source, name), path.join(dest, name));
 }
 function finish(tx, ok, notes, extra = {}) {
   const result = { ok, from: tx.from, version: tx.target, installed: versionOf(tx.root), notes, at: new Date().toISOString(), transaction: tx.id, ...extra };
@@ -99,14 +104,14 @@ function finish(tx, ok, notes, extra = {}) {
   catch (e) { say("Итог сохранён в журнале транзакции; отдельный result.json не записан: " + e.message); }
   return result;
 }
-export async function installUpdate({ root, src, from, port = 3000, pid = 0, retry = false }, overrides = {}) {
+export async function installUpdate({ root, src, from, port = 3000, pid = 0, retry = false, checkout = "" }, overrides = {}) {
   const io = { ...defaults, ...overrides }; root = path.resolve(root); let tx, child;
   if (!Number.isInteger(Number(port)) || Number(port) < 1 || Number(port) > 65535) throw new Error("Некорректный порт"); port = Number(port);
-  if (fs.existsSync(path.join(root, ".git"))) throw new Error("Рабочая копия с git не обновляется установщиком");
+  if (!checkout && fs.existsSync(path.join(root, ".git"))) throw new Error("Рабочая копия с git не обновляется установщиком");
   const release = await io.lease(root); let end;
   try {
     end = heartbeat(root); await quietServer(Number(pid), port, io);
-    tx = createTransaction(root, src, from, retry, snapshotRunner); io.point("created", tx);
+    tx = createTransaction(root, src, from, retry, snapshotRunner, checkout); io.point("created", tx);
     if (tx.nodeChanged) await io.command("npm", ["ci", "--no-audit", "--no-fund"], { cwd: tx.src, env: runtimeEnvironment(root, process.env, "") });
     if (tx.pythonChanged) {
       tx.pythonDirectory = `.cache/python-packages/${crypto.randomUUID()}`;
@@ -120,6 +125,7 @@ export async function installUpdate({ root, src, from, port = 3000, pid = 0, ret
     const token = crypto.randomUUID(); child = io.startServer(root, port, token);
     tx.newServerPid = child.pid; tx.instance = token; tx.port = port; saveTransaction(tx);
     await io.health(child, root, port, tx.target, token);
+    rememberLauncher(root, port, child, token);
     tx.status = "committed"; saveTransaction(tx); child.unref?.(); io.point("committed", tx);
     return finish(tx, true, []);
   } catch (e) {
@@ -128,12 +134,20 @@ export async function installUpdate({ root, src, from, port = 3000, pid = 0, ret
     if (tx && saved?.id === tx.id && saved.status === "committed") { child?.unref?.(); return updateResult(root); }
     if (tx && saved?.id === tx.id) tx = loadTransaction(root);
     const notes = ["Обновление не завершено: " + e.message];
-    if (!tx) { atomicJson(resultFile(root), { ok: false, from, version: "", notes, at: new Date().toISOString() }); throw e; }
+    if (!tx) {
+      if (pid && !io.alive(pid) && !(await io.portBusy(port))) {
+        const token = crypto.randomUUID(), old = io.startServer(root, port, token);
+        await io.health(old, root, port, from, "", true);
+        rememberLauncher(root, port, old, token); old.unref?.();
+      }
+      atomicJson(resultFile(root), { ok: false, from, version: "", notes, at: new Date().toISOString() });
+      throw e;
+    }
     tx.error = e.message;
     let old;
     try {
       await io.stopChild(child); rollbackTransaction(tx, io.point);
-      old = io.startServer(root, port, crypto.randomUUID()); await io.health(old, root, port, from, "", true); old.unref?.();
+      const token = crypto.randomUUID(); old = io.startServer(root, port, token); await io.health(old, root, port, from, "", true); rememberLauncher(root, port, old, token); old.unref?.();
       notes.push("Прежняя версия восстановлена. Обновление можно повторить.");
       return finish(tx, false, notes, { rolledBack: true, retryable: true });
     } catch (restore) {
@@ -150,7 +164,6 @@ export async function installUpdate({ root, src, from, port = 3000, pid = 0, ret
 }
 export async function recoverUpdate({ root, port = 3000, pid = 0, start = true }, overrides = {}) {
   const io = { ...defaults, ...overrides }; root = path.resolve(root);
-  if (fs.existsSync(path.join(root, ".git"))) throw new Error("Рабочая копия с git не восстанавливается установщиком");
   if (!Number.isInteger(Number(port)) || Number(port) < 1 || Number(port) > 65535) throw new Error("Некорректный порт");
   const active = readActive(root);
   if (!active || TERMINAL.has(active.status)) return null;
@@ -160,14 +173,14 @@ export async function recoverUpdate({ root, port = 3000, pid = 0, start = true }
     await quietServer(Number(pid), Number(port), io);
     tx = loadTransaction(root); end = heartbeat(root);
     rollbackTransaction(tx, io.point);
-    if (start) { child = io.startServer(root, Number(port), crypto.randomUUID()); await io.health(child, root, Number(port), tx.from, "", true); child.unref?.(); }
+    if (start) { const token = crypto.randomUUID(); child = io.startServer(root, Number(port), token); await io.health(child, root, Number(port), tx.from, "", true); rememberLauncher(root, Number(port), child, token); child.unref?.(); }
     return finish(tx, false, ["Прерванное обновление отменено, прежняя версия восстановлена. Можно повторить обновление."], { rolledBack: true, retryable: true });
   } catch (e) { await io.stopChild(child); if (tx) { tx.status = "rollback_failed"; saveTransaction(tx); } throw e; }
   finally { try { end?.(tx && !TERMINAL.has(tx.status)); } finally { await release(); } }
 }
 export async function runCli() {
   const arg = (name) => { const i = process.argv.indexOf("--" + name); return i > 0 ? process.argv[i + 1] : ""; };
-  const options = { root: arg("dest"), src: arg("src"), pid: Number(arg("pid")), port: Number(arg("port") || 3000), from: arg("from"), retry: process.argv.includes("--retry"), start: !process.argv.includes("--no-start") };
+  const options = { root: arg("dest"), src: arg("src"), checkout: arg("checkout"), pid: Number(arg("pid")), port: Number(arg("port") || 3000), from: arg("from"), retry: process.argv.includes("--retry"), start: !process.argv.includes("--no-start") };
   try {
     if (!options.root) throw new Error("Не указана папка программы");
     const result = process.argv.includes("--recover") ? await recoverUpdate(options) : await installUpdate(options);

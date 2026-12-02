@@ -43,3 +43,19 @@ npm test
 With both desktop apps running, `node scripts/compare-studio.mjs` compares route registrations, rendered Full Studio pages, and published catalogs. It accepts the original source folder, original URL, and Clipseed URL as positional arguments.
 
 The feature comparison records the scope and results of the checks. [Feature comparison](ui/clipseed/comparison.html)
+
+## Updating Clipseed
+
+Open **App updates** (the download icon in the compact header) to check the latest stable release from `gitacc908/Clipseed`. Review the version and notes, then choose **Install and restart**. Active jobs must finish first. Clipseed verifies the GitHub asset’s SHA-256, prepares changed dependencies locally, and checks the restarted server. A failed startup triggers rollback.
+
+Updates download application files and the reusable style artwork included in the release. Each user’s own generated art, renders, job history, Motion Lab work, agent workspace, credentials, and browser drafts stay on their machine. The button never stages, commits, or pushes files. When publishing from an author checkout, review staged files. The source repository already tracks a sample agent scene and Motion Lab rules, so manually committing edits to those paths would publish them independently of the updater. An installed copy receives the application package. A Git checkout on `main` fast-forwards to the exact release commit. If local edits conflict, the checkout has diverged, or the release would change a private workspace path, Clipseed stops and reports the reason. A local `updates-disabled.flag` or `STUDIO_UPDATES_DISABLED=1` disables updates.
+
+### Publishing an update
+
+Commit the app changes and matching version numbers in `package.json` and `package-lock.json` (for example with `npm version patch --no-git-tag-version`), then push to `main`. The **Publish Clipseed update** workflow builds `Clipseed-update.tar.gz` from committed application paths and publishes a GitHub Release for that version. Generic distributable media can also go in `public/bundled/`. The workflow can also be run manually on `main`. Publishing requires GitHub Actions with permission to write repository contents. Use a new version for each release. This workflow also works for a first release.
+
+**Publishing style artwork.** Commit updated Anime character packs, Chalkboard Gym art, registered movement strips, and Second Look scenes in their existing library locations. Studio reads them there after an update. Existing tracked artwork can be staged normally. For a newly approved movement or Second Look entry, use `git add -f -- <exact-entry-directory>` to select its image and metadata together. Local generations are ignored by default in these libraries. Drafts, pending candidates, temporary builds, and render outputs are excluded from release packages. Push the artwork changes with the version bump.
+
+If a published change collides with a user's different artwork at the same path, the updater reports the filename. The user can move their copy aside and retry. Portable installs use fingerprints from the installed release to recognize stock artwork. A legacy portable copy with no recorded fingerprint gets the same conflict protection for an existing, differing file.
+
+Older installations need this updater code once before they can receive releases from the button. For an existing Git checkout, download the updater with a fast-forward after it is published, then restart Clipseed. Other installations can start from a copy of that version.

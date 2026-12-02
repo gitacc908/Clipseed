@@ -57,6 +57,7 @@ const paths = {
   expand: 'M8 3H3v5 M16 3h5v5 M21 16v5h-5 M3 16v5h5',
   play: 'm8 4 12 8-12 8z',
   restart: 'M3 10a9 9 0 1 1 1 7 M3 4v6h6',
+  search: 'M17 17l5 5 M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
   pause: 'M7 4v16 M16 4v16',
   check: 'm4 12 5 5L20 6',
   arrow: 'M3 12h16 M14 7l5 5-5 5',

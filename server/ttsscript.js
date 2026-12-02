@@ -39,16 +39,19 @@ const clampNum = (v, lo, hi) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.
  */
 /** Ход озвучки сценария для окна (GET /api/batch/voice-status): озвучка всего ролика идёт до ответа на запрос, минутами. */
 export const voiceStatus = { line: "", at: 0 };
-export async function prepareScriptVoice(params, script, next) {
+export async function prepareScriptVoice(params, script, next, { forBatch = false } = {}) {
   const { voiceRequestId, ...input } = params;
   const { task } = newTask("voice", () => {
     input.theme = requestStyle(input.theme, input.niche).id;
     if (!scriptParas(script).filter((p) => !headingOf(p)).length) throw new Error("В сценарии нет абзацев для озвучки");
   });
+  task.previewContext = { theme: input.theme, cast: input.animeCharacter };
+  task.preparingBatch = forBatch;
+  task.voiceRequestId = String(voiceRequestId || (forBatch ? crypto.randomUUID() : "")).slice(0, 80);
   task.controller = new AbortController();
   task.stage = "Подготовка озвучки";
   task.cancelJob = () => killAll(task);
-  Object.assign(voiceStatus, { id: task.id, requestId: String(voiceRequestId || "").slice(0, 80), status: "running", line: task.stage, at: Date.now() });
+  Object.assign(voiceStatus, { id: task.id, requestId: task.voiceRequestId, status: "running", line: task.stage, at: Date.now() });
   const timer = setTimeout(() => { task.timedOut = true; killAll(task); }, MAX_RENDER_MIN * 60000);
   try {
     const planned = input.plotMode === "auto" && !input.plot
@@ -56,7 +59,9 @@ export async function prepareScriptVoice(params, script, next) {
     const prepared = await withScriptVoice(planned, script, task);
     throwIfStopped(task);
     task.status = "done"; // переход к пакету синхронный: новая задача сразу занимает writes
-    return next(prepared);
+    const result = next(prepared);
+    if (result?.kind === "batch") task.batchId = result.id;
+    return result;
   } catch (e) {
     killAll(task); await waitForRuns(task);
     task.status = task.cancelled ? "cancelled" : "error";

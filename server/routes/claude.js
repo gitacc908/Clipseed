@@ -1,3 +1,4 @@
+import { jobs } from "../queue.js";
 import { setGrokKey } from "../grok.js";
 // Фоновый Claude в окне студии: вошёл ли CLI в аккаунт, вход / выход, «написать код через Claude», сборка с правками, ход задачи, отмена.
 import express from "express";
@@ -10,6 +11,28 @@ import { prepareScriptVoice, voiceStatus } from "../ttsscript.js";
 
 const router = express.Router();
 export default router;
+
+// Follow the parent production across its renders, revisions and language editions.
+router.get("/api/production/active", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  for (const task of writes.values()) {
+    if (task.status !== "running") continue;
+    if (task.kind === "voice" && task.preparingBatch) {
+      return res.json({ kind: "batch", status: "submitting", voiceRequestId: task.voiceRequestId, voiceId: task.id, previewContext: task.previewContext });
+    }
+    if (["auto", "write", "batch", "languages"].includes(task.kind)) {
+      return res.json({ kind: task.kind === "auto" ? "writer" : task.kind, id: task.id, status: "running",
+        previewContext: task.previewContext || { theme: task.params?.theme ?? task.request?.theme, cast: task.params?.animeCharacter ?? task.request?.animeCharacter }
+      });
+    }
+  }
+  for (const job of jobs.values()) {
+    if (job.status === "running" || job.status === "queued") {
+      return res.json({ kind: "render", id: job.id, jobId: job.id, status: "running", previewContext: { theme: job.params?.theme, cast: job.params?.anime?.character?.id ?? job.params?.animeCharacter } });
+    }
+  }
+  res.json(null);
+});
 
 router.get("/api/claude/status", async (req, res) => res.json(await claudeStatus()));
 // модель фонового Claude: sonnet (по умолчанию) | opus
@@ -88,10 +111,16 @@ router.post("/api/batch/split", async (req, res) => {
   catch (e) { fail(res, e); }
 });
 router.post("/api/batch", async (req, res) => {
-  try { const { script, ...params } = req.body || {}; res.json(await prepareScriptVoice(params, script, (p) => batchView(startBatch(p, script)))); }
+  try { const { script, ...params } = req.body || {}; res.json(await prepareScriptVoice(params, script, (p) => batchView(startBatch(p, script)), { forBatch: true })); }
   catch (e) { fail(res, e); }
 });
-router.get("/api/batch/voice-status", (req, res) => res.json(Date.now() - voiceStatus.at < 10 * 60e3 ? voiceStatus : { line: "" }));
+router.get("/api/batch/voice-status", (req, res) => {
+  const requestId = req.query.requestId;
+  if (!requestId) return res.json(Date.now() - voiceStatus.at < 10 * 60e3 ? voiceStatus : { line: "" });
+  const task = [...writes.values()].find(t => t.kind === "voice" && t.voiceRequestId === requestId);
+  if (!task) return res.json({ line: "" });
+  res.json({ requestId, id: task.id, status: task.status, line: task.stage, batchId: task.batchId, error: task.error });
+});
 router.get("/api/batches", (req, res) => res.json(listBatches()));
 router.post("/api/batch/:id/delete", (req, res) => {
   try { deleteBatch(req.params.id); res.json({ ok: true }); } catch (e) { fail(res, e); }

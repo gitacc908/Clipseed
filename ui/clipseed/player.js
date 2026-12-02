@@ -6,6 +6,14 @@ let selected,
   resumeAt,
   history = [];
 const friendly = (row) => row.name.replace(/\.mp4$/i, '').replace(/_/g, ' ');
+function syncLatestCut() {
+  const last = history[0];
+  byId('cutReady').hidden = !selected || last?.url !== selected.url;
+  if (last) {
+    byId('lastCut').textContent = friendly(last);
+    byId('lastDownload').href = last.url;
+  }
+}
 function playback() {
   const duration = video.duration;
   byId('timecode').textContent =
@@ -28,6 +36,7 @@ function setVideo(url, poster, label, time = 0) {
   byId('mediaKind').textContent = selected ? 'Final' : 'Preview';
   byId('mediaSize').hidden = true;
   byId('previewRatio').textContent = '';
+  syncLatestCut();
   byId('monitor').style.setProperty('--video-ratio', 9 / 16);
   byId('playerLab').hidden = !selected?.jobId;
   if (selected?.jobId)
@@ -145,12 +154,7 @@ export async function loadExports() {
       el.append(p);
     }
   }
-  const last = history[0];
-  byId('cutReady').hidden = !last;
-  if (last) {
-    byId('lastCut').textContent = friendly(last);
-    byId('lastDownload').href = last.url;
-  }
+  syncLatestCut();
   return history;
 }
 for (const event of ['timeupdate', 'play', 'pause', 'loadedmetadata', 'volumechange', 'emptied'])

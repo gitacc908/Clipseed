@@ -27,13 +27,13 @@ test("подготовка зарегистрирована до синтеза,
   const done = prepareScriptVoice(params, script, (p) => {
     assert.equal(p.voiceMode, "file");
     const { task } = newTask("batch", () => ""); // тот же синхронный переход к исполнению пакета
-    assert.equal(busyState().busy, true); task.status = "done"; return "готово";
+    assert.equal(busyState().busy, true); task.status = "done"; return { kind: "batch", id: task.id };
   });
   assert.equal(voiceStatus.requestId, "own-request"); assert.equal(writes.get(voiceStatus.id).kind, "voice");
   const before = calls;
   await assert.rejects(prepareScriptVoice(params, script, () => {}), /уже выполняет/);
   assert.equal(calls, before);
-  finish({ audio: "test.mp3", timing: "test.json" }); assert.equal(await done, "готово");
+  finish({ audio: "test.mp3", timing: "test.json" }); assert.equal((await done).id, writes.get(voiceStatus.id).batchId);
   assert.equal(busyState().busy, false); writes.clear();
 });
 
@@ -72,6 +72,8 @@ test("HTTP: ID подготовки виден окну, остановка че
     assert.equal((await (await api("/api/busy")).json()).busy, true);
     const status = await (await api("/api/batch/voice-status")).json();
     assert.equal(status.requestId, "own-request"); assert.equal(status.status, "running");
+    assert.equal((await (await api("/api/batch/voice-status?requestId=own-request")).json()).id, status.id);
+    assert.deepEqual(await (await api("/api/batch/voice-status?requestId=someone-else")).json(), { line: "" });
     await api(`/api/claude/write/${status.id}/cancel`, {});
     const stopped = await active; assert.equal(stopped.status, 400); assert.match((await stopped.json()).message, /Отменено/);
     assert.equal((await (await api("/api/busy")).json()).busy, false);

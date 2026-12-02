@@ -64,6 +64,15 @@ test(
       );
     }
     await page.setViewport({ width: 1280, height: 720 });
+    for (const style of ['chalkgym', 'secondlook', 'anime']) {
+      const tile = `[data-style="${style}"]`;
+      await page.click(tile);
+      assert.equal(await page.$eval(tile + ' img', (image) => image.getAttribute('src')), '/examples/' + style + '.jpg');
+      assert.deepEqual(
+        await page.$eval('#player', (video) => [video.getAttribute('poster'), video.getAttribute('src')]),
+        ['/examples/' + style + '.jpg', '/examples/' + style + '.mp4'],
+      );
+    }
     async function replaceBrief(text) {
       await page.$eval(
         '#brief',
@@ -74,9 +83,9 @@ test(
         text,
       );
     }
-    async function make(path) {
+    async function make(path, button = '#make') {
       const count = requests.length;
-      await page.click('#make');
+      await page.click(button);
       await page.waitForFunction(
         () =>
           document.querySelector('#renderStatus').textContent === 'Stopped' &&
@@ -87,7 +96,7 @@ test(
       return requests.at(-1).data;
     }
     await replaceBrief('How to pace a repetition');
-    const topic = await make('/api/claude/auto');
+    const topic = await make('/api/claude/auto', '#headerRender');
     assert.equal(topic.animeCharacter, 'mira');
     assert.equal(topic.voiceMode, 'chatterbox');
     assert.equal(topic.fromTopic, true);
@@ -118,3 +127,56 @@ test(
     assert.deepEqual(errors, []);
   },
 );
+
+test('Style library searches the whole catalog and keeps the editor compact', { skip: !origin }, async (t) => {
+  const browser = await puppeteer.launch({
+    executablePath: process.env.PULT_CHROME || '/opt/google/chrome/chrome',
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const options = await (await fetch(origin + '/api/options')).json();
+  const extra = Array.from({ length: 1000 }, (_, index) => ({
+    id: 'test-style-' + index,
+    label: 'Illustrated style ' + index,
+    format: '9:16',
+  }));
+  await page.setRequestInterception(true);
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === '/api/options') return request.respond({
+      contentType: 'application/json',
+      body: JSON.stringify({ ...options, themes: options.themes.concat(extra) }),
+    });
+    if (url.pathname.startsWith('/examples/test-style-')) {
+      const extension = url.pathname.split('.').at(-1);
+      return request.continue({ url: origin + '/examples/anime.' + extension });
+    }
+    return request.continue();
+  });
+  await page.setViewport({ width: 390, height: 844 });
+  await page.goto(origin);
+  await page.waitForSelector('#styleCards .style-tile');
+  assert.equal((await page.$$('#styleCards button')).length, 3);
+  await page.click('#browseStyles');
+  assert.equal((await page.$$('#styleLibrary button')).length, 24);
+  await page.click('#moreStyles');
+  assert.equal((await page.$$('#styleLibrary button')).length, 48);
+  await page.click('#styleSearch');
+  await page.type('#styleSearch', 'absent-style');
+  assert.ok(await page.$eval('#noStyles', el => !el.hidden));
+  await page.$eval('#styleSearch', el => {
+    el.value = '999 illustrated';
+    el.dispatchEvent(new Event('input'));
+  });
+  assert.equal((await page.$$('#styleLibrary button')).length, 1);
+  await page.click('#styleLibrary [data-style="test-style-999"]');
+  assert.ok(await page.$eval('#styleDialog', el => !el.open));
+  assert.equal(await page.$eval('#styleCards [aria-pressed="true"]', el => el.dataset.style), 'test-style-999');
+  assert.equal(await page.$eval('#player', el => el.getAttribute('src')), '/examples/test-style-999.mp4');
+  await page.reload();
+  await page.waitForSelector('#styleCards [data-style="test-style-999"][aria-pressed="true"]');
+  await page.click('#browseStyles');
+  await page.keyboard.press('Escape');
+  assert.ok(await page.$eval('#browseStyles', el => document.activeElement === el));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
+});

@@ -1,6 +1,8 @@
 import './locale.js';
-import { api, byId, clock, icon, notify, pane, read, save, styleNames, view } from './common.js';
+import './updates.js';
+import { api, byId, clock, icon, notify, pane, read, save, view } from './common.js';
 import { loadExports, stylePreview } from './player.js';
+import { bindStylePicker } from './style-picker.js';
 import { bindTools } from './tools.js';
 import { bindSceneEditor, sceneFor } from './scene-editor.js';
 import { resetTask, restoreTask, routeFor, sceneKey, start } from './tasks.js';
@@ -10,7 +12,7 @@ function fresh() {
     mode: 'auto',
     input: 'topic',
     briefs: { topic: '', premise: '', script: '' },
-    theme: 'anime',
+    theme: options?.themes.find(style => style.id === 'anime')?.id || options?.themes[0]?.id || 'anime',
     cast: 'mira',
     palette: 'amber',
     camera: 'dynamic',
@@ -45,8 +47,9 @@ function fresh() {
     effectsLevel: 2,
   };
 }
+let options;
 let draft = { ...fresh(), ...read(draftKey, {}) },
-  options,
+  syncStylePicker,
   samplePlayer,
   plotPending = false,
   initialized = false;
@@ -149,9 +152,7 @@ function sync() {
   document
     .querySelectorAll('[data-input]')
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.input === draft.input)));
-  document
-    .querySelectorAll('[data-style]')
-    .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.style === draft.theme)));
+  syncStylePicker(draft.theme);
   byId('modeNote').textContent =
     draft.mode === 'manual'
       ? 'Direct the writer with your own shot and pacing notes'
@@ -160,9 +161,8 @@ function sync() {
   byId('castField').hidden = !anime;
   byId('paletteField').hidden = !anime;
   byId('muscleField').hidden = draft.theme !== 'chalkgym';
-  byId('cameraField').hidden = story;
+  byId('cameraField').hidden = !anime && draft.theme !== 'chalkgym';
   byId('storyHint').hidden = !story;
-  byId('selectedStyle').textContent = styleNames[draft.theme];
   byId('voiceName').textContent =
     {
       chatterbox: selectedName(),
@@ -261,33 +261,6 @@ function switchMode(mode) {
   if (mode === 'manual') byId('cuesDialog').showModal();
 }
 function initOptions() {
-  for (const t of options.themes) {
-    if (!styleNames[t.id]) continue;
-    const b = document.createElement('button');
-    b.className = 'style-tile';
-    b.dataset.style = t.id;
-    const img = document.createElement('img');
-    img.src = '/examples/' + t.id + '.jpg';
-    img.alt = '';
-    const label = document.createElement('span');
-    label.textContent = styleNames[t.id];
-    const sample = document.createElement('div');
-    sample.className = 'style-sample';
-    sample.append(img);
-    b.append(sample, label);
-    b.onpointerenter = (event) => {
-      if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const clip = document.createElement('video');
-      Object.assign(clip, { src: '/examples/' + t.id + '.mp4', muted: true, loop: true, playsInline: true });
-      clip.setAttribute('aria-hidden', 'true');
-      sample.append(clip);
-      clip.play().catch(() => clip.remove());
-    };
-    b.onpointerleave = () => sample.querySelector('video')?.remove();
-    b.onclick = () => chooseStyle(t.id);
-    byId('styleCards').append(b);
-  }
-  byId('styleCount').textContent = byId('styleCards').children.length + ' available';
   options.animeCharacters.forEach((c) => addOption('cast', c.id, c.name));
   options.voices.forEach((v) => addOption('edgeVoice', v.id, v.id));
   addOption('musicTrack', '', 'No music');
@@ -373,7 +346,7 @@ function fromStudio() {
   const handoff = JSON.parse(saved);
   sessionStorage.removeItem('clipseed.handoff');
   const p = read('motion-studio', null);
-  if (!p || !styleNames[p.theme]) return;
+  if (!p || !options.themes.some(style => style.id === p.theme)) return;
   draft.theme = p.theme;
   const story = p.theme === 'secondlook';
   const studioTopic = story ? p.secondLookTopic : p.theme === 'anime' ? p.animeTopic : p.gymTopic;
@@ -694,8 +667,11 @@ byId('make').onclick = async () => {
   await start(payload());
 };
 async function init() {
-  fromStudio();
   options = await api('/api/options');
+  if (!options.themes.length) throw new Error('No visual styles are available.');
+  syncStylePicker = bindStylePicker(options.themes, chooseStyle);
+  fromStudio();
+  if (!options.themes.some(style => style.id === draft.theme)) draft.theme = options.themes[0].id;
   initOptions();
   sync();
   stylePreview(draft.theme);

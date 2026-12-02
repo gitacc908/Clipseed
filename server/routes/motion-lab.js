@@ -2,7 +2,7 @@ import express from "express";
 import path from "node:path";
 import fs from "node:fs";
 import { observeArtwork, moveItem } from "../artwork-review.js";
-import { PUBLIC } from "../config.js";
+import { ROOT, PUBLIC } from "../config.js";
 import { animePack, listAnimePacks } from "../anime.js";
 import { animeMoves, ensureAnimeMove, moveId, publishLabMove } from "../anime-moves.js";
 import { fail } from "../util.js";
@@ -50,6 +50,9 @@ router.get("/motion-lab/:file(player|screen).js",async(req,res,next)=>{
 });
 router.get(["/motion-lab/frame.html","/motion-lab/jobs/:id/frame.html"],(_req,res)=>res.type("html").send(framePage()));
 for (const dir of ["anime","chalkgym","fonts"]) router.use("/motion-lab/public/"+dir,express.static(path.join(PUBLIC,dir)));
+router.get("/motion-lab/public/secondlook/:id([a-f0-9]{32})/scene.webp", (req, res) => {
+  res.sendFile(path.join(ROOT, "assets", "secondlook", "library", req.params.id, "scene.webp"));
+});
 router.get("/motion-lab/jobs/:id/public/*",(req,res)=>{
   try { res.sendFile(artFile(req.params[0],req.params.id)); } catch {res.sendStatus(404);}
 });

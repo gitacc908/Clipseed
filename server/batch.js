@@ -187,7 +187,7 @@ export function tacticalNotes(parts, i) {
 
 // ───────── состояние пакета ─────────
 export const batchView = (t) => ({
-  id: t.id, kind: "batch", status: t.status, stage: t.stage, phase: t.phase, error: t.error, log: t.log, jobId: t.jobId,
+  id: t.id, kind: "batch", artworkPreview: t.artworkPreview, status: t.status, stage: t.stage, phase: t.phase, error: t.error, log: t.log, jobId: t.jobId,
   waiting: t.waiting, final: t.final, recovery: t.recovery, seconds: Math.round(((t.ended ?? Date.now()) - t.started) / 1000), theme: t.params?.theme,
   jobPct: t.jobId ? jobs.get(t.jobId)?.progress ?? null : null, montagePct: montages.get("b" + t.id)?.progress ?? null,
   parts: (t.parts || []).map((p) => ({ index: p.index, heading: p.heading || "", seconds: p.seconds, written: !!p.code, video: p.video || "", rounds: p.rounds ?? null, left: p.left ?? null, words: p.text.split(/\s+/).length })),
@@ -287,7 +287,7 @@ function go(task) {
         task.cancelJob?.();
       };
       // части пишутся по WRITERS одновременно: у каждого пишущего свой процесс CLI (отмена убивает все)
-      const writers = Array.from({ length: WRITERS }, () => ({ get cancelled() { return task.cancelled || !!failed; }, child: null }));
+      const writers = Array.from({ length: WRITERS }, () => ({ get cancelled() { return task.cancelled || !!failed; }, set artworkPreview(drawing) { task.artworkPreview = drawing; }, child: null }));
       const prevCancel = task.cancelJob;
       task.cancelJob = () => { prevCancel(); for (const w of writers) killTree(w.child); };
       // пока идёт сборка, строку состояния занимает она; ход написания — в журнал

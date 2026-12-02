@@ -232,6 +232,14 @@ export async function writeStyleBoard(
         candidate = { ...candidate, assets };
       }
       const published = animeMoves(character, params.theme);
+      const showDrawing = (move, index) => {
+        if (!move || !Number.isInteger(index) || index < 0) return;
+        const base = gym ? "chalkgym" : "anime/" + encodeURIComponent(character);
+        task.artworkPreview = {
+          url: "/motion-lab/public/" + base + "/" + move.file, frames: move.frames, size: move.size,
+          line: lines[index], shot: index + 1, total: lines.length,
+        };
+      };
       // A restarted or repeated board can refer to an asset already promoted by this writer.
       if (Array.isArray(candidate.assets)) candidate = { ...candidate, assets: candidate.assets.filter(a =>
         !published[a.id] || published[a.id].description !== a.description || (published[a.id].kind ?? "movement") !== (a.kind ?? "movement")) };
@@ -239,6 +247,11 @@ export async function writeStyleBoard(
       const result = parse(scoped, boardParams, usableRules, draftId, skippedRules);
       candidate = readBoardJSON(scoped);
       const facts = { ...catalog }, files = new Map(), pending = [];
+      const firstExisting = result.shots.findIndex(shot => published[gym ? shot.exercise : shot.asset]);
+      if (firstExisting >= 0) {
+        const shot = result.shots[firstExisting];
+        showDrawing(published[gym ? shot.exercise : shot.asset], firstExisting);
+      }
       const newKeys = new Set(result.assets.map(a => "asset:" + a.id));
       const unmet = [];
       for (const [i, shot] of result.shots.entries()) {
@@ -266,6 +279,7 @@ export async function writeStyleBoard(
         try {
           await ensureAnimeMove(character, asset, task, onStage, undefined, params.theme, stage, context);
           const move = animeMoves(character, params.theme, stage)[asset.id];
+          showDrawing(move, uses[0]);
           const item = moveItem(params, asset.id, move);
           const [record] = await observeArtwork([item], task);
           facts[key] = { kind: record.kind, hash: record.hash, ...record.observation, studies: record.studies };
@@ -361,7 +375,7 @@ export function fixPrompt({ theme, niche, text, code, round, error, warnings = [
 
 export const writeView = (t) => ({
   id: t.id, kind: t.kind, status: t.status, stage: t.stage, model: t.model, text: t.text, code: t.code, plot: t.plot, error: t.error,
-  jobId: t.jobId, round: t.round, left: t.left, log: t.log, seconds: Math.round(((t.ended ?? Date.now()) - t.started) / 1000),
+  artworkPreview: t.artworkPreview, jobId: t.jobId, round: t.round, left: t.left, log: t.log, seconds: Math.round(((t.ended ?? Date.now()) - t.started) / 1000),
 });
 
 export function newTask(kind, check) {
@@ -387,6 +401,7 @@ const needText = (p) => { if (!String(p.text || "").trim()) throw new Error("В�
 export function startWrite(params) {
   params = { ...params, theme: requestStyle(params.theme, params.niche).id };
   const { task } = newTask("write", () => (needText(params), writePrompt(params)));
+  task.previewContext = { theme: params.theme, cast: params.animeCharacter, text: String(params.text).slice(0, 200) };
   return runTask(task, async () => {
     params = await planBeforeWriting(params, task);
     task.plot = params.plot;
@@ -413,6 +428,7 @@ export function startAuto(params, { write = false, fromJob = "" } = {}) {
     if (!write && !String(params.code || "").trim()) throw new Error("Нет кода сцены — вставьте его в шаг 3 или нажмите «Написать через ИИ»");
     return write ? writePrompt(params) : "";
   });
+  task.previewContext = { theme: params.theme, cast: params.animeCharacter, text: String(params.text).slice(0, 200) };
   task.cancelJob = () => { const j = jobs.get(task.jobId); if (j) cancel(j); };
   return runTask(task, async () => {
     let { text, code } = params;

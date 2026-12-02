@@ -20,6 +20,61 @@ const lang = russian ? 'ru' : 'en';
 document.documentElement.lang = lang;
 if (preference === 'auto') selector.options[0].textContent = lang.toUpperCase() + ' · Auto';
 const terms = {
+  Progress: 'Ход работы',
+  'Generating scene artwork': 'Создание иллюстрации сцены',
+  'Matching artwork to scenes': 'Подбор иллюстраций для сцен',
+  'Reviewing the artwork library': 'Проверка библиотеки иллюстраций',
+  'Character reference': 'Образ персонажа',
+  'Style reference': 'Образец стиля',
+  'Storyboard artwork': 'Иллюстрация раскадровки',
+  'Rendered frame': 'Кадр рендера',
+  'Awaiting scene artwork': 'Ожидание иллюстрации сцены',
+  'Scene ready': 'Сцена готова',
+  'Recent stages': 'Недавние этапы',
+  'Video creation progress': 'Ход создания видео',
+  'Preparing narration': 'Подготовка озвучки',
+  'Preparing scenes': 'Подготовка сцен',
+  'Composing frames': 'Компоновка кадров',
+  'Rendering animation': 'Рендер анимации',
+  'Preparing renderer': 'Подготовка рендера',
+  'Building the scene': 'Сборка сцены',
+  'Rendering frames': 'Рендер кадров',
+  'Mixing audio': 'Сведение звука',
+  'Checking the video': 'Проверка видео',
+  'Building contact sheets': 'Подготовка контактных листов',
+  'Checking frames': 'Проверка кадров',
+  'Publishing video': 'Публикация видео',
+  'Checking scene code': 'Проверка кода сцены',
+  'Preparing footage': 'Подготовка видеоматериалов',
+  'Preparing artwork': 'Подготовка иллюстраций',
+  'Writing narration': 'Написание текста',
+  'Planning scenes': 'Планирование сцен',
+  'Composing video': 'Создание видео',
+  'Waiting for artwork': 'Ожидание иллюстраций',
+  'Joining video parts': 'Склейка частей',
+  'Checking artwork': 'Проверка иллюстраций',
+  'Rendering video': 'Рендер видео',
+  'Translating narration': 'Перевод текста',
+  'Parts ready': 'Готово частей',
+  'Editions ready': 'Готово версий',
+  Frames: 'Кадры',
+  Assembly: 'Склейка',
+  Updates: 'Обновления',
+  'App updates': 'Обновления приложения',
+  'Check again': 'Проверить снова',
+  'Checking for updates…': 'Проверяем обновления…',
+  'Install and restart': 'Установить и перезапустить',
+  'Restore previous version': 'Восстановить прежнюю версию',
+  'You have the latest version.': 'У вас последняя версия.',
+  'No release has been published yet.': 'Релиз пока не опубликован.',
+  'An interrupted installation needs recovery.': 'Требуется восстановить прерванное обновление.',
+  'Waiting for Clipseed to restart…': 'Ждём перезапуска Clipseed…',
+  'Installing and checking Clipseed…': 'Устанавливаем и проверяем Clipseed…',
+  'Browse styles': 'Все стили',
+  'Visual styles': 'Стили видео',
+  'Search styles': 'Поиск стилей',
+  'No matching styles': 'Стили не найдены',
+  'Show more styles': 'Показать ещё',
   'Export / Render': 'Сборка и экспорт',
   'Rendered video': 'Готовое видео',
   'Final': 'Готово',
@@ -196,19 +251,23 @@ const terms = {
 };
 const dynamic = (s) => {
   if (terms[s]) return terms[s];
+  if (s.startsWith("Available on GitHub: ")) return s.replace("Available on GitHub", "Доступно на GitHub");
+  if (/^Scene \d+ \/ \d+$/.test(s)) return s.replace('Scene', 'Сцена');
   const a = s.match(/^(\d+) available$/);
   if (a) return a[1] + ' стиля';
   const v = s.match(/^(\d+) videos?$/);
   if (v) return v[1] + ' видео';
   const e = s.match(/^(\d+) editions$/);
   if (e) return 'Версий: ' + e[1];
+  const count = s.match(/^(Parts ready|Editions ready|Frames|Render|Assembly) (\d+(?:\/\d+|%))$/);
+  if (count) return terms[count[1]] + ' ' + count[2];
   const list = s.split(' · ');
-  if (list.length > 1) return list.map((x) => terms[x] || x).join(' · ');
+  if (list.length > 1) return list.map(dynamic).join(' · ');
   return s;
 };
 if (russian) {
   const excluded =
-    'script,style,textarea,#projectName,#lastCut,#exportList,#recent,#renderError,#voiceFile';
+    'script,style,textarea,#projectName,#lastCut,#exportList,#recent,#renderError,#voiceFile,#compositionLine';
   function translateText(node) {
     if (!node.parentElement || node.parentElement.closest(excluded)) return;
     const value = node.nodeValue,

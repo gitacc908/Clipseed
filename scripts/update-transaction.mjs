@@ -2,6 +2,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { styleAsset } from "./release-files.mjs";
+import { planCheckout, applyCheckout, restoreCheckout } from "./git-update.mjs";
 export const TERMINAL = new Set(["committed", "rolled_back", "preparation_failed"]);
 const STATUSES = new Set([...TERMINAL, "preparing", "backed_up", "applying", "validating", "rolling_back", "rollback_failed"]);
 const PROTECTED = new Set([".git", ".cache", ".jobs", "node_modules", "renders", "screenshots", "people", "characters", "backgrounds", "clipart", "footage", "memes", "music", "sfx", "agent-workspace", "feedback", ".claude", ".claude-memory", ".codex", ".agents", ".aws"]);
@@ -83,27 +85,62 @@ function copyAtomic(source, target) {
   try { fs.copyFileSync(source, tmp, fs.constants.COPYFILE_EXCL); const fd = fs.openSync(tmp, "r+"); try { fs.fsyncSync(fd); } finally { fs.closeSync(fd); } fs.renameSync(tmp, target); }
   finally { fs.rmSync(tmp, { force: true }); }
 }
-export function createTransaction(root, src, from, retry = false, prepare = () => {}) {
+function artworkBlob(file) {
+  if (!fs.existsSync(file)) return undefined;
+  const bytes = fs.readFileSync(file);
+  return crypto.createHash("sha1").update("blob " + bytes.length + "\0").update(bytes).digest("hex");
+}
+
+// Only replace or retire art that is still the version previously shipped.
+// Unknown files in these directories belong to the user.
+export function portableFilePlan(root, src, incoming) {
+  const previous = fs.existsSync(path.join(root, "update-manifest.json")) ? readManifest(root) : null;
+  const keep = new Set(incoming.files.map(file => process.platform === "win32" ? file.toLowerCase() : file));
+  function changeArt(file, next) {
+    const base = previous?.artwork?.[file];
+    const local = artworkBlob(programPath(root, file));
+    if (local === next || (base !== undefined && base === next)) return false;
+    if (local === undefined || local === base) return true;
+    throw new Error("Local style artwork conflicts with this release: " + file + ". Move your copy aside before updating.");
+  }
+  const files = incoming.files.filter(file => {
+    if (!styleAsset(file)) return true;
+    const next = artworkBlob(programPath(src, file));
+    if (!next || next !== incoming.artwork?.[file]) throw new Error("Invalid release artwork fingerprint: " + file);
+    return changeArt(file, next);
+  });
+  const old = (previous?.files || []).filter(file => !keep.has(process.platform === "win32" ? file.toLowerCase() : file)
+    && (!styleAsset(file) || changeArt(file, undefined)));
+  return { files, old };
+}
+export function createTransaction(root, src, from, retry = false, prepare = () => {}, commit = "") {
   root = path.resolve(root); src = path.resolve(src);
   if (root === src || root.startsWith(src + path.sep)) throw new Error("Папка пакета должна отличаться от активной установки");
-  if (fs.existsSync(path.join(root, ".git"))) throw new Error("Рабочая копия с git не обновляется установщиком");
+  if (fs.existsSync(path.join(root, ".git")) && !commit) throw new Error("Рабочая копия с git не обновляется установщиком");
   const active = readActive(root);
   if (active && !TERMINAL.has(active.status)) throw new Error("Сначала восстановите незавершённое обновление");
   const manifest = readManifest(src), pkg = JSON.parse(fs.readFileSync(path.join(src, "package.json"), "utf8"));
   if (pkg.version !== manifest.version || !manifest.files.includes("package.json") || !manifest.files.includes("server.js")) throw new Error("Пакет обновления не соответствует манифесту");
   for (const rel of manifest.files) if (!fs.statSync(programPath(src, rel)).isFile()) throw new Error("Нет файла пакета: " + rel);
-  let old = [];
-  if (fs.existsSync(path.join(root, "update-manifest.json"))) old = readManifest(root).files;
+  // Older offline packages predate artwork fingerprints. Record the staged stock
+  // bytes before applying the package so later updates can recognize them.
+  if (!manifest.artwork && manifest.files.some(styleAsset)) {
+    manifest.artwork = Object.fromEntries(manifest.files.filter(styleAsset).map(file =>
+      [file, artworkBlob(programPath(src, file))]));
+    atomicJson(path.join(src, "update-manifest.json"), manifest);
+  }
+  const checkout = commit ? planCheckout(root, commit) : null;
   const id = crypto.randomUUID(), dir = path.join(root, ".cache", "update-transactions", id);
   fs.mkdirSync(dir, { recursive: true }); transactionDir(root, id);
-  const tx = { id, root, src, dir, from, target: manifest.version, status: "preparing", records: [], files: manifest.files, old,
+  const tx = { id, root, src, dir, from, checkout, target: manifest.version, status: "preparing", records: [], files: manifest.files, old: [],
     nodeChanged: retry || !fs.existsSync(path.join(root, "node_modules")) || lockDigest(path.join(src, "package-lock.json")) !== lockDigest(path.join(root, "package-lock.json")),
     pythonChanged: retry || digest(path.join(src, "requirements.txt")) !== digest(path.join(root, "requirements.txt")), hadNode: fs.existsSync(path.join(root, "node_modules")) };
   // Восстановитель должен быть целиком сохранён до публикации указателя активной операции.
   prepare(tx); saveTransaction(tx); return tx;
 }
 export function backupTransaction(tx) {
-  const paths = new Set([...tx.files, ...tx.old, "update-manifest.json"]);
+  if (!tx.checkout) Object.assign(tx, portableFilePlan(tx.root, tx.src, readManifest(tx.src)));
+  const paths = new Set(tx.checkout ? [] : [...tx.files, ...tx.old, "update-manifest.json"]);
   if (tx.pythonChanged) paths.add(".cache/python-runtime.json");
   tx.records = [...paths].map((rel) => {
     const file = programPath(tx.root, rel, true), exists = fs.existsSync(file);
@@ -119,17 +156,24 @@ function archive(tx, file, rel) {
   const dest = path.join(tx.dir, "preserved", crypto.randomUUID(), rel); fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.renameSync(file, dest);
 }
 export function applyTransaction(tx, point = () => {}) {
+  for (const record of tx.records) {
+    if (styleAsset(record.rel) && digest(programPath(tx.root, record.rel)) !== record.hash)
+      throw new Error("Style artwork changed during installation: " + record.rel);
+  }
   tx.status = "applying"; saveTransaction(tx); point("before-apply", tx);
   if (tx.nodeChanged) {
     if (tx.hadNode) fs.renameSync(path.join(tx.root, "node_modules"), path.join(tx.dir, "old-node_modules"));
     point("old-node-moved", tx);
     fs.renameSync(path.join(tx.src, "node_modules"), path.join(tx.root, "node_modules"));
   }
-  for (const rel of tx.files) { copyAtomic(programPath(tx.src, rel), programPath(tx.root, rel)); point("file:" + rel, tx); }
-  const key = (rel) => process.platform === "win32" ? rel.toLowerCase() : rel;
-  const keep = new Set(tx.files.map(key));
-  for (const rel of tx.old) if (!keep.has(key(rel))) archive(tx, programPath(tx.root, rel), rel);
-  copyAtomic(path.join(tx.src, "update-manifest.json"), path.join(tx.root, "update-manifest.json"));
+  if (tx.checkout) applyCheckout(tx.root, tx.checkout);
+  else {
+    for (const rel of tx.files) { copyAtomic(programPath(tx.src, rel), programPath(tx.root, rel)); point("file:" + rel, tx); }
+    const key = (rel) => process.platform === "win32" ? rel.toLowerCase() : rel;
+    const keep = new Set(tx.files.map(key));
+    for (const rel of tx.old) if (!keep.has(key(rel))) archive(tx, programPath(tx.root, rel), rel);
+    copyAtomic(path.join(tx.src, "update-manifest.json"), path.join(tx.root, "update-manifest.json"));
+  }
   if (tx.pythonChanged) atomicJson(programPath(tx.root, ".cache/python-runtime.json", true), { directory: tx.pythonDirectory, version: tx.target });
   tx.status = "validating"; saveTransaction(tx);
 }
@@ -145,6 +189,7 @@ export function rollbackTransaction(tx, point = () => {}) {
     else if (!tx.hadNode) archive(tx, active, "node_modules");
     else if (!fs.existsSync(active)) throw new Error("Не найдены прежние Node-пакеты");
   }
+  if (tx.checkout) restoreCheckout(tx.root, tx.checkout);
   for (const r of tx.records) {
     const target = programPath(tx.root, r.rel, true); archive(tx, target, r.rel);
     if (r.exists) copyAtomic(path.join(tx.dir, "backup", r.rel), target);

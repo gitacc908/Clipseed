@@ -1,23 +1,22 @@
-// Обновление программы через общую папку Google Диска. Автор кладёт туда scripts/publish_update.mjs два файла:
-// version.json (версия, что нового, sha256 пакета) и MotionStudio-update.zip (код студии без материалов).
-// Студия читает список папки по публичной ссылке (без ключей), сравнивает версию со своей (package.json) и по кнопке
-// «Обновить» скачивает пакет, проверяет sha256, распаковывает и запускает scripts/updater.mjs из НОВОГО кода:
-// он готовит зависимости отдельно, сохраняет прежние файлы, применяет пакет и проверяет запуск сервера.
-// При ошибке восстанавливает прежнюю версию; ход и итог хранятся в .cache. Окно дожидается итога операции.
+// Clipseed uses GitHub Releases by default. Explicit offline and legacy update sources are supported.
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
-import { spawn } from "child_process";
+import { spawn, execFile } from "child_process";
+import { promisify } from "node:util";
+import { latestRelease, repository } from "./github-update.js";
+import { planCheckout } from "../scripts/git-update.mjs";
+import { releaseFile } from "../scripts/release-files.mjs";
 import { Readable } from "stream";
 import { pipeline } from "stream/promises";
 import { ROOT, PORT } from "./config.js";
 import { jobs } from "./queue.js";
 import { montages } from "./montage.js";
 import { writes } from "./writer.js";
-import { readActive, TERMINAL, transactionDir, updateResult } from "../scripts/update-transaction.mjs";
+import { readActive, readManifest, portableFilePlan, TERMINAL, transactionDir, updateResult } from "../scripts/update-transaction.mjs";
 import { materialsWorking } from "./material-archive.js";
 
-export const updatesDisabled = () => fs.existsSync(path.join(ROOT, "updates-disabled.flag"));
+export const updatesDisabled = () => process.env.STUDIO_UPDATES_DISABLED === "1" || fs.existsSync(path.join(ROOT, "updates-disabled.flag"));
 const DISABLED_MESSAGE = "Updates are disabled to preserve this customized Clipseed installation.";
 function requireUpdatesEnabled() {
   if (updatesDisabled()) throw new Error(DISABLED_MESSAGE);
@@ -34,7 +33,7 @@ export const UPD = path.join(ROOT, ".cache", "update");
 export const RESULT = path.join(UPD, "result.json"); // итог прошлого обновления (пишет updater.mjs)
 
 /** Рабочая копия с git (компьютер автора): обновляется через git, кнопка «Обновить» выключена. */
-export const isDevCopy = () => !process.env.STUDIO_UPDATE_ANYWAY && fs.existsSync(path.join(ROOT, ".git"));
+export const isDevCopy = () => fs.existsSync(path.join(ROOT, ".git"));
 
 /** a новее b? Версии вида 2.1.0. */
 export function newer(a, b) {
@@ -72,12 +71,17 @@ async function get(url) {
 /** Где лежат version.json и пакет: { meta, zip } — адреса или пути. */
 async function locate() {
   if (LOCAL) return { meta: path.join(LOCAL, VERSION_FILE), zip: path.join(LOCAL, ZIP_FILE), local: true };
+  if (!process.env.STUDIO_UPDATE_FOLDER) {
+    const release = await latestRelease();
+    return { github: true, meta: release, zip: release?.zip };
+  }
   const files = parseFolder(await (await get(`https://drive.google.com/embeddedfolderview?id=${UPDATE_FOLDER}`)).text());
   if (!files.has(VERSION_FILE)) throw new Error("В папке обновлений пока нет version.json");
   return { meta: driveFile(files.get(VERSION_FILE)), zip: files.has(ZIP_FILE) ? driveFile(files.get(ZIP_FILE)) : "" };
 }
 
 async function readMeta(where) {
+  if (where.github) return where.meta;
   const raw = where.local ? fs.readFileSync(where.meta, "utf8") : await (await get(where.meta)).text();
   try { return JSON.parse(raw.replace(/^﻿/, "")); } catch { throw new Error("version.json в папке обновлений не читается"); }
 }
@@ -105,14 +109,15 @@ let cache = null;
 export async function checkUpdate(force = false) {
   if (updatesDisabled()) return { current: VERSION, dev: isDevCopy(), disabled: true, available: false, retry: false, recoveryRequired: false, reason: DISABLED_MESSAGE };
   const installation = installationState();
-  const base = { current: VERSION, dev: isDevCopy(), last: lastResult(), installation, recoveryRequired: !!installation?.recoveryRequired, state: state.stage ? { ...state } : null };
+  const base = { current: VERSION, repository, dev: isDevCopy() && !!(LOCAL || process.env.STUDIO_UPDATE_FOLDER), last: lastResult(), installation, recoveryRequired: !!installation?.recoveryRequired, state: state.stage ? { ...state } : null };
   if (!force && cache && Date.now() - cache.at < 10 * 60e3) return { ...cache.info, ...base, retry: retryUpdate(cache.info.latest, VERSION, base.last), available: !!cache.info.available || !!base.recoveryRequired || retryUpdate(cache.info.latest, VERSION, base.last) };
   const info = {};
   try {
     const meta = await readMeta(await locate());
-    Object.assign(info, { latest: meta.version, notes: meta.notes || [], date: meta.date || "", size: meta.size || 0, available: newer(meta.version, VERSION) });
+    if (!meta) info.noRelease = true;
+    else Object.assign(info, { latest: meta.version, notes: meta.notes || [], date: meta.date || "", size: meta.size || 0, available: newer(meta.version, VERSION) });
   } catch (e) {
-    info.error = e.name === "TimeoutError" || /fetch failed/.test(e.message) ? "Нет связи с Google Диском" : e.message;
+    info.error = e.name === "TimeoutError" || /fetch failed/.test(e.message) ? "Could not reach the update source." : e.message;
   }
   cache = { at: Date.now(), info };
   return { ...info, ...base, retry: retryUpdate(info.latest, VERSION, base.last), available: !!info.available || !!base.recoveryRequired || retryUpdate(info.latest, VERSION, base.last) };
@@ -122,20 +127,22 @@ export async function checkUpdate(force = false) {
 const state = { stage: "", error: "", progress: 0 };
 
 /** Скачать, проверить и запустить замену файлов. Сервер после ответа выключается — его поднимет updater.mjs. */
-export async function startUpdate() {
+export async function startUpdate(version) {
   requireUpdatesEnabled();
-  if (isDevCopy()) throw new Error("Это рабочая копия с git — обновляйте её через git pull.");
+  if (isDevCopy() && (LOCAL || process.env.STUDIO_UPDATE_FOLDER)) throw new Error("Это рабочая копия с git — обновляйте её через git pull.");
   if (busyState().busy) throw new Error("Идёт сборка, склейка или работа Claude — дождитесь конца и обновите.");
   if (state.stage && !state.error) throw new Error("Обновление уже идёт.");
   if (installationState()) throw new Error("Сначала восстановите незавершённое обновление");
   Object.assign(state, { stage: "Ищу обновление…", error: "", progress: 0 });
-  run().catch((e) => Object.assign(state, { stage: "Ошибка", error: e.message }));
+  run(version).catch((e) => Object.assign(state, { stage: "Ошибка", error: e.message }));
 }
 
-async function run() {
+async function run(version) {
   requireUpdatesEnabled();
   const where = await locate();
   const meta = await readMeta(where);
+  if (!meta) throw new Error("No Clipseed release has been published yet.");
+  if (version && version !== meta.version) throw new Error("A different release is available. Check again before installing.");
   const retry = retryUpdate(meta.version, VERSION, lastResult());
   if (!newer(meta.version, VERSION) && !retry) throw new Error(`Новой версии нет: у вас ${VERSION}, в папке ${meta.version}.`);
   if (!where.zip) throw new Error(`В папке обновлений нет ${ZIP_FILE}`);
@@ -145,8 +152,8 @@ async function run() {
   state.stage = `Скачиваю версию ${meta.version}…`;
   if (where.local) fs.copyFileSync(where.zip, zip);
   else {
-    const r = await fetch(where.zip, { signal: AbortSignal.timeout(15 * 60e3), redirect: "follow" });
-    if (!r.ok) throw new Error(`Google Диск ответил ${r.status}`);
+    const r = await fetch(where.zip, { headers: where.github ? { Accept: "application/octet-stream" } : {}, signal: AbortSignal.timeout(15 * 60e3), redirect: "follow" });
+    if (!r.ok) throw new Error(`Update download failed (HTTP ${r.status}).`);
     const total = Number(r.headers.get("content-length")) || meta.size || 0;
     let got = 0;
     const body = Readable.fromWeb(r.body);
@@ -154,13 +161,15 @@ async function run() {
     await pipeline(body, fs.createWriteStream(zip));
   }
   state.stage = "Проверяю пакет…";
-  const sum = crypto.createHash("sha256").update(fs.readFileSync(zip)).digest("hex");
+  const hash = crypto.createHash("sha256");
+  for await (const chunk of fs.createReadStream(zip)) hash.update(chunk);
+  const sum = hash.digest("hex");
   if (meta.sha256 && sum !== meta.sha256)
-    throw new Error("Пакет скачался не тот (не сходится контрольная сумма) — возможно, он ещё загружается на Диск. Попробуйте через несколько минут.");
+    throw new Error("The downloaded update failed its SHA-256 check. Check again to retry.");
   const src = path.join(UPD, "new");
   fs.mkdirSync(src, { recursive: true });
   // tar из Windows 10+ распаковывает zip (GNU tar из Git — нет, поэтому полный путь)
-  const tar = process.platform === "win32" ? path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe") : "bsdtar";
+  const tar = where.github && process.platform !== "win32" ? "tar" : process.platform === "win32" ? path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe") : "bsdtar";
   await new Promise((ok, bad) => {
     const p = spawn(tar,["-xf", zip, "-C", src], { windowsHide: true });
     p.on("error", bad);
@@ -172,9 +181,26 @@ async function run() {
   for (const name of ["updater.mjs", "update-runner.mjs", "update-transaction.mjs", "python-runtime.mjs"]) {
     if (!fs.existsSync(path.join(src, "scripts", name))) throw new Error("В пакете нет исполнителя безопасного обновления: " + name);
   }
+  let checkoutArgs = [];
+  if (where.github) {
+    const manifest = readManifest(src);
+    const required = ["server.js", "package.json", "package-lock.json", "requirements.txt",
+      ...["updater", "update-runner", "update-transaction", "python-runtime", "release-files", "git-update"].map(name => "scripts/" + name + ".mjs")];
+    if (required.some(file => !manifest.files.includes(file) || !fs.existsSync(path.join(src, file))))
+      throw new Error("The release package is incomplete.");
+    if (pkg.name !== "clipseed" || manifest.version !== meta.version || !manifest.files.every(releaseFile))
+      throw new Error("Invalid Clipseed application manifest.");
+    if (fs.existsSync(path.join(ROOT, ".git"))) {
+      if (!/^[0-9a-f]{40}$/.test(manifest.commit)) throw new Error("Invalid release commit.");
+      await promisify(execFile)("git", ["-C", ROOT, "fetch", "--no-tags", "https://github.com/" + repository + ".git", manifest.commit],
+        { timeout: 120000, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
+      planCheckout(ROOT, manifest.commit);
+      checkoutArgs = ["--checkout", manifest.commit];
+    } else portableFilePlan(ROOT, src, manifest);
+  }
   if (busyState().busy) throw new Error("Появилась новая задача — дождитесь её завершения и повторите обновление");
   state.stage = "Устанавливаю — студия перезапустится сама…";
-  await handoff(path.join(src, "scripts", "updater.mjs"), ["--src", src, "--from", VERSION, ...(retry ? ["--retry"] : [])]);
+  await handoff(path.join(src, "scripts", "updater.mjs"), ["--src", src, "--from", VERSION, ...checkoutArgs, ...(retry ? ["--retry"] : [])]);
 }
 async function handoff(script, args) {
   fs.mkdirSync(UPD, { recursive: true });
@@ -191,7 +217,6 @@ async function handoff(script, args) {
 }
 export async function startRecovery() {
   requireUpdatesEnabled();
-  if (isDevCopy()) throw new Error("Рабочая копия с git не восстанавливается установщиком");
   if (busyState().busy) throw new Error("Сначала дождитесь завершения текущих задач");
   const active = installationState();
   if (!active?.recoveryRequired) throw new Error("Нет прерванного обновления для восстановления");
@@ -214,7 +239,7 @@ export const DATA_ZIP = "MotionStudio-data.zip";
 let dataJob = null;
 /** Недостающие файлы данных — докачать и разложить (один раз за запуск; повторный вызов ждёт тот же). */
 export function ensureData(log = (s) => console.log(s)) {
-  if (updatesDisabled()) return Promise.resolve(0);
+  if (updatesDisabled() || (!LOCAL && !process.env.STUDIO_UPDATE_FOLDER)) return Promise.resolve(0);
   const missing = DATA_FILES.filter((f) => !fs.existsSync(path.join(ROOT, f)));
   if (!missing.length) return Promise.resolve(0);
   if (dataJob) return dataJob;

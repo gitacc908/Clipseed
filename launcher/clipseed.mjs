@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
 import crypto from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -69,10 +69,10 @@ for (let attempt = 0; attempt < 240 && !locked; attempt++) {
   }
 }
 if (!locked) throw new Error('Another Clipseed launcher is still working. Please try again shortly.');
-async function health(port) {
+async function health(port, expected = token) {
   try {
     const r = await fetch(`http://127.0.0.1:${port}/api/update/health`, { signal: AbortSignal.timeout(1000) });
-    return r.ok && (await r.json()).instance === token;
+    return r.ok && (await r.json()).instance === expected;
   } catch { return false; }
 }
 function open(url) {
@@ -91,11 +91,26 @@ async function free(port) {
 }
 let previous;
 try { previous = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch {}
-let running = previous && Number.isInteger(previous.port) && await health(previous.port);
+let running = previous && Number.isInteger(previous.port) && await health(previous.port, previous.token);
 if (action === '--status') {
   console.log(running ? `Clipseed is running: http://127.0.0.1:${previous.port}` : 'Clipseed is stopped.');
   process.exit(0);
 }
+const journal = path.join(cache, 'update-active.json');
+const heartbeat = path.join(cache, 'update', 'updating.flag');
+if (fs.existsSync(journal)) {
+  const active = JSON.parse(fs.readFileSync(journal, 'utf8'));
+  if (!['committed', 'rolled_back', 'preparation_failed'].includes(active.status)) {
+    let alive = true;
+    try { process.kill(active.pid, 0); } catch (e) { alive = e.code !== 'ESRCH'; }
+    if (alive || running) throw new Error('An update is active or needs recovery. Check App updates in Clipseed.');
+    if (!/^[a-f0-9-]{36}$/.test(active.id)) throw new Error('Invalid update transaction ID.');
+    const runner = path.join(cache, 'update-transactions', active.id, 'runner', 'updater.mjs');
+    execFileSync(process.execPath, [runner, '--recover', '--no-start', '--dest', root, '--port', String(previous?.port || 3210)], { stdio: 'inherit' });
+  }
+}
+if (fs.existsSync(heartbeat) && Date.now() - fs.statSync(heartbeat).mtimeMs < 45000)
+  throw new Error('Clipseed is restarting for an update. Try again in a moment.');
 if (action === '--stop') {
   if (!running) { console.log('Clipseed is already stopped.'); process.exit(0); }
   const busy = await (await fetch(`http://127.0.0.1:${previous.port}/api/busy`, { signal: AbortSignal.timeout(3000) })).json();

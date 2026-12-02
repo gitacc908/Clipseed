@@ -42,3 +42,21 @@ Thumbs.db
 /assets/secondlook/library/.build-*/
 /public/secondlook/
 /public/secondlook-preview.json
+
+# Local agent projects, generated media and per-installation settings.
+/agent-workspace/
+/.motion-lab/
+/characters/
+/people/
+/backgrounds/
+/clipart/
+/footage/
+/memes/
+/sfx/
+/music/
+/assets/secondlook/library/
+/public/anime/*/moves/
+/public/chalkgym/moves/
+/feedback/
+/updates-disabled.flag
+/Clipseed-update.tar.gz

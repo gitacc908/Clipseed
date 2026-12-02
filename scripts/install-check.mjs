@@ -13,7 +13,6 @@ function command(cmd, args) {
   assert.equal(r.status, 0, `${cmd}: ${r.error?.message || ''}\n${r.stderr || ''}\n${r.stdout || ''}`);
   return r.stdout;
 }
-assert.ok(fs.existsSync(path.join(ROOT, 'updates-disabled.flag')));
 command(PYTHON, ['-c', 'import edge_tts, numpy, scipy, cv2, rembg, onnxruntime, PIL, faster_whisper, ctranslate2; print("Python OK")']);
 command('ffmpeg', ['-version']); command('ffprobe', ['-version']);
 // An interrupted extraction leaves a directory that the browser installer refuses
@@ -38,7 +37,7 @@ await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
 const port = socket.address().port;
 await new Promise(resolve => socket.close(resolve));
 const server = spawn(process.execPath, ['server.js'], { cwd: ROOT, windowsHide: true,
-  env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), STUDIO_RENDERS: path.join(tmp, 'renders'), STUDIO_JOBS: path.join(tmp, 'jobs') }, stdio: ['ignore', 'pipe', 'pipe'] });
+  env: { ...process.env, STUDIO_UPDATES_DISABLED: '1', HOST: '127.0.0.1', PORT: String(port), STUDIO_RENDERS: path.join(tmp, 'renders'), STUDIO_JOBS: path.join(tmp, 'jobs') }, stdio: ['ignore', 'pipe', 'pipe'] });
 server.stdout.on('data', d => log += d); server.stderr.on('data', d => log += d);
 try {
   const url = `http://127.0.0.1:${port}`;

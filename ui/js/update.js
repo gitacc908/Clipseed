@@ -19,8 +19,8 @@ async function updCheck(force = false) {
   btn.disabled = !upd.available;
   btn.className = upd.available ? "ready" : "";
   btn.textContent = upd.recoveryRequired ? "↶ Восстановить студию" : upd.retry ? `↻ Повторить обновление ${upd.latest}` : upd.available ? `⬇ Обновить до ${upd.latest}` : "Обновить";
-  btn.title = upd.available ? (upd.notes || []).join("\n") : upd.error || "У вас последняя версия";
-  $("updVer").textContent = `версия ${upd.current}` + (upd.dev ? " · git" : upd.error ? " · обновления недоступны" : upd.available ? "" : " · последняя");
+  btn.title = upd.available ? (upd.notes || []).join("\n") : upd.error || (upd.noRelease ? "Релиз пока не опубликован" : "У вас последняя версия");
+  $("updVer").textContent = `версия ${upd.current}` + (upd.dev ? " · git" : upd.error ? " · обновления недоступны" : upd.noRelease ? " · релиз пока не опубликован" : upd.available ? "" : " · последняя");
   $("updVer").title = upd.error ? `${upd.error}. Нажмите, чтобы проверить ещё раз.` : "Проверить обновления ещё раз";
   // итог прошлого обновления — один раз
   const last = upd.last;
@@ -38,7 +38,7 @@ async function updRun() {
   const recovery = !!upd.recoveryRequired, before = upd.last?.at || "";
   if (!confirm(recovery ? "Восстановить прежнюю версию студии из сохранённой копии? Студия перезапустится, материалы и ролики останутся."
     : `Обновить студию до версии ${upd.latest}?\n\n${notes ? "Что нового:\n" + notes + "\n\n" : ""}Студия перезапустится. При смене зависимостей установка может занять несколько минут. Ваши материалы и ролики останутся.`)) return;
-  try { await api(recovery ? "/api/update/recover" : "/api/update", {}); } catch (e) { updShow("⚠ " + esc(e.message), "bad"); return; }
+  try { await api(recovery ? "/api/update/recover" : "/api/update", { version: upd.latest }); } catch (e) { updShow("⚠ " + esc(e.message), "bad"); return; }
   $("updBtn").disabled = true;
   const tick = async () => {
     try {

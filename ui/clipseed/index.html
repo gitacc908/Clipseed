@@ -35,6 +35,8 @@
           </select></label
         ><button id="themeToggle" class="icon-button" aria-label="Switch appearance">
           <i data-icon="sun"></i></button
+        ><button id="openUpdates" class="icon-button" title="App updates" aria-label="App updates" aria-haspopup="dialog">
+          <i data-icon="restart"></i><span>Updates</span></button
         ><a class="studio-link" href="/studio/" aria-label="Full Studio"
           title="Full Studio"><i data-icon="grid"></i></a>
         <button id="headerRender" class="primary header-render"><i data-icon="play"></i><span>Export / Render</span></button>
@@ -89,7 +91,9 @@
             <div class="card-line">
               <h2 id="visualHeading">Visual style</h2>
               <span class="minor" id="styleCount"></span>
-              <span id="selectedStyle"></span>
+              <button id="browseStyles" class="text-button" aria-haspopup="dialog" disabled>
+                <i data-icon="grid"></i>Browse styles
+              </button>
             </div>
             <div class="styles" id="styleCards" aria-label="Choose a visual style"></div>
             <div class="style-options">
@@ -185,6 +189,7 @@
       <section class="stage" aria-label="Preview and exports" id="stage">
         <nav class="stage-nav" aria-label="Stage view">
           <button data-view="preview" aria-pressed="true"><i class="live-ring"></i><span id="previewKind">Style preview</span></button
+          ><button id="progressTab" data-view="render" aria-pressed="false" hidden>Progress</button
           ><button class="expand" aria-label="Toggle stage fullscreen" id="fullscreen">
             <i data-icon="expand"></i>Expand
           </button>
@@ -233,12 +238,23 @@
           </div>
           <div class="stage-view stage-panel" id="renderView" hidden>
             <div class="panel-heading">
-              <h2>Render status</h2>
+              <h2 id="activityTitle" aria-live="polite">Render status</h2>
               <span class="badge" id="renderStatus">Idle</span>
             </div>
             <p id="renderDetail">Your next render will appear here.</p>
-            <progress id="renderProgress" max="100" value="0" hidden></progress
-            ><img id="renderFrame" alt="Latest rendered frame" hidden />
+            <div class="progress-reading" id="renderReading" hidden></div>
+            <progress id="renderProgress" max="100" aria-label="Video creation progress" hidden></progress>
+            <figure id="compositionPreview" hidden>
+              <div class="composition-board">
+                <div class="composition-cell"><img id="renderFrame" alt="" hidden /></div>
+                <span class="composition-placeholder" aria-hidden="true"><i data-icon="frame"></i></span>
+              </div>
+              <figcaption>
+                <div><strong id="compositionKind"></strong><span id="compositionShot"></span></div>
+                <p id="compositionLine" dir="auto"></p>
+              </figcaption>
+            </figure>
+            <ol id="activityHistory" aria-label="Recent stages" hidden></ol>
             <p id="renderError" role="alert" hidden></p>
             <div class="panel-actions">
               <button class="btn" id="cancelTask" hidden>Stop</button
@@ -271,6 +287,32 @@
         <div id="recent"></div>
       </footer>
     </main>
+    <dialog id="updatesDialog" aria-labelledby="updatesHeading">
+      <header><h2 id="updatesHeading">App updates</h2><button class="close" aria-label="Close">×</button></header>
+      <p id="updateVersion"></p>
+      <p id="updateMessage" role="status"></p>
+      <ul id="updateNotes" hidden></ul>
+      <div class="dialog-actions">
+        <button id="checkUpdate" class="btn">Check again</button>
+        <button id="installUpdate" class="primary" hidden>Install and restart</button>
+      </div>
+    </dialog>
+    <dialog id="styleDialog" aria-labelledby="styleLibraryHeading">
+      <header>
+        <h2 id="styleLibraryHeading">Visual styles</h2>
+        <button class="close" type="button" aria-label="Close">×</button>
+      </header>
+      <div class="style-search">
+        <i data-icon="search"></i>
+        <input id="styleSearch" type="search" placeholder="Search styles" aria-label="Search styles" autofocus />
+        <output id="styleResults" for="styleSearch"></output>
+      </div>
+      <div class="style-results">
+        <div id="styleLibrary" class="styles" aria-labelledby="styleLibraryHeading"></div>
+        <p id="noStyles" hidden>No matching styles</p>
+        <button type="button" id="moreStyles" class="btn" hidden>Show more styles</button>
+      </div>
+    </dialog>
     <dialog id="plotDialog">
       <header>
         <h2>Scene plan</h2>
