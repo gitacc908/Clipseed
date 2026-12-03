@@ -1,6 +1,6 @@
-# Second Look
+# Clue & Choice
 
-Produce an original, narrated visual mystery in a single location. Use Studio's Second Look writer, artwork registration, narration and rendering for each episode. A premise becomes three short spoken passages. With a supplied script, preserve its words and punctuation and divide it into the three passages. Write in the requested language.
+Produce an original, narrated visual mystery in a single location. Use Studio's Clue & Choice writer, artwork registration, narration and rendering for each episode. A premise becomes three short spoken passages. With a supplied script, preserve its words and punctuation and divide it into the three passages. Write in the requested language.
 
 Open on an ordinary scene with one concrete detail worth a second look. Let the listener discover what changes its meaning. Finish with a choice between two actions the character could take. Aim for 15–25 seconds with a conversational, observant narrator. Keep the twist out of the opening captions.
 

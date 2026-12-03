@@ -1,0 +1,13 @@
+{
+  "style": "chronicle",
+  "character": "sets-syracuse",
+  "name": "Syracuse sets",
+  "kind": "panel",
+  "maxSize": 2400,
+  "master": "workshop",
+  "styleNote": "Same world and identical render style as the reference image: a handcrafted miniature diorama rendered like soft matte clay, card and painted paper, simplified low-poly shapes with gently rounded edges, gentle global illumination, soft ambient occlusion, warm practical light sources, subtle tilt-shift depth of field, rich but harmonious storybook colours. Wide 16:9 empty set with NO characters or people in it, an open clear stage area in the lower middle where puppets will stand, eye-level camera. Absolutely no text, letters, numbers, signs or logos.",
+  "poses": {
+    "workshop": {"aspect": "16:9", "description": "Archimedes' workshop in ancient Syracuse, warm afternoon light, empty stage", "prompt": "Wide cinematic 16:9 empty set for a storybook history animation: the workshop of an ancient Greek inventor in Syracuse. Rendered as a handcrafted miniature diorama of soft matte clay, card and painted paper, simplified low-poly shapes with gently rounded edges. Whitewashed stone walls, a wooden workbench with brass gears, pulleys, scrolls and a small wooden screw pump model, a large window arch showing a turquoise sea and terracotta rooftops, an oil lamp, amphorae in a corner, warm golden afternoon light streaming in, soft shadows, gentle ambient occlusion, subtle tilt-shift depth of field. Open clear floor area in the lower middle of the frame where characters will stand. No people, no characters, absolutely no text, letters or numbers."},
+    "harbor": {"aspect": "16:9", "description": "Syracuse harbour at dusk with Roman ships on the horizon, empty quay stage", "prompt": "Wide cinematic 16:9 empty set: the harbour of ancient Syracuse at dusk seen from the stone quay. Towering city walls on the left with small torches, wooden cranes and ropes, calm teal sea, three Roman war galleys with red sails approaching on the horizon, purple and orange sunset sky with soft paper clouds. Open clear stone quay in the lower middle of the frame where characters will stand. No people, no characters, absolutely no text."}
+  }
+}

@@ -1,0 +1,330 @@
+{
+ "style": "gymcomic",
+ "character": "goro",
+ "name": "Coach Goro",
+ "kind": "panel",
+ "master": "crossed",
+ "styleNote": "Same character Coach Goro, identical black-and-white Japanese manga ink style: stocky muscular veteran coach, buzz cut with grey temples, thick eyebrows, scar on chin, headband, cut-off sleeveless hoodie, track pants, wrist tape, whistle on a cord. Bold brush ink lines, screentone dot shading, crosshatching, dramatic manga panel composition with a suggested gym background. Grayscale only. Absolutely no text: no letters, no numbers, no katakana, no sound-effect lettering, no speech bubbles, no panel borders.",
+ "editModel": "nano-banana-2-1-edit",
+ "editOptions": {
+  "resolution": "1k",
+  "output_format": "png"
+ },
+ "poses": {
+  "crossed": {
+   "aspect": "3:4",
+   "focus": [
+    0.5,
+    0.17
+   ],
+   "description": "arms crossed, intense grin, waist-up",
+   "prompt": "Original character design, full body, black-and-white Japanese manga ink illustration of a stocky, powerful veteran gym coach named Coach Goro: buzz cut with grey temples, thick eyebrows, scar on chin, red headband (the ONLY color in the image is red spot color on the headband), cut-off sleeveless hoodie, track pants, wrist tape, whistle around neck. Arms crossed, intense determined grin. Bold confident brush ink lines, screentone dot shading, crosshatching, dramatic manga style. Plain white background, no text, no panel borders, character fills 85% of height.",
+   "face": [
+    0.38,
+    0.02,
+    0.62,
+    0.18
+   ]
+  },
+  "point": {
+   "aspect": "3:4",
+   "focus": [
+    0.6,
+    0.28
+   ],
+   "description": "low angle, pointing straight at the viewer, shouting, speed lines",
+   "prompt": "Dramatic low-angle shot: he leans toward the viewer, pointing a finger straight at the camera with foreshortening, shouting, veins and intensity, motion speed lines radiating behind him in a gym.",
+   "face": [
+    0.4,
+    0,
+    0.66,
+    0.2
+   ]
+  },
+  "squat": {
+   "aspect": "4:3",
+   "focus": [
+    0.37,
+    0.22
+   ],
+   "description": "side view, bottom of a deep barbell back squat, straining",
+   "prompt": "Side view, he is at the bottom of a deep barbell back squat, hips below knees, barbell with plates on his upper back, gritting teeth with effort, sweat drops, impact lines.",
+   "face": [
+    0.28,
+    0.08,
+    0.46,
+    0.36
+   ]
+  },
+  "deadlift": {
+   "aspect": "4:3",
+   "focus": [
+    0.48,
+    0.12
+   ],
+   "description": "side view, barbell deadlift lockout, roaring",
+   "prompt": "Side view, standing tall at the lockout of a heavy barbell deadlift, bar at his hips, roaring with effort, impact lines, plates bending the bar slightly.",
+   "face": [
+    0.38,
+    0,
+    0.58,
+    0.22
+   ]
+  },
+  "bench": {
+   "aspect": "4:3",
+   "focus": [
+    0.45,
+    0.26
+   ],
+   "description": "bench press, bar at chest, gritted teeth",
+   "prompt": "Three-quarter view from the side, lying on a flat bench pressing a heavy barbell, bar just above his chest, gritted teeth, sweat, intense speed lines.",
+   "face": [
+    0.35,
+    0.12,
+    0.55,
+    0.4
+   ]
+  },
+  "pushup": {
+   "aspect": "4:3",
+   "focus": [
+    0.42,
+    0.24
+   ],
+   "description": "side view, push-up, body straight, sweat",
+   "prompt": "Low side view at floor level, doing a push-up with a perfectly straight body, chest near the floor, sweat dropping, determined glare at the viewer.",
+   "face": [
+    0.3,
+    0.05,
+    0.55,
+    0.42
+   ]
+  },
+  "plank": {
+   "aspect": "4:3",
+   "focus": [
+    0.75,
+    0.25
+   ],
+   "description": "side view, forearm plank, trembling effort",
+   "prompt": "Low side view at floor level, holding a forearm plank, body rigid and straight, trembling effort lines, sweat, timer clock blurred in the background.",
+   "face": [
+    0.64,
+    0.08,
+    0.86,
+    0.42
+   ]
+  },
+  "pullup": {
+   "aspect": "3:4",
+   "focus": [
+    0.5,
+    0.24
+   ],
+   "description": "pull-up seen from behind, gripping the bar overhead, back muscles",
+   "prompt": "Front view from slightly below: he hangs from a horizontal pull-up bar mounted high above him, both hands gripping the bar overhead, arms bent, body lifted so his chin is just above the bar, feet off the ground, legs hanging, back muscles flared, chalk dust in the air.",
+   "face": [
+    0.42,
+    0.18,
+    0.62,
+    0.34
+   ]
+  },
+  "sprint": {
+   "aspect": "4:3",
+   "focus": [
+    0.49,
+    0.21
+   ],
+   "description": "explosive sprint toward the viewer, speed lines",
+   "prompt": "Explosive sprint toward the viewer, dynamic foreshortening, heavy speed lines, dust kicking up, fierce expression.",
+   "face": [
+    0.38,
+    0.1,
+    0.6,
+    0.32
+   ]
+  },
+  "curl": {
+   "aspect": "3:4",
+   "focus": [
+    0.45,
+    0.2
+   ],
+   "description": "dumbbell biceps curl, flexed arm close-up",
+   "prompt": "Waist-up, curling a heavy dumbbell, biceps bulging, veins, focused glare at his own arm.",
+   "face": [
+    0.38,
+    0.02,
+    0.62,
+    0.21
+   ]
+  },
+  "explain": {
+   "aspect": "3:4",
+   "focus": [
+    0.5,
+    0.15
+   ],
+   "description": "holding a clipboard, explaining seriously, one finger raised",
+   "prompt": "Waist-up, holding a clipboard in one arm and raising one finger like a strict teacher, serious explaining expression, whiteboard with abstract scribbles (no readable text) behind him.",
+   "face": [
+    0.4,
+    0.04,
+    0.6,
+    0.23
+   ]
+  },
+  "shocked": {
+   "aspect": "3:4",
+   "focus": [
+    0.5,
+    0.22
+   ],
+   "description": "comedic shock, jaw dropped, eyes popping",
+   "prompt": "Comedic manga shock reaction: eyes popping wide, jaw dropped, sweat drops flying, hands on his head, dramatic white lightning background.",
+   "face": [
+    0.36,
+    0.03,
+    0.68,
+    0.28
+   ]
+  },
+  "cheer": {
+   "aspect": "3:4",
+   "focus": [
+    0.5,
+    0.2
+   ],
+   "description": "triumphant roar, fist raised, victory",
+   "prompt": "Triumphant victory pose: one fist raised high, roaring with joy, tears of pride, sparkling burst background.",
+   "face": [
+    0.48,
+    0.14,
+    0.72,
+    0.33
+   ]
+  },
+  "rest": {
+   "aspect": "4:3",
+   "focus": [
+    0.52,
+    0.18
+   ],
+   "description": "sitting on a bench, towel on head, drinking water, recovery",
+   "prompt": "Sitting on a gym bench, towel draped over his head, drinking from a water bottle, calm tired smile, quiet recovery mood.",
+   "face": [
+    0.44,
+    0.04,
+    0.6,
+    0.32
+   ]
+  },
+  "stretch": {
+   "aspect": "4:3",
+   "focus": [
+    0.51,
+    0.29
+   ],
+   "description": "deep stretch on the floor, calm",
+   "prompt": "Sitting on the floor in a deep seated hamstring stretch reaching for his toes, calm focused breathing, peaceful screentone background.",
+   "face": [
+    0.4,
+    0.14,
+    0.62,
+    0.44
+   ]
+  },
+  "lunge": {
+   "aspect": "3:4",
+   "focus": [
+    0.5,
+    0.2
+   ],
+   "description": "walking lunge with dumbbells, effort",
+   "prompt": "Front three-quarter view, in a deep walking lunge holding heavy dumbbells at his sides, gritted teeth, effort lines.",
+   "face": [
+    0.48,
+    0.02,
+    0.7,
+    0.23
+   ]
+  },
+  "chibi-ego": {
+   "aspect": "3:4",
+   "focus": [
+    0.53,
+    0.3
+   ],
+   "description": "Super-deformed chibi Goro, deadpan face, poking a tiny deflated 'ego' balloon",
+   "prompt": "Super-deformed chibi Coach Goro with a tiny body and huge head, deadpan flat expression, calmly poking a small deflating balloon with a pin while a tiny barbell rests beside him. Simple comedic reaction panel.",
+   "face": [
+    0.18,
+    0.02,
+    0.88,
+    0.58
+   ]
+  },
+  "hip-thrust-arch": {
+   "aspect": "4:3",
+   "focus": [
+    0.82,
+    0.17
+   ],
+   "description": "Side view, wrong hip thrust: head back staring at ceiling, ribs flared, lower back bent li",
+   "prompt": "Strict side view at hip height. Coach Goro does a barbell hip thrust the wrong way. His upper back rests on the bench edge, the barbell sits across his hip crease, his feet are flat and his knees are bent. His head is thrown back with his eyes on the ceiling, his ribs flare upward, and his lower back arches like a tightly drawn bow while his hips barely rise. Pained, sweating face.",
+   "face": [
+    0.73,
+    0.07,
+    0.91,
+    0.27
+   ]
+  },
+  "hip-thrust-correct": {
+   "aspect": "4:3",
+   "focus": [
+    0.81,
+    0.16
+   ],
+   "description": "Side view, correct hip thrust top: chin tucked, eyes on knees, shoulders-hips-knees flat l",
+   "prompt": "Strict side view, camera at hip height. Coach Goro at the top of a barbell hip thrust: his upper back, just below the shoulder blades, rests on the bench edge, and a padded barbell lies across his hip crease, held by both hands. His feet are flat about shoulder-width apart, his knees are bent 90 degrees with vertical shins, his chin is tucked, his eyes look at his knees and his ribs are down. Shoulders, hips and knees form one straight line, torso parallel to the floor, with a calm, focused face.",
+   "face": [
+    0.73,
+    0.04,
+    0.88,
+    0.27
+   ]
+  },
+  "glute-squeeze": {
+   "aspect": "3:4",
+   "focus": [
+    0.86,
+    0.13
+   ],
+   "description": "Tight close-up of hips at hip thrust lockout: ribs down, pelvis tucked, glutes clenched ha",
+   "prompt": "Low rear three-quarter close-up of Coach Goro at the top of a barbell hip thrust, with the barbell resting across his hip crease. His ribs are pulled down, his pelvis is tucked slightly, and his glutes are clenched hard, with effort lines around the hips. His gritted-teeth face is visible at the edge of the frame.",
+   "face": [
+    0.72,
+    0.03,
+    1,
+    0.23
+   ]
+  },
+  "back-letter": {
+   "aspect": "3:4",
+   "focus": [
+    0.55,
+    0.23
+   ],
+   "description": "Chibi Goro, deadpan, hand on lower back, reading a huge blank scroll letter from his angry",
+   "prompt": "Super-deformed chibi Coach Goro sits on the gym floor with one hand on his lower back and a deadpan face, reading an enormous blank scroll letter that unrolls across the floor. Beside him, a tiny angry cartoon lower-back mascot with crossed arms hands him the torn-open envelope. The scroll and envelope have no writing.",
+   "face": [
+    0.36,
+    0.05,
+    0.75,
+    0.4
+   ]
+  }
+ }
+}

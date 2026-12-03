@@ -8,9 +8,12 @@ import { RENDER_META } from "../renders.js";
 import { jobDir } from "../workspace.js";
 import { labRoot } from "./rules.js";
 
-const componentName = style => ({chalkgym:"ChalkGym", anime:"AnimeExplainer", secondlook:"SecondLook"})[style];
+const componentName = style => ({chalkgym:"ChalkGym", anime:"AnimeExplainer", secondlook:"SecondLook", gymmotion:"GymMotion", gymcomic:"GymComic", stickstory:"StickStory", chronicle:"Chronicle"})[style];
 export const hasPoseEditor = style => style === "chalkgym" || style === "anime";
-export const isStyle = style => hasPoseEditor(style) || style === "secondlook";
+// Gym Motion and Gym Comic reels open in a read-only passage viewer.
+export const isBoardReel = style => style === "gymmotion" || style === "gymcomic" || style === "stickstory" || style === "chronicle";
+export const isStyle = style => hasPoseEditor(style) || style === "secondlook" || isBoardReel(style);
+const shotKey = style => ({anime:"pose", gymmotion:"kind", gymcomic:"layout", stickstory:"tone", chronicle:"mood"})[style] ?? "view";
 const jobId = /^[a-z0-9_-]{1,80}$/i;
 const outputName = /^[a-z0-9_-]+\.mp4$/i;
 const read = file => JSON.parse(fs.readFileSync(file,"utf8"));
@@ -87,7 +90,7 @@ export function inspectScene(code, style) {
   if (expr && ts.isIdentifier(expr)) expr=bindings.get(expr.text);
   try {
     const shots=literal(expr);
-    if (!Array.isArray(shots) || !shots.length || !shots.every(s=>s && typeof (style==="anime"?s.pose:s.view)==="string")) return result;
+    if (!Array.isArray(shots) || !shots.length || !shots.every(s=>s && typeof s[shotKey(style)]==="string")) return result;
     result.shots=shots;
   } catch { return result; }
   let body = entry?.body;
@@ -131,7 +134,7 @@ export function moment(id) {
       fs.copyFileSync(checkedFile(RENDERS,render.name),path.join(temp,"original.mp4"),fs.constants.COPYFILE_FICLONE);
       const unsupported={};
       scene.shots.forEach((s,i)=>{
-        const valid=render.style==="secondlook" ? !!props.secondLook?.art?.[s.art] : render.style==="chalkgym"
+        const valid=isBoardReel(render.style) ? true : render.style==="secondlook" ? !!props.secondLook?.art?.[s.art] : render.style==="chalkgym"
           ? support.gym.views.includes(s.view) && (!s.exercise || support.gym.exercises.includes(s.exercise) || props.chalkGym?.moves?.[s.exercise])
           : support.anime.poses.includes(s.pose) || (s.pose==="movement" && props.anime?.character.moves?.[s.asset]);
         if (!valid) unsupported[i]="This shot uses a custom pose, asset or scene type outside the saved production pack.";
@@ -151,6 +154,7 @@ export function moment(id) {
 export function exportPassage(id, shots, index) {
   const m=moment(id), gym=m.style==="chalkgym";
   if (m.style==="secondlook") throw Error("Use the Second Look storyboard in Studio to revise this reel.");
+  if (isBoardReel(m.style)) throw Error("Revise this reel from its storyboard in Studio.");
   if (!Number.isInteger(index) || index<0 || index>=Math.max(1,m.props.segments.length) || !Array.isArray(shots) || !shots[index])
     throw Error("Choose an editable shot.");
   const code=fs.readFileSync(checkedFile(workspaceRoot(id),"Scene.tsx"),"utf8");

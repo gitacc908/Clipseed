@@ -103,5 +103,9 @@ export function view(name, revealStage = true) {
 export const styleNames = {
   anime: 'Anime Explainer',
   chalkgym: 'Chalkboard Gym',
-  secondlook: 'Second Look',
+  secondlook: 'Clue & Choice',
+  gymmotion: 'Gym Motion',
+  gymcomic: 'Gym Comic',
+  stickstory: 'Stick Story',
+  chronicle: 'Chronicle',
 };

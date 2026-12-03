@@ -1,0 +1,180 @@
+{
+  "name": "Hannibal",
+  "look": "Man in his thirties, lean and wiry, warm olive-bronze skin, short curly black hair and trimmed black beard, right eye cloudy and half-closed. Bronze muscle cuirass over a crimson tunic, deep purple cloak, sand-brown boots. Curved falcata sword.",
+  "poses": {
+    "stand": {
+      "w": 484,
+      "h": 1028,
+      "eyes": [
+        {
+          "x": 0.3089,
+          "y": 0.2782,
+          "rx": 0.0646,
+          "ry": 0.034
+        },
+        {
+          "x": 0.6901,
+          "y": 0.2836,
+          "rx": 0.0767,
+          "ry": 0.0304
+        }
+      ],
+      "skin": "#a17c64",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 481,
+      "h": 998,
+      "eyes": [
+        {
+          "x": 0.8233,
+          "y": 0.2836,
+          "rx": 0.0375,
+          "ry": 0.0329
+        }
+      ],
+      "skin": "#6e4535",
+      "eyesChecked": true
+    },
+    "sad": {
+      "w": 501,
+      "h": 1014,
+      "eyes": [
+        {
+          "x": 0.3074,
+          "y": 0.3501,
+          "rx": 0.0635,
+          "ry": 0.0314
+        },
+        {
+          "x": 0.6906,
+          "y": 0.3526,
+          "rx": 0.0741,
+          "ry": 0.0267
+        }
+      ],
+      "skin": "#98735d",
+      "eyesChecked": true
+    },
+    "proud": {
+      "w": 485,
+      "h": 1033,
+      "eyes": [
+        {
+          "x": 0.3082,
+          "y": 0.2773,
+          "rx": 0.0645,
+          "ry": 0.0333
+        },
+        {
+          "x": 0.6907,
+          "y": 0.2856,
+          "rx": 0.0765,
+          "ry": 0.0267
+        }
+      ],
+      "skin": "#9d7962",
+      "eyesChecked": true
+    },
+    "think": {
+      "w": 457,
+      "h": 1044,
+      "eyes": [
+        {
+          "x": 0.0503,
+          "y": 0.2735,
+          "rx": 0.0348,
+          "ry": 0.0391
+        },
+        {
+          "x": 0.3523,
+          "y": 0.2826,
+          "rx": 0.0835,
+          "ry": 0.0376
+        }
+      ],
+      "skin": "#4b3325",
+      "eyesChecked": true
+    },
+    "talk": {
+      "w": 637,
+      "h": 1028,
+      "eyes": [
+        {
+          "x": 0.3501,
+          "y": 0.2782,
+          "rx": 0.0483,
+          "ry": 0.034
+        },
+        {
+          "x": 0.6397,
+          "y": 0.2865,
+          "rx": 0.0591,
+          "ry": 0.0273
+        }
+      ],
+      "skin": "#9d7a62",
+      "eyesChecked": true
+    },
+    "point": {
+      "w": 598,
+      "h": 1052,
+      "eyes": [
+        {
+          "x": 0.3035,
+          "y": 0.2467,
+          "rx": 0.0399,
+          "ry": 0.0317
+        },
+        {
+          "x": 0.5769,
+          "y": 0.2738,
+          "rx": 0.0691,
+          "ry": 0.0373
+        }
+      ],
+      "skin": "#946245",
+      "eyesChecked": true
+    },
+    "shocked": {
+      "w": 484,
+      "h": 1028,
+      "eyes": [
+        {
+          "x": 0.3099,
+          "y": 0.2782,
+          "rx": 0.0635,
+          "ry": 0.034
+        },
+        {
+          "x": 0.6942,
+          "y": 0.2768,
+          "rx": 0.0745,
+          "ry": 0.0376
+        }
+      ],
+      "skin": "#9c7961",
+      "eyesChecked": true
+    },
+    "happy": {
+      "w": 583,
+      "h": 1028,
+      "eyes": [
+        {
+          "x": 0.3585,
+          "y": 0.2782,
+          "rx": 0.0273,
+          "ry": 0.034
+        },
+        {
+          "x": 0.6741,
+          "y": 0.2879,
+          "rx": 0.04,
+          "ry": 0.0258
+        }
+      ],
+      "skin": "#a6958b",
+      "eyesChecked": true
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "framing": "medium",
+  "scene": "Tally lowers the note and turns slowly toward the bus. Through the lit windshield the grey-headed driver waits, watching him. Exhaust drifts in the lamplight.",
+  "place": "bus-depot-night",
+  "ref": "ba04345267adf358dc8e9b909b6794c5",
+  "character": "tally",
+  "faces": [
+    [
+      0.076,
+      0.33,
+      0.193,
+      0.399
+    ],
+    [
+      0.587,
+      0.486,
+      0.729,
+      0.563
+    ],
+    [
+      0.59,
+      0.844,
+      0.728,
+      0.915
+    ]
+  ]
+}

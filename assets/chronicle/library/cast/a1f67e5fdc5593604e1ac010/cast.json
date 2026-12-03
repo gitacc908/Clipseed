@@ -1,0 +1,100 @@
+{
+  "name": "Young Hannibal",
+  "look": "Boy of nine, small and skinny, warm olive-bronze skin, tousled black curls, big earnest eyes. Plain cream tunic with a crimson belt, small purple shoulder cloak, bare feet. Clutches a tiny wooden toy sword.",
+  "poses": {
+    "stand": {
+      "w": 438,
+      "h": 929,
+      "eyes": [
+        {
+          "x": 0.3162,
+          "y": 0.2637,
+          "rx": 0.0811,
+          "ry": 0.0422
+        },
+        {
+          "x": 0.7021,
+          "y": 0.2632,
+          "rx": 0.0787,
+          "ry": 0.0416
+        }
+      ],
+      "skin": "#a6795c",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 436,
+      "h": 912,
+      "eyes": [
+        {
+          "x": 0.8234,
+          "y": 0.2763,
+          "rx": 0.0462,
+          "ry": 0.0418
+        }
+      ],
+      "skin": "#d5a57e",
+      "eyesChecked": true
+    },
+    "happy": {
+      "w": 583,
+      "h": 935,
+      "eyes": [
+        {
+          "x": 0.3576,
+          "y": 0.2652,
+          "rx": 0.0609,
+          "ry": 0.0419
+        },
+        {
+          "x": 0.6475,
+          "y": 0.2647,
+          "rx": 0.0591,
+          "ry": 0.0414
+        }
+      ],
+      "skin": "#a47759",
+      "eyesChecked": true
+    },
+    "angry": {
+      "w": 439,
+      "h": 928,
+      "eyes": [
+        {
+          "x": 0.3155,
+          "y": 0.2769,
+          "rx": 0.0809,
+          "ry": 0.0434
+        },
+        {
+          "x": 0.7016,
+          "y": 0.2694,
+          "rx": 0.0773,
+          "ry": 0.0525
+        }
+      ],
+      "skin": "#a57a5d",
+      "eyesChecked": true
+    },
+    "think": {
+      "w": 417,
+      "h": 937,
+      "eyes": [
+        {
+          "x": 0.5959,
+          "y": 0.2711,
+          "rx": 0.0979,
+          "ry": 0.0419
+        },
+        {
+          "x": 0.9209,
+          "y": 0.2599,
+          "rx": 0.0483,
+          "ry": 0.0402
+        }
+      ],
+      "skin": "#4a2f1f",
+      "eyesChecked": true
+    }
+  }
+}

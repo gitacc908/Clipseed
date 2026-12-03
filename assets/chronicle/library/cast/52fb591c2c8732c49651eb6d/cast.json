@@ -1,0 +1,100 @@
+{
+  "name": "The Last Elephant",
+  "look": "Small, weary North African forest elephant with dusty grey wrinkled hide, big floppy ears and short tusks, one of them chipped. Red-and-gold fringed saddle blanket, rope harness, mud-splashed legs.",
+  "poses": {
+    "stand": {
+      "w": 597,
+      "h": 869,
+      "eyes": [
+        {
+          "x": 0.4414,
+          "y": 0.1812,
+          "rx": 0.0595,
+          "ry": 0.0457
+        },
+        {
+          "x": 0.7094,
+          "y": 0.1835,
+          "rx": 0.0506,
+          "ry": 0.0482
+        }
+      ],
+      "skin": "#928e84",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 608,
+      "h": 855,
+      "eyes": [
+        {
+          "x": 0.8051,
+          "y": 0.1842,
+          "rx": 0.0427,
+          "ry": 0.0465
+        }
+      ],
+      "skin": "#b7b0a5",
+      "eyesChecked": true
+    },
+    "sad": {
+      "w": 621,
+      "h": 864,
+      "eyes": [
+        {
+          "x": 0.3688,
+          "y": 0.2095,
+          "rx": 0.0546,
+          "ry": 0.0417
+        },
+        {
+          "x": 0.6457,
+          "y": 0.2112,
+          "rx": 0.0632,
+          "ry": 0.0472
+        }
+      ],
+      "skin": "#89847d",
+      "eyesChecked": true
+    },
+    "shocked": {
+      "w": 615,
+      "h": 864,
+      "eyes": [
+        {
+          "x": 0.3715,
+          "y": 0.1777,
+          "rx": 0.056,
+          "ry": 0.0411
+        },
+        {
+          "x": 0.6488,
+          "y": 0.1788,
+          "rx": 0.0655,
+          "ry": 0.0485
+        }
+      ],
+      "skin": "#8b887f",
+      "eyesChecked": true
+    },
+    "angry": {
+      "w": 623,
+      "h": 866,
+      "eyes": [
+        {
+          "x": 0.3523,
+          "y": 0.1952,
+          "rx": 0.0536,
+          "ry": 0.0367
+        },
+        {
+          "x": 0.626,
+          "y": 0.1934,
+          "rx": 0.0698,
+          "ry": 0.0508
+        }
+      ],
+      "skin": "#8e8b83",
+      "eyesChecked": true
+    }
+  }
+}

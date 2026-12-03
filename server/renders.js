@@ -5,7 +5,7 @@ import path from "path";
 import { RENDERS } from "./config.js";
 
 // Префиксы имён по стилю; номера резервирует render-output с учётом готовых файлов, сведений и прежних попыток.
-export const RENDER_PREFIX = { paper: "paper_cut", tactical: "tactic_map", stickman: "stickman", flat: "what_if", stock: "chronicle", lesson: "lesson", anime: "anime", chalkgym: "chalkgym", secondlook: "secondlook" };
+export const RENDER_PREFIX = { paper: "paper_cut", tactical: "tactic_map", stickman: "stickman", flat: "what_if", stock: "chronicle", lesson: "lesson", anime: "anime", chalkgym: "chalkgym", secondlook: "secondlook", gymmotion: "gymmotion", gymcomic: "gymcomic", stickstory: "stickstory", chronicle: "storybook" };
 
 // сведения о сборках (стиль, паузы до и после голоса) — рядом с самими видео; по ним склейка укорачивает паузы на стыках
 export const RENDER_META = path.join(RENDERS, ".meta");

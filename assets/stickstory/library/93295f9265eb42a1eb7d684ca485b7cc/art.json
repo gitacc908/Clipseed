@@ -1,0 +1,21 @@
+{
+  "framing": "close",
+  "scene": "Tally's face, brows pulled together, mouth a small open line. He looks from the envelope to the driver. Warm cabin light on one side of his face, cold blue on the other.",
+  "place": "bus-depot-night",
+  "ref": "ba04345267adf358dc8e9b909b6794c5",
+  "character": "tally",
+  "faces": [
+    [
+      0.078,
+      0.132,
+      0.815,
+      0.566
+    ],
+    [
+      0.823,
+      0.279,
+      1,
+      0.481
+    ]
+  ]
+}

@@ -24,7 +24,7 @@ export function mediaPath(id, name) {
     return file;
   } catch { return null; }
 }
-export function preparePublic(dir, voicePath, musicPath, animeCharacter, moveFiles, gymFiles) {
+export function preparePublic(dir, voicePath, musicPath, animeCharacter, moveFiles, gymFiles, coachStyle) {
   const target = path.join(dir, "public"); fs.mkdirSync(target);
   const link = (source, dest) => {
     try { fs.linkSync(source, dest); }
@@ -34,8 +34,10 @@ export function preparePublic(dir, voicePath, musicPath, animeCharacter, moveFil
     for (const item of fs.readdirSync(source, { withFileTypes: true })) {
       if (item.name.startsWith(".") || (source === PUBLIC && /^(voiceover\.mp3|music\.)/i.test(item.name))) continue;
       // The standalone Studio preview holds its own copy. Each render snapshots its selected story art.
-      if (source === PUBLIC && ["secondlook","secondlook-preview.json"].includes(item.name)) continue;
+      if (source === PUBLIC && ["secondlook","secondlook-preview.json","stickstory","chronicle"].includes(item.name)) continue;
       if (source === PUBLIC && item.name === "chalkgym" && !gymFiles) continue;
+      // Gym Motion and Gym Comic coach art goes only to renders of its own style.
+      if (source === PUBLIC && ["gymmotion", "gymcomic"].includes(item.name) && item.name !== coachStyle) continue;
       if (gymFiles && item.isDirectory()) {
         const relative = path.relative(path.join(PUBLIC, "chalkgym"), path.join(source, item.name)).split(path.sep).join("/");
         if ((relative === "moves" || relative.startsWith("moves/")) && !gymFiles.some(f => f.startsWith(relative + "/"))) continue;

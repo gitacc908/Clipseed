@@ -1,0 +1,20 @@
+{
+  "framing": "wide",
+  "scene": "Empty bus at a deserted depot under one sodium lamp, rain-wet asphalt glowing orange. Tally stands alone at the open front door in his mustard scarf. Inside, a stick-figure driver with a grey head leans out holding a cream envelope. Deep blue night, painterly haze.",
+  "place": "bus-depot-night",
+  "character": "tally",
+  "faces": [
+    [
+      0.519,
+      0.353,
+      0.637,
+      0.422
+    ],
+    [
+      0.555,
+      0.485,
+      0.694,
+      0.564
+    ]
+  ]
+}

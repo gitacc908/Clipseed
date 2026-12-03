@@ -1,0 +1,21 @@
+{
+  "framing": "wide",
+  "scene": "A long tiled depot wall lined with dented green metal lockers under a buzzing tube light. Tally stands small at one end, key in hand. Puddles reflect the cold light.",
+  "place": "bus-depot-night",
+  "ref": "ba04345267adf358dc8e9b909b6794c5",
+  "character": "tally",
+  "faces": [
+    [
+      0.509,
+      0.438,
+      0.623,
+      0.503
+    ],
+    [
+      0.509,
+      0.745,
+      0.625,
+      0.81
+    ]
+  ]
+}

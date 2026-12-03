@@ -1,0 +1,22 @@
+{
+ "id": "tally",
+ "name": "Tally",
+ "style": "stickstory",
+ "kind": "panel",
+ "poses": {
+  "sheet": {
+   "size": [
+    1100,
+    629
+   ],
+   "description": "character reference sheet: front, three-quarter, side and back views plus four expressions"
+  },
+  "hero": {
+   "size": [
+    629,
+    1100
+   ],
+   "description": "standing alone on a quiet painted city street at dusk, looking at the viewer, scarf moving in the wind"
+  }
+ }
+}

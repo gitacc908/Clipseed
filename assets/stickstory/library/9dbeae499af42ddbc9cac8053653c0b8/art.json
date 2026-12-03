@@ -1,0 +1,15 @@
+{
+  "framing": "close",
+  "scene": "The scratched locker door under the flickering tube light. Tally's mitten holds the brass key an inch from the lock.",
+  "place": "bus-depot-night",
+  "ref": "ba04345267adf358dc8e9b909b6794c5",
+  "character": "tally",
+  "faces": [
+    [
+      0.416,
+      0.231,
+      0.955,
+      0.531
+    ]
+  ]
+}

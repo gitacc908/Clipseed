@@ -1,0 +1,21 @@
+{
+  "framing": "medium",
+  "scene": "Tally holds the cash envelope in one mitten and the brass key in the other, arms half raised, looking from one to the other. Bus light on one side, locker light on the other.",
+  "place": "bus-depot-night",
+  "ref": "ba04345267adf358dc8e9b909b6794c5",
+  "character": "tally",
+  "faces": [
+    [
+      0.339,
+      0.362,
+      0.453,
+      0.427
+    ],
+    [
+      0.554,
+      0.485,
+      0.7,
+      0.565
+    ]
+  ]
+}

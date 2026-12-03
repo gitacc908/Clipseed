@@ -1,0 +1,80 @@
+{
+  "name": "Scipio",
+  "look": "Roman general of about thirty, tall and athletic, light olive skin, short wavy chestnut hair, clean-shaven, confident grin. Polished silver cuirass, scarlet cloak, white tunic. Bronze helmet with a red crest tucked under one arm.",
+  "poses": {
+    "stand": {
+      "w": 603,
+      "h": 1005,
+      "eyes": [
+        {
+          "x": 0.3259,
+          "y": 0.2468,
+          "rx": 0.0589,
+          "ry": 0.039
+        },
+        {
+          "x": 0.6252,
+          "y": 0.2473,
+          "rx": 0.058,
+          "ry": 0.0385
+        }
+      ],
+      "skin": "#dcb08b",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 578,
+      "h": 985,
+      "eyes": [
+        {
+          "x": 0.731,
+          "y": 0.2426,
+          "rx": 0.0394,
+          "ry": 0.0387
+        }
+      ],
+      "skin": "#d4aa86",
+      "eyesChecked": true
+    },
+    "proud": {
+      "w": 493,
+      "h": 1009,
+      "eyes": [
+        {
+          "x": 0.3195,
+          "y": 0.2458,
+          "rx": 0.072,
+          "ry": 0.0389
+        },
+        {
+          "x": 0.6856,
+          "y": 0.2458,
+          "rx": 0.071,
+          "ry": 0.0389
+        }
+      ],
+      "skin": "#dab08c",
+      "eyesChecked": true
+    },
+    "point": {
+      "w": 581,
+      "h": 1022,
+      "eyes": [
+        {
+          "x": 0.3236,
+          "y": 0.229,
+          "rx": 0.0438,
+          "ry": 0.0373
+        },
+        {
+          "x": 0.5981,
+          "y": 0.2495,
+          "rx": 0.0666,
+          "ry": 0.0394
+        }
+      ],
+      "skin": "#ac836d",
+      "eyesChecked": true
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "style": "gymmotion",
+  "character": "dex",
+  "name": "Dex",
+  "kind": "cutout",
+  "background": [248, 240, 224],
+  "master": "point",
+  "styleNote": "Same character Dex, identical modern flat vector style with no outlines, same proportions, colors and outfit: short dark curly hair, warm brown skin, cobalt blue sleeveless training top, black shorts, tangerine orange sneakers, white wristband. Plain solid warm off-white background (#F8F0E0), a soft flat floor shadow ellipse only, no text, full body visible, centered, character fills about 80% of the frame.",
+  "poses": {
+    "point": {"aspect": "3:4", "description": "standing, pointing up with one hand, other hand on hip, grinning", "prompt": "Original character design, full body, a friendly athletic fitness coach named Dex: short dark curly hair, warm brown skin, cobalt blue sleeveless training top, black shorts, bright tangerine orange sneakers, white wristband. Pointing upward with one hand, other hand on hip, confident grin. Style: modern flat vector illustration for motion graphics, geometric simplified shapes, NO outlines, flat fills with one subtle shade tone, minimal facial features, clean edges, like a premium explainer animation. Plain solid warm off-white background (#F2EEE6), no shadow on floor, no text, centered, character fills 85% of height."},
+    "squat": {"aspect": "1:1", "description": "side view, deep bodyweight squat, hips below knees, arms forward", "prompt": "Side view, performing a deep bodyweight squat with hips clearly below knee height, arms extended forward for balance, chest up, focused expression."},
+    "talk": {"aspect": "3:4", "description": "standing, facing viewer, open palm explaining gesture, friendly", "prompt": "Standing facing the viewer, explaining with one open palm raised to the side, relaxed friendly smile, mouth slightly open as if talking."},
+    "thumbsup": {"aspect": "3:4", "description": "standing, big thumbs up, wink", "prompt": "Standing facing the viewer, giving a big thumbs up with one hand, winking, cheerful."},
+    "think": {"aspect": "3:4", "description": "standing, hand on chin, puzzled thinking", "prompt": "Standing three-quarter view, hand on chin, eyebrows raised, puzzled thinking expression."},
+    "lunge": {"aspect": "1:1", "description": "side view, forward lunge, back knee near the floor", "prompt": "Side view, performing a forward lunge, front thigh parallel to the floor, back knee hovering just above the floor, torso upright, hands on hips."},
+    "pushup": {"aspect": "16:9", "description": "side view, push-up bottom position, straight body", "prompt": "Side view, in the bottom position of a push-up, body in one straight line from head to heels, chest near the floor, hands under shoulders."},
+    "plank": {"aspect": "16:9", "description": "side view, forearm plank, straight body", "prompt": "Side view, holding a forearm plank, body perfectly straight from head to heels, forearms on the floor, focused expression."},
+    "deadlift": {"aspect": "1:1", "description": "side view, barbell deadlift hip hinge, flat back", "prompt": "Side view, at the bottom of a barbell deadlift: hips hinged back, flat back, barbell with black plates at mid-shin, arms straight gripping the bar, chest proud."},
+    "curl": {"aspect": "3:4", "description": "front view, dumbbell biceps curl, one arm up", "prompt": "Standing front view, doing a dumbbell biceps curl, one forearm curled up with a black dumbbell at shoulder height, the other arm straight down holding a dumbbell, elbows tucked."},
+    "press": {"aspect": "3:4", "description": "front view, overhead dumbbell press, arms locked out", "prompt": "Standing front view, pressing two black dumbbells straight overhead, arms fully locked out, core braced."},
+    "pullup": {"aspect": "3:4", "description": "front view, pull-up, chin above bar", "prompt": "Front view, doing a pull-up on a simple black bar, chin above the bar, legs straight and together, strong effort."},
+    "run": {"aspect": "1:1", "description": "side view, running stride, cardio", "prompt": "Side view, mid running stride, dynamic arm swing, one foot off the ground, energetic expression."},
+    "stretch": {"aspect": "1:1", "description": "side view, standing hamstring stretch, reaching to toes", "prompt": "Side view, standing hamstring stretch: one heel forward on the floor with toes up, hinging forward, reaching toward the toes, calm expression."},
+    "rest": {"aspect": "1:1", "description": "sitting on a box, drinking from a water bottle, recovery", "prompt": "Sitting relaxed on a low flat black box, drinking from a tangerine water bottle, towel over one shoulder, recovering."},
+    "flex": {"aspect": "3:4", "description": "front view, double biceps flex, proud", "prompt": "Standing front view, double biceps flex with both arms raised, proud big grin."}
+  }
+}

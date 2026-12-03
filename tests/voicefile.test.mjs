@@ -237,3 +237,16 @@ test("Распознавание своей озвучки: подсказка �
   assert.equal(promptOf(""), "");
   assert.ok(promptOf(Array.from({ length: 200 }, (_, i) => `слово Имя${i}`).join(" ")).length <= 300);
 });
+
+test("spelled-out amounts and misheard short words keep a paragraph aligned", async () => {
+  const { alignParagraphs, spellNumber } = await import("../server/voicefile.js");
+  assert.equal(spellNumber(48000).join(" "), "forty-eight thousand");
+  assert.equal(spellNumber(20000000).join(" "), "twenty million");
+  const heard = "So which do you keep? $1000 in a walk home or the key and lock a 14 before 4? Tell me in the comments.".split(" ");
+  const words = heard.map((w, i) => ({ w, start: i * 0.4, end: i * 0.4 + 0.35 }));
+  const [p] = alignParagraphs(["So which do you keep? The thousand dollars and a walk home, or the key and locker fourteen before four?"], words);
+  assert.ok(p.match >= 0.8, String(p.match));
+  // An amount the script writes in digits still matches the recognized digits.
+  const [q] = alignParagraphs(["You found $1000 today."], "You found $1000 today.".split(" ").map((w, i) => ({ w, start: i, end: i + 0.5 })));
+  assert.equal(q.match, 1);
+});

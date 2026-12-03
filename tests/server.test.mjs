@@ -70,7 +70,7 @@ after(() => {
 // ───────── окно студии ─────────
 test("options: стили студии, голоса, лимит длительности", async () => {
   const o = await api("/api/options");
-  assert.deepEqual(o.themes.map((t) => t.id), ["chalkgym", "anime", "secondlook"]);
+  assert.deepEqual(o.themes.map((t) => t.id), ["chalkgym", "anime", "secondlook", "gymmotion", "gymcomic", "stickstory", "chronicle"]);
   assert.ok(o.voices.length > 5);
   assert.ok(o.maxSeconds >= 300);
 });

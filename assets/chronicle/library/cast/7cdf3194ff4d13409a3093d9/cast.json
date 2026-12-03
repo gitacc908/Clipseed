@@ -1,0 +1,180 @@
+{
+  "name": "Roman Legionary",
+  "look": "Generic Roman legionary, sturdy young man, light olive skin, clean-shaven. Bronze Montefortino helmet with a short black plume, mail shirt over a red tunic, brown leather belt. Large oval red shield and a javelin.",
+  "poses": {
+    "stand": {
+      "w": 604,
+      "h": 994,
+      "eyes": [
+        {
+          "x": 0.3907,
+          "y": 0.3486,
+          "rx": 0.0491,
+          "ry": 0.0123
+        },
+        {
+          "x": 0.6283,
+          "y": 0.3481,
+          "rx": 0.0465,
+          "ry": 0.0117
+        }
+      ],
+      "skin": "#785139",
+      "eyesChecked": true
+    },
+    "shocked": {
+      "w": 534,
+      "h": 993,
+      "eyes": [
+        {
+          "x": 0.3661,
+          "y": 0.3353,
+          "rx": 0.0586,
+          "ry": 0.0267
+        },
+        {
+          "x": 0.6292,
+          "y": 0.3338,
+          "rx": 0.0576,
+          "ry": 0.0272
+        }
+      ],
+      "skin": "#9f6347",
+      "eyesChecked": true
+    },
+    "talk": {
+      "w": 587,
+      "h": 990,
+      "eyes": [
+        {
+          "x": 0.3245,
+          "y": 0.3369,
+          "rx": 0.0533,
+          "ry": 0.0273
+        },
+        {
+          "x": 0.5639,
+          "y": 0.3359,
+          "rx": 0.0524,
+          "ry": 0.0273
+        }
+      ],
+      "skin": "#a7775b",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 754,
+      "h": 976,
+      "eyes": [
+        {
+          "x": 0.6618,
+          "y": 0.3514,
+          "rx": 0.0295,
+          "ry": 0.025
+        }
+      ],
+      "skin": "#94694a",
+      "eyesChecked": true
+    },
+    "sad": {
+      "w": 433,
+      "h": 986,
+      "eyes": [
+        {
+          "x": 0.3915,
+          "y": 0.3869,
+          "rx": 0.0771,
+          "ry": 0.0263
+        },
+        {
+          "x": 0.7217,
+          "y": 0.4229,
+          "rx": 0.0698,
+          "ry": 0.0247
+        }
+      ],
+      "skin": "#8e5c40",
+      "eyesChecked": true
+    },
+    "angry": {
+      "w": 532,
+      "h": 983,
+      "eyes": [
+        {
+          "x": 0.3553,
+          "y": 0.385,
+          "rx": 0.0618,
+          "ry": 0.0264
+        },
+        {
+          "x": 0.6288,
+          "y": 0.3759,
+          "rx": 0.0588,
+          "ry": 0.0264
+        }
+      ],
+      "skin": "#7e5038",
+      "eyesChecked": true
+    },
+    "happy": {
+      "w": 647,
+      "h": 993,
+      "eyes": [
+        {
+          "x": 0.3903,
+          "y": 0.3253,
+          "rx": 0.0467,
+          "ry": 0.0267
+        },
+        {
+          "x": 0.6028,
+          "y": 0.3238,
+          "rx": 0.0459,
+          "ry": 0.0272
+        }
+      ],
+      "skin": "#cc9c7f",
+      "eyesChecked": true
+    },
+    "proud": {
+      "w": 396,
+      "h": 995,
+      "eyes": [
+        {
+          "x": 0.3207,
+          "y": 0.3332,
+          "rx": 0.0776,
+          "ry": 0.0229
+        },
+        {
+          "x": 0.6768,
+          "y": 0.3322,
+          "rx": 0.0749,
+          "ry": 0.0229
+        }
+      ],
+      "skin": "#ae8063",
+      "eyesChecked": true
+    },
+    "point": {
+      "w": 559,
+      "h": 998,
+      "eyes": [
+        {
+          "x": 0.4714,
+          "y": 0.3191,
+          "rx": 0.0616,
+          "ry": 0.0281
+        },
+        {
+          "x": 0.6852,
+          "y": 0.2941,
+          "rx": 0.0398,
+          "ry": 0.026
+        }
+      ],
+      "skin": "#a27257",
+      "eyesChecked": true
+    }
+  }
+}

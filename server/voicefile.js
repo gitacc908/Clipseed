@@ -111,8 +111,41 @@ const bagHits = (pool, list) => {
   return n;
 };
 
+// Recognition writes a spoken English amount in digits ("a thousand dollars" → "$1000", "48,000"). When the script spells it
+// out, expand the recognized token into words (time shared by length), so one token does not throw the alignment off.
+// An amount the script also writes in digits is left as it is.
+const ONES = smallNumbers, TENS = ["", "", ...tens];
+function spellUnder1000(n) {
+  const out = [];
+  if (n >= 100) { out.push(ONES[Math.floor(n / 100)], "hundred"); n %= 100; }
+  if (n >= 20) out.push(TENS[Math.floor(n / 10)] + (n % 10 ? "-" + ONES[n % 10] : ""));
+  else if (n > 0) out.push(ONES[n]);
+  return out;
+}
+export function spellNumber(n) {
+  if (n === 0) return ["zero"];
+  const out = [];
+  for (const [size, name] of [[1e9, "billion"], [1e6, "million"], [1e3, "thousand"]]) {
+    if (n >= size) { out.push(...spellUnder1000(Math.floor(n / size)), name); n %= size; }
+  }
+  return [...out, ...spellUnder1000(n)];
+}
+function spellAmounts(words, paras) {
+  const script = paras.join(" ");
+  return words.flatMap((x) => {
+    const m = String(x.w).trim().match(/^([$€£]?)(\d{1,3}(?:,\d{3})+|\d{3,12})(%?)([.,!?;:]?)$/);
+    if (!m || script.includes(m[2])) return [x];
+    const value = Number(m[2].replace(/,/g, ""));
+    if (!Number.isSafeInteger(value) || value >= 1e12) return [x];
+    const parts = [...spellNumber(value), ...(m[1] ? [{ $: "dollars", "€": "euros", "£": "pounds" }[m[1]]] : []), ...(m[3] ? ["percent"] : [])];
+    const total = parts.reduce((a, q) => a + q.length, 0), dur = x.end - x.start;
+    let t = x.start;
+    return parts.map((q) => { const d = (dur * q.length) / total; const o = { ...x, w: q, start: t, end: t + d }; t += d; return o; });
+  });
+}
+
 export function alignParagraphs(paras, words) {
-  words = splitMerged(words);
+  words = spellAmounts(splitMerged(words), paras);
   const W = words.map((x) => norm(x.w));
   const toks = paras.map((p) => p.split(/\s+/).filter(Boolean));
   const flat = []; // все слова текста подряд: [абзац, номер слова, норма]
@@ -171,7 +204,15 @@ export function alignParagraphs(paras, words) {
       const x = flat[fi];
       let k = j;
       while (k < W.length && k < j + 8 && !eq(W[k], x.n)) k++;
-      if (k < W.length && k < j + 8) { hit.set(fi, k); j = k + 1; return; }
+      // A match three or more words ahead must be confirmed by the words after it: at least two of the next three
+      // words of the text follow it in order. Otherwise a common word ("and", "the") recognized wrongly here jumps
+      // ahead to a later one and skips everything in between.
+      const nextN = order.slice(oi + 1, oi + 4).map((f) => flat[f].n);
+      let follow = 0;
+      for (let q = k + 1, n = 0; n < nextN.length && q < Math.min(W.length, k + 6); q++) if (eq(W[q], nextN[n])) { follow++; n++; }
+      const confirmed = k - j < 3 || nextN.length < 2 || follow >= 2;
+      if (k < W.length && k < j + 8 && confirmed) { hit.set(fi, k); j = k + 1; return; }
+      if (k < W.length && k < j + 8) return; // an unconfirmed far match: skip this word and keep the place
       // место потеряно: распознавание разбило слова на обрывки («NHESS» → «н h e s e»), диктор вставил фразу —
       // ищем дальше (до 80 слов), но только «якорь»: это слово и два следующих слова текста подряд, и за ними — хотя бы половина
       // из 8 следующих слов текста (иначе «сделке со следствием» цепляется за «сделок со следствием» на 45 слов дальше)

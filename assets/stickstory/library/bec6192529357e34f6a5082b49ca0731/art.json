@@ -1,0 +1,15 @@
+{
+  "framing": "wide",
+  "scene": "Past the bus, an empty rain-slick street leads off into soft lamplit darkness toward home. Tally is a tiny figure facing it.",
+  "place": "bus-depot-night",
+  "ref": "ba04345267adf358dc8e9b909b6794c5",
+  "character": "tally",
+  "faces": [
+    [
+      0.558,
+      0.485,
+      0.694,
+      0.563
+    ]
+  ]
+}

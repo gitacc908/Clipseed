@@ -154,8 +154,8 @@ const StrokeCaptions: React.FC<{ seg: Segment; start: number }> = ({ seg, start 
 };
 
 /** Субтитры: текущая фраза, активное слово подсвечено. Максимум 4 слова в строке. */
-export const Captions: React.FC<{ segments: Segment[]; y?: number; size?: number; delay?: number; color?: string; hi?: string }> = ({
-  segments, y, size = 58, delay = 0.3, color: colorProp, hi: hiProp,
+export const Captions: React.FC<{ segments: Segment[]; y?: number; size?: number; delay?: number; color?: string; hi?: string; pop?: boolean }> = ({
+  segments, y, size = 58, delay = 0.3, color: colorProp, hi: hiProp, pop = false,
 }) => {
   const { t } = useClock();
   const th = useTheme();
@@ -171,16 +171,17 @@ export const Captions: React.FC<{ segments: Segment[]; y?: number; size?: number
   const weights = words.map((w) => w.length + 1);
   const total = weights.reduce((a, b) => a + b, 0);
   const span = Math.max(0.1, seg.end - start - 0.25);
-  let acc = 0, active = words.length - 1;
+  let acc = 0, active = words.length - 1, activeAt = start;
   const timed = alignWords(seg);
   if (timed) {
     // точные тайминги от edge-tts
     active = 0;
     timed.forEach((w, i) => { if (t >= w.start - 0.05) active = i; });
+    activeAt = timed[active]?.start ?? start;
   } else {
     for (let i = 0; i < words.length; i++) {
       acc += weights[i];
-      if ((t - start) / span <= acc / total) { active = i; break; }
+      if ((t - start) / span <= acc / total) { active = i; activeAt = start + span * (acc - weights[i]) / total; break; }
     }
   }
   const PAGE = 4; // максимум 4 слова в строке
@@ -197,7 +198,8 @@ export const Captions: React.FC<{ segments: Segment[]; y?: number; size?: number
     <div style={{ position: "absolute", left, width: boxW, top: y ?? H * (portrait ? 0.79 : th.capY ?? 0.86), whiteSpace: "nowrap", transform: "translateY(-50%)", textAlign: "center", zIndex: 500 }}>
       <span style={{ display: "inline-block", backgroundColor: th.capBg, padding: "10px 28px", borderRadius: th.edge === "straight" ? Math.min(th.radius, 18) : 6, boxShadow: "5px 8px 14px rgba(0,0,0,0.35)" }}>
         {view.map((w, i) => (
-          <span key={i} style={{ fontFamily: th.fontBody, fontWeight: 900, fontSize: fs, lineHeight: 1.25, color: page * PAGE + i === active ? hi : color, marginRight: unspaced ? 0 : fs * 0.25 }}>
+          <span key={i} style={{ fontFamily: th.fontBody, fontWeight: 900, fontSize: fs, lineHeight: 1.25, color: page * PAGE + i === active ? hi : color, marginRight: unspaced ? 0 : fs * 0.25,
+            ...(pop && page * PAGE + i === active ? { display: "inline-block", transform: `translateY(${-0.16 * fs * Math.max(0, 1 - Math.max(0, t - activeAt + 0.05) / 0.16)}px)` } : {}) }}>
             {w}
           </span>
         ))}

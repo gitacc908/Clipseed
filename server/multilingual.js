@@ -1,5 +1,6 @@
 import { isFitness, requestStyle } from "./styles.js";
 // Translate one source composition, then independently voice and render each language.
+import { BOARDS, isCoachStyle } from "./board/coach.js";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
@@ -52,14 +53,16 @@ function sceneResources(code, theme) {
   if (source.parseDiagnostics.length) throw new Error("Переведённый код сцены содержит синтаксическую ошибку.");
   const resources = new Set();
   const fixedStrings = theme === "secondlook" ? ["view", "art", "kind"] : theme === "anime" ? ["asset", "playback", "study"] :
-    theme === "chalkgym" ? ["exercise", "view", "effect"] : [];
+    theme === "chalkgym" ? ["exercise", "view", "effect"] : theme === "stickstory" ? ["tone", "art", "framing", "move", "kind"] :
+    theme === "chronicle" ? ["mood", "art", "set", "framing", "light", "move", "pose", "do", "kind", "on"] :
+    isCoachStyle(theme) ? BOARDS[theme].fixed : [];
   const gymFields = new Set([...fixedStrings, "values", "loads", "reps", "plates", "sessions"]);
   const visit = (node) => {
     if (fixedStrings.length && ts.isPropertyAssignment(node) && ts.isStringLiteralLike(node.initializer)) {
       const key = node.name.getText(source).replace(/["']/g, "");
       if (fixedStrings.includes(key)) resources.add(key + "=" + node.initializer.text);
     }
-    if (["chalkgym","secondlook"].includes(theme) && ts.isVariableDeclaration(node) && node.name.getText(source) === "shots" && node.initializer && ts.isArrayLiteralExpression(node.initializer)) {
+    if (["chalkgym","secondlook","stickstory","chronicle",...Object.keys(BOARDS)].includes(theme) && ts.isVariableDeclaration(node) && node.name.getText(source) === "shots" && node.initializer && ts.isArrayLiteralExpression(node.initializer)) {
       node.initializer.elements.forEach((shot, i) => {
         if (!ts.isObjectLiteralExpression(shot)) return;
         for (const prop of shot.properties) {

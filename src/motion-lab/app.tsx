@@ -5,10 +5,11 @@ import {bounds,indexAt,totalFrames,baseShot,type Revision,type Source,type Summa
 import {Workspace} from "./Workspace";
 import {request} from "./api";
 import {StoryReel, type StorySource} from "./StoryReel";
+import {BoardReel, type BoardSource} from "./BoardReel";
 import { LabHeader, t } from "./chrome";
 
 const names:Record<Style,string>={chalkgym:"Chalkboard Gym",anime:"Anime Explainer"};
-type Reel={jobId:string;name:string;style:Style | "secondlook"};
+type Reel={jobId:string;name:string;style:Style | "secondlook" | "gymmotion" | "gymcomic" | "stickstory" | "chronicle"};
 function preferred(entries:Example[],source:Source|null,index:number) {
   if (!source || !source.shots.length) return entries[0];
   const shot=baseShot(source,index), view=shotView(shot);
@@ -100,7 +101,13 @@ async function start() {
   }
   const jobParam=params.get("job");
   const time=Number(params.get("t"));
-  const direct=jobParam && !params.get("revision") ? await request<Source|StorySource>("jobs/"+encodeURIComponent(jobParam)) : null;
+  const direct=jobParam && !params.get("revision") ? await request<Source|StorySource|BoardSource>("jobs/"+encodeURIComponent(jobParam)) : null;
+  if (direct?.style==="gymmotion" || direct?.style==="gymcomic" || direct?.style==="stickstory" || direct?.style==="chronicle") {
+    const initialTime=Number.isFinite(time)?Math.max(0,Math.min(direct.props.durationInSeconds,time)):0;
+    const reels=await request<Reel[]>("jobs");
+    createRoot(document.getElementById("lab")!).render(<BoardReel source={direct} initialTime={initialTime} reels={reels}/>);
+    return;
+  }
   if (direct?.style==="secondlook") {
     const initialTime=Number.isFinite(time)?Math.max(0,Math.min(direct.props.durationInSeconds,time)):0;
     const reels=await request<Reel[]>("jobs");
@@ -112,7 +119,7 @@ async function start() {
     params.has("revision")?request<Revision>("revisions/"+encodeURIComponent(params.get("revision")!)):undefined,
   ]);
   const job=revision?.state.source?.jobId;
-  const source=direct ?? (job ? await request<Source>("jobs/"+encodeURIComponent(job)) : revision?.state.source ?? null);
+  const source=(direct as Source|null) ?? (job ? await request<Source>("jobs/"+encodeURIComponent(job)) : revision?.state.source ?? null);
   const initialFrame=revision?.state.frame??(source?Math.max(0,Math.min(totalFrames(source.props)-1,Math.floor((Number.isFinite(time)?time:0)*source.props.fps+1e-6))):0);
   createRoot(document.getElementById("lab")!).render(<App initialLibrary={library} reels={reels} initialList={list} {...{source,revision,initialFrame}}/>);
 }

@@ -64,7 +64,7 @@ test(
       );
     }
     await page.setViewport({ width: 1280, height: 720 });
-    for (const style of ['chalkgym', 'secondlook', 'anime']) {
+    for (const style of ['chalkgym', 'secondlook', 'anime', 'gymmotion', 'gymcomic', 'stickstory']) {
       const tile = `[data-style="${style}"]`;
       await page.click(tile);
       assert.equal(await page.$eval(tile + ' img', (image) => image.getAttribute('src')), '/examples/' + style + '.jpg');

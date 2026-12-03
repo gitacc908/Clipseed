@@ -1,0 +1,21 @@
+{
+  "framing": "close",
+  "scene": "Tally's face goes stiff. Eyes are wide tall ovals, brows shot up, mouth a tiny o. The lamp behind him flickers and blue shadow creeps in.",
+  "place": "bus-depot-night",
+  "ref": "ba04345267adf358dc8e9b909b6794c5",
+  "character": "tally",
+  "faces": [
+    [
+      0.286,
+      0.457,
+      0.764,
+      0.726
+    ],
+    [
+      0.519,
+      0.348,
+      0.639,
+      0.418
+    ]
+  ]
+}

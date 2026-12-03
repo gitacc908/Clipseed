@@ -6,6 +6,10 @@ import { elevenVoiceFile } from "./elevenlabs.js";
 
 import { DEMO } from "./demo.js";
 import { chatterboxLanguage, chatterboxVoiceFile } from "./chatterbox.js";
+import { comicTones } from "./board/coach.js";
+import { performScript } from "./performance.js";
+import { muapiVoiceFile } from "./muapi-voice.js";
+import { STYLES } from "./styles.js";
 
 export const DEFAULT_VOICE_MODE = DEMO ? "tts" : "chatterbox";
 
@@ -27,11 +31,25 @@ export function voiceApi(P) {
   const A = APIS[mode];
   const secondLook = mode === "chatterbox" && P.theme === "secondlook";
   const mira = mode === "chatterbox" && P.theme === "anime" && (P.animeCharacter ?? P.anime?.character?.id) === "mira";
+  // Gym Motion and Gym Comic narrate in their coach's tuned voice.
+  const coach = mode === "chatterbox" ? { gymmotion: "dex", gymcomic: "goro" }[P.theme] : undefined;
+  const storyteller = mode === "chatterbox" && P.theme === "chronicle" ? "chronicle" : undefined;
+  const speaker = secondLook ? "secondlook" : mira ? "mira" : storyteller ?? coach;
+  // Goro reads each paragraph in the tone its storyboard page asks for.
+  const tones = speaker === "goro" ? comicTones(P.code) : undefined;
+  // A style with its own narrator (Stick Story) uses it in place of the default Chatterbox voice.
+  const narrator = mode === "chatterbox" ? STYLES.find((s) => s.id === P.theme)?.narrator : undefined;
+  if (narrator?.provider === "muapi") return {
+    name: narrator.name + " (MuAPI ElevenLabs)", v1: narrator.voice, v2: "",
+    file: async (text, voice, log, isCancelled, options) =>
+      muapiVoiceFile(narrator.perform ? await performScript(text, narrator.perform, log, isCancelled) : text, voice, log, isCancelled, options),
+    need: () => {}, pairKey: "muapi:" + narrator.voice,
+  };
   const v1 = A.v1(P) || "", v2 = A.v2(P) || "";
   return {
     name: A.name, v1, v2,
-    file: mira || secondLook ? (text, language, log, cancelled, options) =>
-      chatterboxVoiceFile(text, language, log, cancelled, { ...options, speaker: secondLook ? "secondlook" : "mira" }) : A.file,
+    file: speaker ? (text, language, log, cancelled, options) =>
+      chatterboxVoiceFile(text, language, log, cancelled, { ...options, speaker, tones }) : A.file,
     need: () => { if (!v1) throw new Error(`${A.name}: ${A.pick}`); },
     // ключ склейки двух голосов «Урока» (кэш bilingual.js): у Lumean — как раньше, чтобы готовые уроки не заказывались снова
     pairKey: mode === "lumean" ? `${v1}|${v2}` : `${mode}:${v1}|${v2}`,

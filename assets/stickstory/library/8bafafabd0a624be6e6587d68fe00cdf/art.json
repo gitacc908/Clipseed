@@ -1,0 +1,21 @@
+{
+  "framing": "medium",
+  "scene": "The grey-headed driver sits at the wheel and shrugs, mitten hands up, completely unbothered. Dashboard glow lights his ink body from below. Through the windshield, dark empty depot.",
+  "place": "bus-depot-night",
+  "ref": "ba04345267adf358dc8e9b909b6794c5",
+  "character": "tally",
+  "faces": [
+    [
+      0.354,
+      0.443,
+      0.514,
+      0.535
+    ],
+    [
+      0.68,
+      0.401,
+      0.834,
+      0.491
+    ]
+  ]
+}

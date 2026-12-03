@@ -1,5 +1,6 @@
 """Generate one narration WAV while loading Chatterbox V3 only once."""
 import argparse
+import json
 from pathlib import Path
 import re
 import sys
@@ -30,21 +31,40 @@ def main():
     parser.add_argument("script", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--reference", type=Path)
+    # Delivery tuning (Chatterbox defaults: 0.5 / 0.5 / 0.8).
+    parser.add_argument("--exaggeration", type=float, default=0.5)
+    parser.add_argument("--cfg", type=float, default=0.5)
+    parser.add_argument("--temperature", type=float, default=0.8)
+    # A speaker with several tones: JSON {"paragraphs": [tone per paragraph],
+    # "tones": {tone: {"reference", "exaggeration", "cfg", "temperature"}}}.
+    parser.add_argument("--voices", type=Path)
     args = parser.parse_args()
 
     device = gpu_device()
     from chatterbox.mtl_tts import ChatterboxMultilingualTTS
     model = ChatterboxMultilingualTTS.from_local(args.weights, device=str(device), t3_model="v3")
     if args.reference:
-        model.prepare_conditionals(str(args.reference))
+        model.prepare_conditionals(str(args.reference), exaggeration=args.exaggeration)
     paragraphs = re.split(r"\n\s*\n", args.script.read_text(encoding="utf-8").strip())
+    default = {"exaggeration": args.exaggeration, "cfg": args.cfg, "temperature": args.temperature}
+    voices = json.loads(args.voices.read_text(encoding="utf-8")) if args.voices else None
+    conditionals = {}
     with wave.open(str(args.output), "wb") as output, torch.inference_mode():
         output.setparams((1, 2, model.sr, 0, "NONE", "not compressed"))
         for index, paragraph in enumerate(paragraphs):
             if index:
                 output.writeframes(b"\x00\x00" * int(model.sr * 0.25))
+            tuning = default
+            if voices:
+                tone = voices["paragraphs"][min(index, len(voices["paragraphs"]) - 1)]
+                tuning = voices["tones"][tone]
+                if tone not in conditionals:
+                    model.prepare_conditionals(tuning["reference"], exaggeration=tuning["exaggeration"])
+                    conditionals[tone] = model.conds
+                model.conds = conditionals[tone]
             for part in wrap(" ".join(paragraph.split()), width=220):
-                audio = model.generate(part, language_id=args.language)
+                audio = model.generate(part, language_id=args.language, exaggeration=tuning["exaggeration"],
+                                       cfg_weight=tuning["cfg"], temperature=tuning["temperature"])
                 pcm = (audio.clamp(-1, 1) * 32767).cpu().numpy().astype("<i2")
                 output.writeframes(pcm.tobytes())
 

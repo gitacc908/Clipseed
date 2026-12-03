@@ -10,6 +10,8 @@ import { DEMO } from "../demo.js";
 import { introBackground } from "../lint.js";
 import { makeSegments } from "./segments.js";
 import { stageStoryAssets } from "../secondlook-art.js";
+import { stageStickAssets } from "../stickstory-art.js";
+import { stageChronicleAssets } from "../chronicle-art.js";
 import { preparePublic } from "../workspace.js";
 
 /** Герои заставки стикманов: первые два персонажа студии, которые встречаются в коде (нет таких — первые два из папки). */
@@ -70,9 +72,11 @@ export async function propsStage(ctx) {
     musicPath = path.join(dir, musicFile);
     fs.copyFileSync(path.join(MUSIC, P.music), musicPath);
   }
-  const publicDir = preparePublic(dir, voicePath, musicPath, P.anime?.character.id, P.anime && Object.values(P.anime.character.moves || {}).map(m => m.file), P.chalkGym && Object.values(P.chalkGym.moves).map(m => m.file));
+  const publicDir = preparePublic(dir, voicePath, musicPath, P.anime?.character.id, P.anime && Object.values(P.anime.character.moves || {}).map(m => m.file), P.chalkGym && Object.values(P.chalkGym.moves).map(m => m.file), P.coach?.style);
 
   if (P.secondLook) stageStoryAssets(P.secondLook.art, publicDir);
+  if (P.stickStory) stageStickAssets(P.stickStory.art, publicDir);
+  if (P.chronicle) stageChronicleAssets(P.chronicle, publicDir);
 
   // 5. Props для Remotion
   const [width, height] = dims(P.format, P.quality);
@@ -111,7 +115,10 @@ export async function propsStage(ctx) {
     theme: P.theme,
     ...(P.chalkGym ? { chalkGym: P.chalkGym } : {}),
     ...(P.secondLook ? { secondLook:P.secondLook } : {}),
+    ...(P.stickStory ? { stickStory:P.stickStory } : {}),
+    ...(P.chronicle ? { chronicle:P.chronicle } : {}),
     ...(P.anime ? { anime: P.anime } : {}),
+    ...(P.coach ? { coach: P.coach } : {}),
     niche: P.niche, // оформление ниши поверх paper (Stage берёт его сам)
     people: listPeople(),
     characters: listCharacters().map((f) => f.replace(/\.[^.]+$/, "")),

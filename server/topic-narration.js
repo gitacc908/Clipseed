@@ -1,5 +1,6 @@
 import { STYLES } from "./styles.js";
 import { num } from "./util.js";
+import { MAX_SECONDS } from "./config.js";
 
 // Topic requests carry an explicit flag. Script, multipart and workout-row inputs already have narration.
 export function isTopicRequest(params) {
@@ -22,9 +23,30 @@ export const topicGuide = `For an educational topic, first answer: what will thi
 ${gymLesson}
 ${spokenVoice}`;
 
+// Stick Story is not a lesson: it is an interactive "what would you do?" story with a vote at the end.
+const storyGuide = `This reel is an interactive "what would you do?" story told to one viewer in the second person ("you"). The author's topic is a premise, a dilemma or a genre; build an original story from it. Choose the decision the viewer will be left with before drafting, and make both options tempting and costly.
+Open inside the situation with one concrete, surprising fact: an object, an amount, a place or a time. Make the next line a specific reality check or complication the viewer didn't expect, ideally a true physical or practical detail (what something weighs, costs or takes). Let the viewer enjoy the upside for a beat. Then turn it: a discovery, a message, a sound or a deadline that raises the stakes. Escalate with small, concrete events, one per sentence, each one picture. Real-world facts must be true or clearly approximate; invented details belong to the story, not to the world.
+End on a clean dilemma with exactly two options, state each in a few words, ask which one the viewer would choose, and invite them to answer in the comments because their vote decides part two. That closing vote is the only call to action.
+Tell it like a thriller. Make the viewer feel watched, rushed or tempted: a ticking clock, a sound in the dark, a detail that doesn't add up. End each paragraph on a small hook (a question, a noise, an unexpected object) that pulls into the next one, and save the strongest reveal for just before the choice. Prefer sharp, concrete words over vague ones; vary rhythm with very short sentences at the turns.
+Write short, spoken sentences in present tense. Keep it suspenseful, not graphic: no gore, no instructions for crimes, no real people, brands or identifiable private places.`;
+const storyEdit = `Read it as a listener hearing it once. Every sentence must add a new fact, event or feeling; cut repeated suspense and stalling. Keep the second person and present tense. Keep sentences short enough to picture. Make sure the twist is set up by something earlier, the stakes rise in each beat, and the ending states two clear options, asks for the viewer's choice and invites a comment for part two.`;
+const isStory = (params) => params.theme === "stickstory";
+// Chronicle is a long-form storybook history for YouTube (16:9), told by a calm storyteller.
+const chronicleGuide = `This is a narrated history video in a storybook style, told by a calm, warm storyteller to a curious listener of any age. The author's topic is a person, an empire, an invention, a myth or an event; tell its true story.
+Open with the most striking image or contradiction of the whole story, in the present, and ask the question the story will answer. Then go back to the beginning ("To understand why, we have to go back...") and tell it in order, one life stage or turning point at a time. Give each passage one clear picture: who, where, what they did and what it cost them. Show people deciding, failing and trying again; let small concrete details carry the story (what they ate, carried, built or said).
+Write simple, short spoken sentences, like a picture book for adults. Use dry, understated humour that grows out of the facts ("He was not, it turned out, very good at being a king.") and keep tragic moments sincere. Explain any unfamiliar word in passing.
+Near the end, recap the journey as a short list of who they were at each stage ("A boy who... A student who... A king who..."). Close by returning to the opening image with what we now understand.
+Facts must be accurate. Dates, names and numbers come from the historical record; mark legends and disputed stories as such ("the story goes", "according to one account"). No invented quotes, gore or modern slang.`;
+const chronicleEdit = `Read it as a listener hearing it once, while pictures change every few seconds. Every passage must move the story forward with a new event, place or decision; cut summaries that repeat what was just shown. Keep sentences short and concrete enough to picture. Keep the storyteller's calm voice and dry humour; cut forced jokes. Check that the opening question is answered by the end, that the recap list matches the story told, and that the final line returns to the opening image. Keep every date, name and number accurate, and keep legends marked as legends.`;
+const isChronicle = (params) => params.theme === "chronicle";
+
 const examples = {
+  stickstory: "Open on the find, the offer or the mistake, with its exact amount or time. Give the reality check next, then the twist, then the choice.",
+  chronicle: "There is a throne at the centre of the world, and on it sits a man in a metal mask. He could fix his scarred face with a single thought, but he hasn't. To understand why, we have to go back to a tent in the mountains, and a boy named Victor.",
   chalkgym: "Give the viewer something concrete to follow. A weekly calendar can show where a second session fits; two bodyweight variations can illustrate a progression; a side view can show what a form cue changes. Choose what fits this lesson.",
-  anime: "Give the presenter something to figure out, choose or accomplish on screen. Speak in first person when describing their own actions. Let an aside grow out of what just happened. A direct observation can be a stronger opening than asking the viewer a question.",
+  anime: "Open with a punchy hook: a bold claim, a common mistake or a surprising concrete example, never a greeting. Follow with the twist most people miss, then a payoff the viewer can try today. Keep the energy of an anime sensei who loves this stuff. Give the presenter something to figure out, choose or accomplish on screen. Speak in first person when describing their own actions. Let an aside grow out of what just happened. A direct observation can be a stronger opening than asking the viewer a question.",
+  gymmotion: "Give the viewer one decision or cue they can use in their next set. Favor a concrete number from the plan, a before/after comparison, or a cue they can check mid-rep. Keep each beat to one idea that a headline can carry.",
+  gymcomic: "Let the coach talk like a gruff, funny manga sensei: a blunt challenge in the opening line, a demonstration, then the payoff the viewer can try today. Make it funny as well as useful: two or three jokes that come from the lesson itself, such as an absurd comparison for the mistake, Sensei roasting himself, or a deadpan aside. Keep every cue and number accurate, and end on a fresh punchline or callback rather than a recap.",
   lesson: "Open with a phrase whose meaning changes in context. Let the learner try the distinction and resolve the original example.",
   stickman: "Start in the middle of a character's predicament. Let the next action reveal the consequence.",
   stock: "Anchor the opening in one observable moment. Follow what changed and why it matters.",
@@ -34,7 +56,15 @@ const examples = {
 };
 
 // At the reference English voice's +8% setting, about 220 words including beat pauses fills a minute.
-function spokenLength({rate, durationMode, durationSeconds, durationInSeconds}) {
+function spokenLength({theme, rate, durationMode, durationSeconds, durationInSeconds}) {
+  // Chronicle is long-form: the chosen length (default 3 minutes) at a storyteller's ~155 words a minute, ~30 words a passage.
+  if (theme === "chronicle") {
+    const manual = durationMode === "manual";
+    const seconds = manual ? num(durationSeconds ?? durationInSeconds, 30, MAX_SECONDS, 180) : 180;
+    const target = Math.round(155 * seconds / 60);
+    return { manual: true, seconds, minBeats: Math.max(2, Math.round(target / 40)), maxBeats: Math.max(3, Math.round(target / 22)),
+      target, min: Math.round(target * 0.88), max: Math.round(target * 1.12) };
+  }
   // A manual render can end before the usual one-minute narration has finished.
   const manual = durationMode === "manual";
   const seconds = manual ? num(durationSeconds ?? durationInSeconds, 3, 60, 10) : 60;
@@ -63,12 +93,12 @@ function narrationLanguage(params) {
 
 function draftPrompt(params, length) {
   const language = narrationLanguage(params);
-  return `Write original spoken copy for a reel. ${topicGuide}
+  return `Write original spoken copy for a ${isChronicle(params) ? "long-form YouTube video" : "reel"}. ${isChronicle(params) ? chronicleGuide : isStory(params) ? storyGuide : topicGuide}
 Narration language: ${language === "auto" ? "match the topic" : language}. Report the primary narration language as its ISO code.
 ${params.theme === "lesson" ? `Tag the target-language speech exactly as {${params.langTarget || "ar"}: phrase}. Use the selected native language for the explanation.` : ""}
 Match the author's niche, evidence and tone. Comedy can pay off a setup, a mystery can reveal an answer, and a lesson can demonstrate a decision. Avoid invented statistics, studies and quotes. Choose your own wording.
 Style example: ${examples[params.theme] || examples[STYLES[0].id]}
-Give someone scrolling a specific reason to listen in the first line: a guess they can make, a detail that looks wrong, or a consequence they want explained. Deliver a clue in the next breath. Skip greetings, generic suspense and automatic calls to action.
+Give someone scrolling a specific reason to listen in the first line: a guess they can make, a detail that looks wrong, or a consequence they want explained. Deliver a clue in the next breath. Skip greetings, generic suspense and automatic calls to action${isStory(params) ? " other than the closing vote" : ""}.
 ${lengthNote(length, language)}
 Return JSON {"language":"ISO code","brief":{"viewer":"...","decision":"question, tension or choice","detail":"...","payoff":"..."},"openings":[["first line","next line","third line"],["...","...","..."],["...","...","..."]],"choice":1,"reason":"why this progression wins","beats":["..."]}. Begin the draft with the chosen three lines verbatim in order. choice is 1–3.
 Author input: ${writingContext(params)}`;
@@ -76,8 +106,7 @@ Author input: ${writingContext(params)}`;
 
 function editPrompt(params, draft, length) {
   return `Edit this ${draft.language} reel aloud on the page for sustained attention. Keep the language, teaching tags, tone and specific promise of the selected opening. The first line must make sense cold and the next two lines must deliver a clue. Name the question this particular topic asks. Check each beat against it. Find the earliest skippable sentence, quote it as "cut" and remove or rewrite it. Keep the facts grounded, show the payoff, then stop. If the topic asks what to record, give the completed entry. If it asks how to compare, show what the matched comparison reveals. Let a mystery finish on its reveal, a comparison on the difference, a joke on its punchline. Keep headings, directions and editorial notes out of the spoken paragraphs.
-${spokenVoice}
-${gymLesson}
+${isChronicle(params) ? chronicleEdit : isStory(params) ? storyEdit : spokenVoice + "\n" + gymLesson}
 Read the lines as a listener hearing them once. Replace stiff explanations with something the presenter would actually say. Keep a joke if it sharpens the observation or makes the reveal land. Cut an interchangeable quip, forced slang, or a second explanation of the punchline. Preserve the speaker's point of view.
 For a lesson, read the answer as the viewer: what could I do or recognize now, and when would it help me? Check how the presenter knows the answer. If a record is missing a detail, an object seen later cannot establish what happened earlier. Show where the missing evidence comes from, or let the presenter acknowledge the uncertainty and fix what they do next time. Cut repeated questions, definitions or demonstrations once the point is clear. Keep an example that lets the listener apply the answer. For other genres identify what the audience discovers or experiences.
 Return JSON {"cut":"exact words from the draft","payoff":"the specific thing the audience learns or discovers","evidence":"a short verbatim quote from your final spoken copy that delivers it","beats":["final spoken paragraph","..."]}. ${lengthNote(length, draft.language)}

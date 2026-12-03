@@ -1,0 +1,39 @@
+{
+  "framing": "wide",
+  "scene": "Split frame. Left: Tally walks home down a warm lamplit street, clutching the envelope. Right: Tally stands before the scratched locker in cold light, key raised. Rain ties both halves together.",
+  "place": "bus-depot-night",
+  "ref": "ba04345267adf358dc8e9b909b6794c5",
+  "character": "tally",
+  "faces": [
+    [
+      0.033,
+      0.451,
+      0.1,
+      0.492
+    ],
+    [
+      0.158,
+      0.455,
+      0.223,
+      0.495
+    ],
+    [
+      0.257,
+      0.427,
+      0.444,
+      0.533
+    ],
+    [
+      0.427,
+      0.459,
+      0.477,
+      0.498
+    ],
+    [
+      0.552,
+      0.42,
+      0.738,
+      0.528
+    ]
+  ]
+}

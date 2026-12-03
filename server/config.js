@@ -77,7 +77,7 @@ const demoRenders = (() => { try { const d = JSON.parse(fs.readFileSync(path.joi
 export const RENDERS = process.env.STUDIO_RENDERS || !demoRenders ? outDir("STUDIO_RENDERS", "renders") : (fs.mkdirSync(demoRenders, { recursive: true }), demoRenders);
 export const SHOTS = outDir("STUDIO_SHOTS", "screenshots");
 export const MUSIC = mk("music");
-export const DEFAULT_MUSIC_BY_THEME = { anime: "Rep Pocket - groove sketch.mp3" };
+export const DEFAULT_MUSIC_BY_THEME = { anime: "Rep Pocket - groove sketch.mp3", chronicle: "Chronicle - storybook journey.mp3" };
 export const JOBS = outDir("STUDIO_JOBS", ".jobs");
 export const PREVIEW = path.join(JOBS, "preview");
 fs.mkdirSync(PREVIEW, { recursive: true });

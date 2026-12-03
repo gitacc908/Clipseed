@@ -1,0 +1,21 @@
+{
+  "framing": "medium",
+  "scene": "The grey-headed ink stick-figure clerk gestures at a half-empty cardboard box of old books on the counter. Tally leans in and listens. Warm amber light falls on the faded spines.",
+  "place": "used-bookshop-day",
+  "ref": "b393f01986ca7b33d59aa4f8ede3e574",
+  "character": "tally",
+  "faces": [
+    [
+      0.246,
+      0.287,
+      0.509,
+      0.434
+    ],
+    [
+      0.66,
+      0.263,
+      0.927,
+      0.413
+    ]
+  ]
+}

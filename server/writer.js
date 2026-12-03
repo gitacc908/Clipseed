@@ -1,5 +1,8 @@
 import { repairStoryArt } from "./secondlook-art.js";
 import { storyCode, storyPrompt, writeStory } from "./board/secondlook.js";
+import { isCoachStyle, coachPrompt, writeCoachBoard } from "./board/coach.js";
+import { stickPrompt, writeStickBoard } from "./board/stickstory.js";
+import { chroniclePrompt, writeChronicleBoard } from "./board/chronicle.js";
 // Задачи фонового Claude (одна за раз — лимит подписки и чтобы ответы не перемешались; окно опрашивает ход по id):
 //   write — инструкция стиля + текст выпуска → абзацы озвучки и Scene.tsx;
 //   auto  — то же (или код из окна) → сборка → если есть ошибка или замечания, до MAX_FIXES правок Claude
@@ -75,6 +78,9 @@ export function writePrompt(params, locked = false) {
     return fitnessPrompt(params, agentGuide(params.theme, params.niche), context);
   }
   if (style.id === "secondlook") return storyPrompt(params);
+  if (isCoachStyle(style.id)) return coachPrompt(params);
+  if (style.id === "stickstory") return stickPrompt(params);
+  if (style.id === "chronicle") return chroniclePrompt(params);
   return style.id === "anime" ? animePrompt({ ...params, keepBeats: locked }) : gymPrompt(params);
 }
 
@@ -123,6 +129,9 @@ async function writeStoryboard(params, task, onStage, locked) {
     const reply = await askClaude(writePrompt(params), task, onStage);
     return { ...parseFitnessAnswer(reply.text, params.text), model: reply.model, cost: reply.cost };
   }
+  if (isCoachStyle(params.theme)) return writeCoachBoard(params, task, onStage);
+  if (params.theme === "stickstory") return writeStickBoard(params, task, onStage);
+  if (params.theme === "chronicle") return writeChronicleBoard(params, task, onStage);
   return writeStyleBoard(params, task, onStage, { locked });
 }
 
@@ -439,6 +448,8 @@ export function startAuto(params, { write = false, fromJob = "" } = {}) {
       ({ text, code } = r);
       if (r.sourceLanguage) params = { ...params, artTopic:isTopicRequest(params)?params.text:"", sourceLanguage: r.sourceLanguage, plot: r.plot };
       Object.assign(task, { text, code, model: r.model });
+      // Chronicle: the board's title and thumbnail hook go to the render for its YouTube extras.
+      if (params.theme === "chronicle") params = { ...params, title: params.title || r.title || "", subtitle: params.subtitle || r.thumbnail || "" };
     }
     const r = await polish(task, params, { text, code, prev });
     if (r.job.status !== "done") throw new Error("Сборка не удалась и после правок:\n" + String(r.job.error || "").slice(0, 1500));
@@ -491,7 +502,7 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
     }
   };
   // правка до сборки: замечания проверки кода известны без рендера — Claude правит их сразу, и сборок (самое долгое) меньше
-  if (params.theme !== "secondlook" && !archived && !prev && code && !params.outputLanguage && !isFitness(params)) {
+  if (params.theme !== "secondlook" && params.theme !== "stickstory" && params.theme !== "chronicle" && !isCoachStyle(params.theme) && !archived && !prev && code && !params.outputLanguage && !isFitness(params)) {
     try {
       const pre0 = fixable(lintScene(code, splitText(text, true).length, params.theme, params.niche || "", text, params.langTarget || ""));
       if (pre0.length) {
@@ -512,6 +523,8 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
   if (prev) codeOf.set(prev.id, code);
   let good = job.status === "done" ? job : null, rounds = 0;
   for (let round = 1; !archived && round <= MAX_FIXES; round++) {
+    // Studio builds these scenes from a validated storyboard; a code edit cannot improve them.
+    if (isCoachStyle(params.theme) || params.theme === "stickstory" || params.theme === "chronicle") break;
     if (params.theme === "secondlook") {
       if (!job.storyIssue) break;
       const shots = inspectScene(code, params.theme).shots;
@@ -583,6 +596,8 @@ export async function recycle(videoUrl) {
     if (fs.existsSync(file)) await toRecycleBin(file);
     fs.rmSync(path.join(RENDER_META, name.replace(/\.mp4$/i, ".json")), { force: true });
     fs.rmSync(path.join(RENDERS, name.replace(/\.mp4$/i, ".sources.txt")), { force: true }); // источники кадров «Хроники»
+    const stem = name.replace(/\.mp4$/i, ""); // Chronicle YouTube extras live in renders/youtube/<video name>/
+    if (/^[\w-][\w .-]*$/.test(stem)) fs.rmSync(path.join(RENDERS, "youtube", stem), { recursive: true, force: true });
   } catch {}
 }
 

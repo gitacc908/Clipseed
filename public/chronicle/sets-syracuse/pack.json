@@ -1,0 +1,22 @@
+{
+ "id": "sets-syracuse",
+ "name": "Syracuse sets",
+ "style": "chronicle",
+ "kind": "panel",
+ "poses": {
+  "workshop": {
+   "size": [
+    1344,
+    589
+   ],
+   "description": "Archimedes' workshop in ancient Syracuse, warm afternoon light, empty stage"
+  },
+  "harbor": {
+   "size": [
+    1344,
+    768
+   ],
+   "description": "Syracuse harbour at dusk with Roman ships on the horizon, empty quay stage"
+  }
+ }
+}

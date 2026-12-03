@@ -23,6 +23,23 @@ import { throwIfStopped } from "../operation.js";
 import { RENDER_META } from "../renders.js";
 import { stageRenderText, publishRender, discardRender } from "../render-output.js";
 import { metrics } from "../metrics.js";
+import fs from "fs";
+import { RENDERS } from "../config.js";
+import { inspectScene } from "../motion-lab/moments.js";
+import { youtubeExtras } from "../youtube.js";
+
+/** Chronicle: subtitles, a description with chapters and a thumbnail in renders/youtube/<video>/, published with the video. */
+async function stageYoutubeExtras(ctx) {
+  const { job, P } = ctx;
+  const props = JSON.parse(fs.readFileSync(ctx.propsPath, "utf8"));
+  const shots = inspectScene(P.code, "chronicle").shots ?? [];
+  const extras = await youtubeExtras({ props, shots, publicDir: ctx.publicDir, workDir: ctx.output.dir });
+  const dir = path.join(RENDERS, "youtube", job.outName);
+  stageRenderText(ctx.output, path.join(dir, "subtitles.srt"), extras.srt);
+  stageRenderText(ctx.output, path.join(dir, "description.txt"), extras.description);
+  if (extras.thumbnail) ctx.output.assets.set(path.join(dir, "thumbnail.jpg"), extras.thumbnail);
+  log(job, `📺 YouTube: subtitles, description (${extras.chapters.length} chapters)${extras.thumbnail ? ", thumbnail" : ""}`);
+}
 
 export async function execute(job) {
   throwIfStopped(job);
@@ -52,6 +69,7 @@ export async function execute(job) {
     }
     await metrics.measure(job, "publish", async () => {
       stageRenderText(ctx.output, path.join(RENDER_META, job.outName + ".json"), JSON.stringify(ctx.renderMeta));
+      if (P.theme === "chronicle") await stageYoutubeExtras(ctx).catch((e) => log(job, `⚠ YouTube extras not made: ${e.message}`));
       job.videoUrl = await publishRender(ctx.output, job, ctx.totalFrames / P.fps);
       try { if (!ctx.workoutExport) syncStudioPreview(ctx); } catch (e) { log(job, `⚠ Предпросмотр Studio не обновлён: ${e.message}`); }
     });

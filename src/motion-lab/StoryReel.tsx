@@ -50,7 +50,7 @@ export function StoryReel({
       <main>
         <div className="topline">
           <div>
-            <h1>Second Look</h1>
+            <h1>Clue &amp; Choice</h1>
             <p>{source.name}</p>
           </div>
           <label className="open-controls">

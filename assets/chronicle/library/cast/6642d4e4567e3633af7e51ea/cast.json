@@ -1,0 +1,160 @@
+{
+  "name": "Fabius",
+  "look": "Roman senator of about sixty, thin and stooped, pale olive skin, balding with a white fringe, clean-shaven, deep frown lines. White toga with a broad purple border over a beige tunic. Leans on a knotted wooden walking staff.",
+  "poses": {
+    "stand": {
+      "w": 557,
+      "h": 984,
+      "eyes": [
+        {
+          "x": 0.3582,
+          "y": 0.2073,
+          "rx": 0.058,
+          "ry": 0.0345
+        },
+        {
+          "x": 0.6804,
+          "y": 0.2073,
+          "rx": 0.0552,
+          "ry": 0.0334
+        }
+      ],
+      "skin": "#b1937c",
+      "eyesChecked": true
+    },
+    "angry": {
+      "w": 557,
+      "h": 958,
+      "eyes": [
+        {
+          "x": 0.351,
+          "y": 0.2594,
+          "rx": 0.0695,
+          "ry": 0.0426
+        },
+        {
+          "x": 0.6688,
+          "y": 0.2662,
+          "rx": 0.0561,
+          "ry": 0.0343
+        }
+      ],
+      "skin": "#a0816d",
+      "eyesChecked": true
+    },
+    "point": {
+      "w": 541,
+      "h": 987,
+      "eyes": [
+        {
+          "x": 0.5823,
+          "y": 0.1986,
+          "rx": 0.0627,
+          "ry": 0.0344
+        },
+        {
+          "x": 0.8595,
+          "y": 0.228,
+          "rx": 0.0392,
+          "ry": 0.0333
+        }
+      ],
+      "skin": "#c7a68f",
+      "eyesChecked": true
+    },
+    "think": {
+      "w": 473,
+      "h": 990,
+      "eyes": [
+        {
+          "x": 0.5518,
+          "y": 0.2086,
+          "rx": 0.074,
+          "ry": 0.0348
+        },
+        {
+          "x": 0.8763,
+          "y": 0.201,
+          "rx": 0.0437,
+          "ry": 0.0332
+        }
+      ],
+      "skin": "#cbb5a0",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 512,
+      "h": 944,
+      "eyes": [
+        {
+          "x": 0.8047,
+          "y": 0.2188,
+          "rx": 0.0331,
+          "ry": 0.0342
+        }
+      ],
+      "skin": "#ac7c64",
+      "eyesChecked": true
+    },
+    "sad": {
+      "w": 538,
+      "h": 944,
+      "eyes": [
+        {
+          "x": 0.3727,
+          "y": 0.3337,
+          "rx": 0.0621,
+          "ry": 0.0326
+        },
+        {
+          "x": 0.6942,
+          "y": 0.2722,
+          "rx": 0.0562,
+          "ry": 0.0348
+        }
+      ],
+      "skin": "#9d7e6b",
+      "eyesChecked": true
+    },
+    "proud": {
+      "w": 552,
+      "h": 970,
+      "eyes": [
+        {
+          "x": 0.346,
+          "y": 0.2108,
+          "rx": 0.0595,
+          "ry": 0.0344
+        },
+        {
+          "x": 0.6739,
+          "y": 0.2108,
+          "rx": 0.0557,
+          "ry": 0.0344
+        }
+      ],
+      "skin": "#ad8f7c",
+      "eyesChecked": true
+    },
+    "happy": {
+      "w": 695,
+      "h": 963,
+      "eyes": [
+        {
+          "x": 0.3676,
+          "y": 0.2046,
+          "rx": 0.0465,
+          "ry": 0.0341
+        },
+        {
+          "x": 0.6245,
+          "y": 0.2035,
+          "rx": 0.0427,
+          "ry": 0.0341
+        }
+      ],
+      "skin": "#a48570",
+      "eyesChecked": true
+    }
+  }
+}

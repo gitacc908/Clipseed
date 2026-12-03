@@ -1,0 +1,19 @@
+{
+  "style": "chronicle",
+  "character": "archimedes",
+  "name": "Archimedes",
+  "kind": "matte",
+  "background": [226, 232, 240],
+  "maxSize": 1400,
+  "master": "stand",
+  "styleNote": "Same character, identical design, proportions, colours and render style as the reference image: a chunky storybook puppet rendered like a soft matte clay-and-paper miniature figure, big rounded head about 40% of total height, very large round white eyes with small dark pupils, simple eyebrows, small mouth, rounded mitten-like hands, short stubby legs. Archimedes: older Greek scholar, bald crown with a short curly grey beard and grey side hair, warm olive skin, cream linen chiton with a terracotta sash over one shoulder, brown sandals. Soft studio lighting from the upper left, gentle ambient occlusion, matte surfaces, no outlines. Full body visible, centered, facing mostly toward the viewer. Plain flat solid pale blue-grey background (#E2E8F0), no floor, no cast shadow, no props unless described, no text.",
+  "poses": {
+    "stand": {"aspect": "3:4", "description": "standing, calm neutral expression, arms relaxed, mouth closed", "prompt": "Original character design for a storybook history animation. Full body of Archimedes, an older Greek scholar, as a chunky puppet figure rendered like a soft matte clay-and-paper miniature: big rounded head about 40% of total height, very large round white eyes with small dark pupils, simple grey eyebrows, small closed mouth, bald crown with a short curly grey beard and grey side hair, warm olive skin, cream linen chiton with a terracotta sash over one shoulder, brown sandals, rounded mitten-like hands, short stubby legs. Standing relaxed facing the viewer, arms at his sides, calm neutral expression. Soft studio lighting from the upper left, gentle ambient occlusion, matte surfaces, no outlines, cosy diorama toy quality. Plain flat solid pale blue-grey background (#E2E8F0), no floor, no cast shadow, no text, character fills 85% of the height."},
+    "stand-talk": {"aspect": "3:4", "description": "same as stand, mouth open mid-word", "prompt": "Exactly the same image as the reference: same pose, same framing, same size and position, same lighting. The only change: his mouth is open mid-word, as if speaking."},
+    "stand-blink": {"aspect": "3:4", "description": "same as stand, eyes closed", "prompt": "Exactly the same image as the reference: same pose, same framing, same size and position, same lighting. The only change: both eyes are closed in a relaxed blink (curved eyelid lines)."},
+    "point": {"aspect": "3:4", "description": "pointing up with one finger, excited idea, mouth open", "prompt": "Standing three-quarter view, one arm raised high with the index finger pointing up, eyebrows lifted, wide excited eyes, mouth open in an eager 'I have an idea' expression."},
+    "shocked": {"aspect": "3:4", "description": "both hands raised, huge eyes, gasping", "prompt": "Standing facing the viewer, both hands raised beside his face, eyes even wider with tiny pupils, mouth a small round 'o', shocked."},
+    "think": {"aspect": "3:4", "description": "hand on beard, squinting, thinking", "prompt": "Standing three-quarter view, one hand stroking his beard, eyes narrowed and looking up to the side, thoughtful frown."},
+    "walk": {"aspect": "3:4", "description": "side view, walking briskly to the right", "prompt": "Side view facing right, walking briskly mid-stride, arms swinging, determined small smile."}
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "name": "Hamilcar",
+  "look": "Man of about fifty, broad and heavy-shouldered, olive-bronze skin, greying black hair and a full grey-streaked beard. Dark bronze helmet with a tall white horsehair crest, deep-blue tunic, rust-orange cloak. Holds a long iron-tipped spear.",
+  "poses": {
+    "stand": {
+      "w": 580,
+      "h": 1026,
+      "eyes": [
+        {
+          "x": 0.3845,
+          "y": 0.3928,
+          "rx": 0.0366,
+          "ry": 0.0227
+        },
+        {
+          "x": 0.6147,
+          "y": 0.3933,
+          "rx": 0.0375,
+          "ry": 0.0222
+        }
+      ],
+      "skin": "#aa836a",
+      "eyesChecked": true
+    },
+    "angry": {
+      "w": 593,
+      "h": 1022,
+      "eyes": [
+        {
+          "x": 0.3845,
+          "y": 0.4291,
+          "rx": 0.0536,
+          "ry": 0.0244
+        },
+        {
+          "x": 0.6147,
+          "y": 0.4291,
+          "rx": 0.0456,
+          "ry": 0.0244
+        }
+      ],
+      "skin": "#9f775f",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 493,
+      "h": 1007,
+      "eyes": [
+        {
+          "x": 0.8722,
+          "y": 0.3928,
+          "rx": 0.0237,
+          "ry": 0.0216
+        }
+      ],
+      "skin": "#805948",
+      "eyesChecked": true
+    },
+    "point": {
+      "w": 590,
+      "h": 1038,
+      "eyes": [
+        {
+          "x": 0.3161,
+          "y": 0.3651,
+          "rx": 0.0243,
+          "ry": 0.0214
+        },
+        {
+          "x": 0.4949,
+          "y": 0.3882,
+          "rx": 0.0413,
+          "ry": 0.0235
+        }
+      ],
+      "skin": "#ae8973",
+      "eyesChecked": true
+    },
+    "proud": {
+      "w": 580,
+      "h": 1022,
+      "eyes": [
+        {
+          "x": 0.3845,
+          "y": 0.3943,
+          "rx": 0.0366,
+          "ry": 0.0228
+        },
+        {
+          "x": 0.6155,
+          "y": 0.3943,
+          "rx": 0.0366,
+          "ry": 0.0218
+        }
+      ],
+      "skin": "#a67e65",
+      "eyesChecked": true
+    }
+  }
+}

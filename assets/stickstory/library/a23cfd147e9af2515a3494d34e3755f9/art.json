@@ -1,0 +1,21 @@
+{
+  "framing": "wide",
+  "scene": "The bus idles, headlights cutting through rain, exhaust billowing red in the taillights. Tally stands halfway between the bus and the locker wall.",
+  "place": "bus-depot-night",
+  "ref": "ba04345267adf358dc8e9b909b6794c5",
+  "character": "tally",
+  "faces": [
+    [
+      0.251,
+      0.484,
+      0.367,
+      0.55
+    ],
+    [
+      0.251,
+      0.768,
+      0.366,
+      0.832
+    ]
+  ]
+}

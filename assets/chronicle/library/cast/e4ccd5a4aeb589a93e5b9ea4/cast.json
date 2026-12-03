@@ -1,0 +1,160 @@
+{
+  "name": "Iberian Soldier",
+  "look": "Generic Iberian soldier in Hannibal's army, wiry young man, tanned skin, long black hair under a dark sinew cap. White linen tunic with a crimson border, wide black leather belt, small round buckler and a short falcata.",
+  "poses": {
+    "stand": {
+      "w": 479,
+      "h": 846,
+      "eyes": [
+        {
+          "x": 0.3309,
+          "y": 0.2518,
+          "rx": 0.0631,
+          "ry": 0.0388
+        },
+        {
+          "x": 0.6451,
+          "y": 0.2524,
+          "rx": 0.062,
+          "ry": 0.0395
+        }
+      ],
+      "skin": "#a98b73",
+      "eyesChecked": true
+    },
+    "happy": {
+      "w": 570,
+      "h": 846,
+      "eyes": [
+        {
+          "x": 0.3781,
+          "y": 0.2518,
+          "rx": 0.053,
+          "ry": 0.0388
+        },
+        {
+          "x": 0.643,
+          "y": 0.2518,
+          "rx": 0.0511,
+          "ry": 0.0401
+        }
+      ],
+      "skin": "#aa8c74",
+      "eyesChecked": true
+    },
+    "sad": {
+      "w": 439,
+      "h": 838,
+      "eyes": [
+        {
+          "x": 0.3565,
+          "y": 0.3968,
+          "rx": 0.0761,
+          "ry": 0.0398
+        },
+        {
+          "x": 0.7141,
+          "y": 0.3634,
+          "rx": 0.0688,
+          "ry": 0.0386
+        }
+      ],
+      "skin": "#a88d75",
+      "eyesChecked": true
+    },
+    "angry": {
+      "w": 475,
+      "h": 828,
+      "eyes": [
+        {
+          "x": 0.34,
+          "y": 0.3013,
+          "rx": 0.0658,
+          "ry": 0.0416
+        },
+        {
+          "x": 0.6653,
+          "y": 0.2923,
+          "rx": 0.0647,
+          "ry": 0.0486
+        }
+      ],
+      "skin": "#a58970",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 421,
+      "h": 842,
+      "eyes": [
+        {
+          "x": 0.8135,
+          "y": 0.272,
+          "rx": 0.0491,
+          "ry": 0.0403
+        }
+      ],
+      "skin": "#d3b699",
+      "eyesChecked": true
+    },
+    "point": {
+      "w": 516,
+      "h": 850,
+      "eyes": [
+        {
+          "x": 0.437,
+          "y": 0.2129,
+          "rx": 0.0606,
+          "ry": 0.0399
+        },
+        {
+          "x": 0.7122,
+          "y": 0.2888,
+          "rx": 0.0627,
+          "ry": 0.0418
+        }
+      ],
+      "skin": "#ac8b72",
+      "eyesChecked": true
+    },
+    "shocked": {
+      "w": 421,
+      "h": 846,
+      "eyes": [
+        {
+          "x": 0.3397,
+          "y": 0.2518,
+          "rx": 0.073,
+          "ry": 0.0388
+        },
+        {
+          "x": 0.696,
+          "y": 0.2512,
+          "rx": 0.0705,
+          "ry": 0.0395
+        }
+      ],
+      "skin": "#aa8a71",
+      "eyesChecked": true
+    },
+    "proud": {
+      "w": 421,
+      "h": 846,
+      "eyes": [
+        {
+          "x": 0.3242,
+          "y": 0.2559,
+          "rx": 0.0718,
+          "ry": 0.0395
+        },
+        {
+          "x": 0.6924,
+          "y": 0.2571,
+          "rx": 0.0718,
+          "ry": 0.0395
+        }
+      ],
+      "skin": "#a68a72",
+      "eyesChecked": true
+    }
+  }
+}

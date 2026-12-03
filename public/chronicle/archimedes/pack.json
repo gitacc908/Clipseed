@@ -1,0 +1,57 @@
+{
+ "id": "archimedes",
+ "name": "Archimedes",
+ "style": "chronicle",
+ "kind": "matte",
+ "poses": {
+  "stand": {
+   "size": [
+    589,
+    1049
+   ],
+   "description": "standing, calm neutral expression, arms relaxed, mouth closed"
+  },
+  "stand-talk": {
+   "size": [
+    757,
+    1184
+   ],
+   "description": "same as stand, mouth open mid-word"
+  },
+  "stand-blink": {
+   "size": [
+    771,
+    1111
+   ],
+   "description": "same as stand, eyes closed"
+  },
+  "point": {
+   "size": [
+    742,
+    1184
+   ],
+   "description": "pointing up with one finger, excited idea, mouth open"
+  },
+  "shocked": {
+   "size": [
+    765,
+    1184
+   ],
+   "description": "both hands raised, huge eyes, gasping"
+  },
+  "think": {
+   "size": [
+    649,
+    1184
+   ],
+   "description": "hand on beard, squinting, thinking"
+  },
+  "walk": {
+   "size": [
+    656,
+    1184
+   ],
+   "description": "side view, walking briskly to the right"
+  }
+ }
+}

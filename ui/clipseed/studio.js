@@ -88,10 +88,11 @@ const voiceLangs = 'ar da de el en es fi fr he hi it ja ko ms nl no pl pt ru sv 
   ' ',
 );
 const addOption = (id, value, label) => byId(id).add(new Option(label, value));
+const coachNames = { gymmotion: 'Dex', gymcomic: 'Coach Goro', stickstory: 'Daniel', chronicle: 'Storyteller' };
 const selectedName = () =>
   draft.theme === 'anime'
     ? options.animeCharacters.find((c) => c.id === draft.cast)?.name || 'Narrator'
-    : 'Narrator';
+    : coachNames[draft.theme] || 'Narrator';
 const selectedText = () => String(draft.briefs[draft.input] || '').trim();
 function payload() {
   const p = {
@@ -104,7 +105,7 @@ function payload() {
     idea: draft.mode === 'manual' ? draft.cueText : '',
     plot: draft.plot,
     plotMode: draft.plotMode,
-    format: draft.theme === 'secondlook' ? '9:16' : draft.format,
+    format: ['secondlook', 'gymmotion', 'gymcomic', 'stickstory'].includes(draft.theme) ? '9:16' : draft.theme === 'chronicle' ? '16:9' : draft.format,
     quality: draft.quality,
     fps: Number(draft.fps),
     durationMode: draft.durationMode,

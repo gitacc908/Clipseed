@@ -26,6 +26,7 @@ export type AnimeShot = {
   study?: Study;
   kicker?: string;
   cue?: string;
+  impact?: string;
   highlight?: "arm" | "chest" | "core" | "thigh";
   diagram?: string[];
   diagramType?: "flow" | "compare";
@@ -39,6 +40,27 @@ const captionTheme = { ...THEMES.paper, capBg: ink, fontBody: "Arial, 'Noto Sans
 const absolute: CSSProperties = { position: "absolute" };
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const settle = (n: number) => 1 - (1 - clamp(n)) ** 3;
+
+// A manga sound-effect sticker in the top-right corner, above the heading and clear of every figure.
+const Impact: FC<{ word: string; age: number; W: number; H: number; color: string }> = ({ word, age, W, H, color }) => {
+  if (age < 0 || age > 1.6) return null;
+  const pop = age < 0.1 ? 0.5 + age / 0.1 * 0.62 : 1.12 - 0.12 * settle((age - 0.1) / 0.2);
+  const fade = clamp((1.6 - age) / 0.25);
+  const size = Math.min(92, W * 0.42 / Math.max(3, Array.from(word).length) * 1.6);
+  const spikes = Array.from({ length: 22 }, (_, i) => {
+    const a = i * Math.PI / 11, r = i % 2 ? 0.62 : 1;
+    return `${50 + Math.cos(a) * 50 * r},${50 + Math.sin(a) * 50 * r}`;
+  }).join(" ");
+  return <div data-motion-layer="impact" style={{ ...absolute, right: W * 0.045, top: H * 0.014, width: W * 0.36, height: H * 0.062,
+    opacity: fade, transform: `rotate(5deg) scale(${pop})`, transformOrigin: "50% 50%" }}>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ ...absolute, inset: 0, width: "100%", height: "100%" }} aria-hidden>
+      <polygon points={spikes} fill={color} stroke={ink} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
+    </svg>
+    <div style={{ ...absolute, inset: 0, display: "grid", placeItems: "center", whiteSpace: "nowrap", color: "#fffaed",
+      fontFamily: displayFont, fontSize: size, lineHeight: 1, WebkitTextStroke: `3px ${ink}`, paintOrder: "stroke",
+      textShadow: `4px 5px 0 ${ink}` }}>{word}</div>
+  </div>;
+};
 
 // Held ink strokes around the edge of the panel. Only their group moves with the camera.
 const rays = Array.from({ length: 57 }, (_, i) => {
@@ -144,8 +166,15 @@ export const AnimeExplainer: FC<BaseProps & { shots: AnimeShot[]; inspectPhase?:
   const diagram = !intro && shot.diagram?.length ? shot.diagram : null;
   const focus = seg && shot.cue ? Math.max(seg.start, Math.min(seg.end, cue(seg, shot.cue))) : seg?.start ?? 0;
   const accentAge = t - focus;
-  const punch = calm || accentAge < 0 ? 0 : Math.exp(-5 * accentAge) * 0.045;
+  const punch = calm || accentAge < 0 ? 0 : Math.exp(-5 * accentAge) * (shot.impact ? 0.09 : 0.055);
+  // A short decaying shake and a two-frame flash sell the hit on the cue word.
+  const hit = !calm && !intro && seg && shot.cue && accentAge >= 0 ? Math.exp(-9 * accentAge) : 0;
+  const shake = hit > 0.02 ? { x: Math.sin(t * 91) * 14 * hit, y: Math.cos(t * 77) * 10 * hit } : { x: 0, y: 0 };
+  const flash = shot.impact && hit > 0 && accentAge < 2 / (props.fps || 30) ? 0.55 : 0;
   const entry = settle((intro ? t : local) / 0.22);
+  // Headings slam in: oversized for a few frames, then settle with a small overshoot.
+  const slamAge = intro ? t : local;
+  const slam = calm ? 1 : slamAge < 0.09 ? 1.35 - slamAge / 0.09 * 0.43 : 0.92 + 0.08 * settle((slamAge - 0.09) / 0.16);
   const zoom = 1 + progress * (calm ? 0.018 : 0.055) + punch;
   const pose = intro ? "host" : shot.pose;
   // Hold mouth cels during pauses, and animate on twos/threes during spoken words.
@@ -219,14 +248,17 @@ export const AnimeExplainer: FC<BaseProps & { shots: AnimeShot[]; inspectPhase?:
   if (seg) {
     shotMark(clock, seg.start);
     if (index > 0 && first === index) sfx(clock, "whoosh_soft", seg.start, 0.30);
-    if (shot.highlight) sfx(clock, "tick", focus, 0.38);
+    if (index === 0) sfx(clock, "swish", seg.start, 0.42);
+    if (shot.impact && !calm) sfx(clock, "hit", focus, 0.55);
+    else if (shot.highlight) sfx(clock, "tick", focus, 0.38);
   }
   return <ShotEntrance treatment={shot.treatment} segments={props.segments} index={index}><div style={{ ...absolute, inset: 0, overflow: "hidden", backgroundColor: paper }}>
     <div style={{ ...absolute, width: W, height: H, overflow: "hidden", transformOrigin: "0 0", transform: `scale(${s})`,
       background: `radial-gradient(ellipse at 42% 40%, ${cool ? "#f8fafc" : "#fff9ec"} 4%, ${paper} 70%, ${cool ? "#c9d2df" : "#ded0b7"})`, color: ink }}>
       <div style={{ ...absolute, inset: 0, opacity: 0.19, backgroundImage: 'radial-gradient(#6d6157 1.2px, transparent 1.6px)', backgroundSize: "9px 9px",
         maskImage: "linear-gradient(115deg,black,transparent 41%,transparent 64%,black)" }} />
-      <SpeedLines opacity={effect ? 0.16 + punch * 6 : 0.045} />
+      <SpeedLines opacity={effect || hit > 0.05 ? 0.16 + punch * 6 : 0.045} />
+      <div style={{ ...absolute, inset: 0, transform: `translate(${shake.x}px,${shake.y}px)` }}>
       <div data-anime-camera={directed?camera.scale:undefined} style={{...absolute,inset:0,transformOrigin:"0 0",transform:directed?`translate(${camera.x}px,${camera.y}px) scale(${camera.scale})`:undefined}}>
       {!movement && <div style={{ ...absolute, left: 0, right: 0, top: floor, height: 2, background: `linear-gradient(90deg, transparent, ${ink}, transparent)` }} />}
       {pose === "press" && <div data-motion-layer="prop" style={{ ...absolute, left: x + Math.min(maxW, maxH * pack.cels.press.size[0] / pack.cels.press.size[1]) * zoom / 2 - 4,
@@ -234,6 +266,7 @@ export const AnimeExplainer: FC<BaseProps & { shots: AnimeShot[]; inspectPhase?:
       {moveProps ? <Movement {...moveProps}/> : <Figure pack={pack} cel={cel} x={x} floor={floor} maxW={width} maxH={maxH} zoom={figureZoom}
         lean={lean}
         highlight={intro ? undefined : shot.highlight} emphasis={emphasis} color={color} />}
+      </div>
       </div>
       {!intro&&directed&&<DirectionGraphics {...{graphics,camera,targets,W,H,t,color}}/>}
       {portrait && horizontal && area && !diagram && <DetailPanel pack={pack} cel={detailCel} area={area} color={color}
@@ -244,10 +277,12 @@ export const AnimeExplainer: FC<BaseProps & { shots: AnimeShot[]; inspectPhase?:
       <div data-motion-layer="heading" style={{ ...absolute, left: W * 0.065, top: H * (movement && shot.kicker ? .109 : .08), width: W * (portrait ? 0.86 : 0.85),
         fontFamily: japanese ? "'Noto Sans CJK JP', sans-serif" : displayFont, fontWeight: japanese ? 900 : 400, fontSize: headingSize,
         lineHeight: 0.98, letterSpacing: "0.012em", textTransform: "uppercase", overflowWrap: "anywhere",
-        transform: `translateX(${-28 * (1 - entry)}px) rotate(-1.3deg)`, transformOrigin: "0 50%", textShadow: `3px 4px 0 ${cool ? "#acbfe4" : "#e9b68e"}` }}>{heading}</div>
+        transform: `translateX(${-28 * (1 - entry)}px) rotate(-1.3deg) scale(${slam})`, transformOrigin: "0 50%", textShadow: `3px 4px 0 ${cool ? "#acbfe4" : "#e9b68e"}` }}>{heading}</div>
       {intro && props.subtitle && <div style={{ ...absolute, top: H * 0.24, left: W * 0.068, font: 'bold 36px Arial' }}>{props.subtitle}</div>}
       {!intro && <ThemeCtx.Provider value={captionTheme}><div data-motion-layer="caption" style={{position:"absolute",inset:0,pointerEvents:"none"}}><Captions segments={props.segments} delay={props.voiceDelay}
-        size={portrait ? 55 : 52} y={H * (portrait ? 0.805 : 0.9)} color="#fff8e8" hi={cool ? "#accbff" : "#ffc083"} /></div></ThemeCtx.Provider>}
+        size={portrait ? 62 : 54} y={H * (portrait ? 0.805 : 0.9)} color="#fff8e8" hi={cool ? "#accbff" : "#ffc083"} pop={!calm} /></div></ThemeCtx.Provider>}
+      {!intro && !directed && shot.impact && !calm && seg && <Impact word={shot.impact} age={accentAge} W={W} H={H} color={color} />}
+      {flash > 0 && <div style={{ ...absolute, inset: 0, background: "#fffaed", opacity: flash }} />}
       {!calm && index > 0 && first === index && local >= 0 && local < 0.15 &&
         <div data-motion-layer="transition" style={{ ...absolute, inset: "-4% -25%", background: ink, transform: `skewX(-15deg) translateX(${settle(local / 0.15) * 125}%)` }} />}
     </div>

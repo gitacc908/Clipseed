@@ -5,7 +5,7 @@ window.STUDIO_EN = {
   "Завязка истории": "Story premise",
   "Введите завязку истории в шаге «Текст ролика».": "Enter a premise in the video text step.",
   "Ночной сторож замечает часы со стрелкой, идущей назад.": "A night guard notices one clock ticking backward.",
-  "Рассказчик Second Look": "Second Look narrator",
+  "Рассказчик «Улики и выбора»": "Clue & Choice narrator",
   "Иллюстрированная загадка в трёх кадрах: присмотритесь к детали и сделайте выбор.": "An illustrated mystery in three shots. Look closer, then choose.",
   "Последнее собранное видео": "Latest render",
   "Предпросмотр сборки": "Live render preview",

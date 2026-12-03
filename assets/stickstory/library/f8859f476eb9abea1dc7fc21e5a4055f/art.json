@@ -1,0 +1,21 @@
+{
+  "framing": "close",
+  "scene": "Tally looks straight out at the viewer, brows raised in a question, envelope on one side and key on the other. The bus headlights glare behind him.",
+  "place": "bus-depot-night",
+  "ref": "ba04345267adf358dc8e9b909b6794c5",
+  "character": "tally",
+  "faces": [
+    [
+      0.391,
+      0.293,
+      0.652,
+      0.441
+    ],
+    [
+      0.635,
+      0.211,
+      0.799,
+      0.303
+    ]
+  ]
+}

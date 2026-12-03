@@ -1,0 +1,120 @@
+{
+ "id": "dex",
+ "name": "Dex",
+ "style": "gymmotion",
+ "kind": "cutout",
+ "poses": {
+  "point": {
+   "size": [
+    681,
+    1095
+   ],
+   "description": "standing, pointing up with one hand, other hand on hip, grinning"
+  },
+  "squat": {
+   "size": [
+    628,
+    726
+   ],
+   "description": "side view, deep bodyweight squat, hips below knees, arms forward"
+  },
+  "talk": {
+   "size": [
+    571,
+    975
+   ],
+   "description": "standing, facing viewer, open palm explaining gesture, friendly"
+  },
+  "thumbsup": {
+   "size": [
+    647,
+    1087
+   ],
+   "description": "standing, big thumbs up, wink"
+  },
+  "think": {
+   "size": [
+    679,
+    1098
+   ],
+   "description": "standing, hand on chin, puzzled thinking"
+  },
+  "lunge": {
+   "size": [
+    733,
+    757
+   ],
+   "description": "side view, forward lunge, back knee near the floor"
+  },
+  "pushup": {
+   "size": [
+    796,
+    553
+   ],
+   "description": "side view, push-up bottom position, straight body"
+  },
+  "plank": {
+   "size": [
+    1100,
+    658
+   ],
+   "description": "side view, forearm plank, straight body"
+  },
+  "deadlift": {
+   "size": [
+    535,
+    803
+   ],
+   "description": "side view, barbell deadlift hip hinge, flat back"
+  },
+  "curl": {
+   "size": [
+    676,
+    1083
+   ],
+   "description": "front view, dumbbell biceps curl, one arm up"
+  },
+  "press": {
+   "size": [
+    573,
+    982
+   ],
+   "description": "front view, overhead dumbbell press, arms locked out"
+  },
+  "pullup": {
+   "size": [
+    718,
+    1100
+   ],
+   "description": "front view, pull-up, chin above bar"
+  },
+  "run": {
+   "size": [
+    621,
+    860
+   ],
+   "description": "side view, running stride, cardio"
+  },
+  "stretch": {
+   "size": [
+    515,
+    797
+   ],
+   "description": "side view, standing hamstring stretch, reaching to toes"
+  },
+  "rest": {
+   "size": [
+    623,
+    846
+   ],
+   "description": "sitting on a box, drinking from a water bottle, recovery"
+  },
+  "flex": {
+   "size": [
+    681,
+    1090
+   ],
+   "description": "front view, double biceps flex, proud"
+  }
+ }
+}

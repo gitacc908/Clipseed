@@ -1,3 +1,6 @@
+import fs from "fs";
+import path from "path";
+
 // Studio displays this catalog in order and uses its first style for new drafts.
 export const STYLES = [
   {
@@ -16,10 +19,43 @@ export const STYLES = [
   },
   {
     id: "secondlook",
-    label: "Second Look",
-    name: "Second Look",
+    label: "Clue & Choice",
+    name: "Улика и выбор",
     text: "Иллюстрированная загадка в трёх кадрах: присмотритесь к детали и сделайте выбор.",
     format: "9:16",
+  },
+  {
+    id: "gymmotion",
+    label: "Gym Motion",
+    name: "Гим-моушн",
+    text: "Плоская моушн-графика: тренер Дэкс, крупные постерные заголовки, счётчики, мышцы и планы, синхронные с голосом.",
+    format: "9:16",
+  },
+  {
+    id: "gymcomic",
+    label: "Gym Comic",
+    name: "Гим-комикс",
+    text: "Чёрно-белая манга с красным акцентом: тренер Горо в панелях, реплики, звуковые надписи и цифры по словам диктора.",
+    format: "9:16",
+  },
+  {
+    id: "stickstory",
+    label: "Stick Story",
+    name: "Стик-история",
+    text: "Интерактивная история «а что бы сделал ты?»: чернильный стикмен Тэлли в живописных сценах, бумажные карточки и выбор A/B в конце.",
+    format: "9:16",
+    // The style's own narrator: ElevenLabs v4 "Daniel" read directly through MuAPI (server/muapi-voice.js).
+    // perform: Claude marks each script up with delivery cues (server/performance.js) in this direction.
+    narrator: { provider: "muapi", voice: "daniel", name: "Daniel",
+      perform: "Tell it like a late-night thriller: low and close at the start, tension building beat by beat, whispers for secrets and messages, a sharp hit on each reveal, and an intense, deliberate final question." },
+  },
+  {
+    id: "chronicle",
+    label: "Chronicle",
+    name: "Хроника",
+    text: "Длинное 16:9 видео для YouTube: история в стиле сказочной диорамы — кукольные персонажи из глины и бумаги, живая камера, бумажные вставки и главы.",
+    format: "16:9",
+    // Narrated by the local Chatterbox storyteller (server/chatterbox.js SPEAKERS.chronicle).
   },
 ];
 
@@ -36,4 +72,20 @@ export function requestStyle(theme, niche) {
   const style = theme == null || theme === "" ? STYLES[0] : STYLES.find(s => s.id === theme);
   if (!style || niche) throw new Error("Выберите доступный стиль на шаге 1.");
   return style;
+}
+
+// Studio lists styles by how many renders each started in the last week; ties keep catalog order.
+export function stylesByWeeklyUse(dir, now = Date.now()) {
+  const since = now - 7 * 864e5, uses = {};
+  let files = [];
+  try { files = fs.readdirSync(dir).filter(f => f.endsWith(".json")); } catch { return STYLES; }
+  for (const file of files) {
+    try {
+      const m = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
+      if (m.kind === "render" && Date.parse(m.startedAt || m.createdAt) >= since && m.context?.theme)
+        uses[m.context.theme] = (uses[m.context.theme] || 0) + 1;
+    } catch { /* An interrupted record does not count. */ }
+  }
+  return STYLES.map((style, i) => ({ style, i, n: uses[style.id] || 0 }))
+    .sort((a, b) => b.n - a.n || a.i - b.i).map(e => e.style);
 }

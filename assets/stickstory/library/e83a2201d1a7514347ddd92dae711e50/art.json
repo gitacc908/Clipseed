@@ -1,0 +1,21 @@
+{
+  "framing": "close",
+  "scene": "The grey-headed driver at the wheel turns his head toward Tally, calm and expectant, one mitten resting on the door lever. Green dashboard glow.",
+  "place": "bus-depot-night",
+  "ref": "ba04345267adf358dc8e9b909b6794c5",
+  "character": "tally",
+  "faces": [
+    [
+      0.208,
+      0.246,
+      0.575,
+      0.479
+    ],
+    [
+      0.472,
+      0.262,
+      0.929,
+      0.519
+    ]
+  ]
+}

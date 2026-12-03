@@ -7,7 +7,7 @@ import fs from "fs";
 import path from "path";
 import { num, sign, fail, allowCors } from "../util.js";
 import { workoutCatalog, workoutThumbnail, workoutViews } from "../fitness/workout.js";
-import { STYLES } from "../styles.js";
+import { stylesByWeeklyUse } from "../styles.js";
 import { PYTHON, MAX_SECONDS, DEFAULT_VOICE, VOICES, RENDERS, MUSIC, DEFAULT_MUSIC_BY_THEME, PREVIEW, VOICE_UPLOADS, abs, privateNiches } from "../config.js";
 import { topicGuide } from "../topic-narration.js";
 import { agentGuide } from "../guide.js";
@@ -39,6 +39,8 @@ router.post("/api/delete-render", async (req, res) => {
     await toRecycleBin(file);
     fs.rmSync(path.join(RENDER_META, name.replace(/\.mp4$/i, ".json")), { force: true });
     fs.rmSync(path.join(RENDERS, name.replace(/\.mp4$/i, ".sources.txt")), { force: true }); // источники кадров «Хроники»
+    const stem = name.replace(/\.mp4$/i, ""); // Chronicle YouTube extras live in renders/youtube/<video name>/
+    if (/^[\w-][\w .-]*$/.test(stem)) fs.rmSync(path.join(RENDERS, "youtube", stem), { recursive: true, force: true });
     res.json({ ok: true, name });
   } catch (e) { fail(res, e); }
 });
@@ -62,7 +64,7 @@ router.get("/api/options", (req, res) => {
     outputLanguages: OUTPUT_LANGUAGES,
     music,
     defaultMusicByTheme: DEFAULT_MUSIC_BY_THEME,
-    themes: STYLES,
+    themes: stylesByWeeklyUse(process.env.STUDIO_METRICS || path.join(RENDERS, ".metrics")),
     privateNiches: niches,
     workoutExercises: !DEMO && niches.includes("fitness") ? workoutCatalog().map(({id, title, equipment}) => ({id, title, equipment})) : [],
     workoutViews,

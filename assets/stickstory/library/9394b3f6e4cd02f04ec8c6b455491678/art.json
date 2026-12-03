@@ -1,0 +1,21 @@
+{
+  "framing": "wide",
+  "scene": "Tally steps through the door of the dusty used bookshop with the paperback under his arm. Tall shelves crowd the room and late sun slants across the floorboards. A grey-headed stick-figure clerk stands behind the counter.",
+  "place": "used-bookshop-day",
+  "ref": "b393f01986ca7b33d59aa4f8ede3e574",
+  "character": "tally",
+  "faces": [
+    [
+      0.194,
+      0.519,
+      0.318,
+      0.589
+    ],
+    [
+      0.67,
+      0.438,
+      0.793,
+      0.507
+    ]
+  ]
+}

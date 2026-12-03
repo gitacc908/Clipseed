@@ -1,0 +1,20 @@
+{
+  "style": "stickstory",
+  "character": "tally",
+  "name": "Tally",
+  "kind": "panel",
+  "master": "sheet",
+  "styleNote": "Same character Tally, identical design: a classic stick figure drawn with thick, slightly brushy matte-black ink strokes for the torso, arms and legs (round line caps, no muscles, no clothing on the body), white cartoon mitten hands with a black outline and small white rounded shoes; a large, perfectly round head painted chalk white with a bold black ink outline, two tall black oval dot eyes, short expressive black brow strokes and a small line mouth, no nose, no ears, no hair; one long knitted mustard-yellow scarf (#F2B705) wrapped once around the neck with two loose ends. Tally is the only flat ink-drawn element: the world around him is a rich, painterly gouache illustration with cinematic lighting, so he reads like an ink drawing living inside a painting. Absolutely no text: no letters, numbers, signs, captions, logos or UI.",
+  "poses": {
+    "sheet": {
+      "aspect": "16:9",
+      "description": "character reference sheet: front, three-quarter, side and back views plus four expressions",
+      "prompt": "Original character design reference sheet on a plain warm off-white paper background. The character, named Tally, is a classic stick figure drawn with thick, slightly brushy matte-black ink strokes for the torso, arms and legs (round line caps, no muscles, no clothing on the body), simple oval mitten hands and small rounded feet. A large, perfectly round head painted chalk white with a bold black ink outline, two tall black oval dot eyes, short expressive black brow strokes and a small line mouth; no nose, no ears, no hair. His only accessory is one long knitted mustard-yellow scarf (#F2B705) wrapped once around the neck, with two loose ends. Show four full-body views in a row (front, three-quarter, side, back) at equal height, and below them four head close-ups with different expressions (calm, worried, shocked with wide eyes, determined). Clean, consistent proportions: the head is about one quarter of total height. No text, no labels, no numbers, no grid lines."
+    },
+    "hero": {
+      "aspect": "9:16",
+      "description": "standing alone on a quiet painted city street at dusk, looking at the viewer, scarf moving in the wind",
+      "prompt": "Vertical cinematic shot: Tally stands alone in the middle of a quiet painted city street at dusk, wet asphalt reflecting warm streetlights, looking straight at the viewer with a calm, curious expression, scarf ends lifting in the wind. Painterly gouache world, flat ink-drawn Tally. Keep the lower quarter of the frame calm and uncluttered."
+    }
+  }
+}

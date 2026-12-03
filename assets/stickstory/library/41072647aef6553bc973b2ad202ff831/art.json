@@ -1,0 +1,21 @@
+{
+  "framing": "medium",
+  "scene": "The driver's mitten hand pushes a thick sealed cream envelope toward Tally. Tally's hands rise halfway and hesitate. Warm cabin light spills over them both. Cold blue depot behind.",
+  "place": "bus-depot-night",
+  "ref": "ba04345267adf358dc8e9b909b6794c5",
+  "character": "tally",
+  "faces": [
+    [
+      0.524,
+      0.351,
+      0.645,
+      0.422
+    ],
+    [
+      0.553,
+      0.485,
+      0.7,
+      0.565
+    ]
+  ]
+}

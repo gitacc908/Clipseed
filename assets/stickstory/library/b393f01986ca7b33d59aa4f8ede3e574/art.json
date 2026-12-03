@@ -1,0 +1,14 @@
+{
+  "framing": "medium",
+  "scene": "Tally stands at a cluttered wooden counter in a dusty used bookshop. A worn paperback is open in his mitten hands and a small lottery ticket slides out from between its yellowed pages. Warm afternoon sun comes through the window and dust motes float in the air. His brows are raised in surprise.",
+  "place": "used-bookshop-day",
+  "character": "tally",
+  "faces": [
+    [
+      0.455,
+      0.227,
+      0.771,
+      0.402
+    ]
+  ]
+}

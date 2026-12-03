@@ -18,9 +18,8 @@ const WIN_CLI = path.join(process.env.APPDATA || "", "npm", "node_modules", "@an
 export const CLAUDE_BIN = process.env.CLAUDE_BIN || (process.platform === "win32" && fs.existsSync(WIN_CLI) ? WIN_CLI : "claude");
 const WORK = path.join(os.tmpdir(), "motion-studio-claude");
 const TIMEOUT_MS = 20 * 60000; // длинная инструкция + большой Scene.tsx: обычно 2–6 мин
-const NO_OPUS_MS = 6 * 3600e3; // Opus недоступен аккаунту (не лимит, а нет доступа) — столько сразу идём на Sonnet
 // модель фонового Claude — выбор в панели «ИИ-аккаунт»: Sonnet (по умолчанию, высокий уровень усилий — расход лимита
-// в разы меньше) или Opus (сложные ролики; недоступен — тот же запрос на Sonnet). Хранится в .cache этого компьютера.
+// в разы меньше) или Opus (сложные ролики; только Opus — без перехода на Sonnet, недоступен — ошибка). Хранится в .cache этого компьютера.
 const MODEL_FILE = process.env.STUDIO_CLAUDE_MODEL || path.join(ROOT, ".cache", "claude-model");
 export const getModelChoice = () => { if (DEMO) return "gemini"; try { const m = fs.readFileSync(MODEL_FILE, "utf8").trim(); return ["opus", "local", "deepseek", "gemini", "codex", "grok"].includes(m) ? m : "sonnet"; } catch { return "codex"; } };
 export function setModelChoice(m) {
@@ -29,12 +28,12 @@ export function setModelChoice(m) {
   fs.writeFileSync(MODEL_FILE, m, "utf8");
   return m;
 }
-export const modelOrder = () => ({ opus: ["opus", "sonnet"], local: ["local"], deepseek: ["deepseek"], gemini: ["gemini"], codex: ["codex"], grok: ["grok"] })[getModelChoice()] ?? ["sonnet"];
+export const modelOrder = () => ({ opus: ["opus"], local: ["local"], deepseek: ["deepseek"], gemini: ["gemini"], codex: ["codex"], grok: ["grok"] })[getModelChoice()] ?? ["sonnet"];
 /** Модель не от Anthropic (локальная, DeepSeek, Gemini): без лимитов подписки Claude, правки — на ней же. */
 export const OTHER_MODELS = ["local", "deepseek", "gemini", "codex", "grok"];
 /** Из них видят картинки (контактные листы, кадры «Хроники») — им листы прикладываются к запросу (server/gemini.js). */
 export const SEES_IMAGES = ["gemini", "codex", "grok"];
-const SONNET_EFFORT = "high";
+const SONNET_EFFORT = "high"; // уровень усилий Claude (Sonnet и Opus), если запрос не задал свой
 
 // Локальная модель (выбор «local»): тот же Claude Code CLI, но запросы уходят в Ollama на этом компьютере —
 // без аккаунта, лимитов и интернета. Модель — своя сборка с длинным контекстом (ollama create … PARAMETER num_ctx 65536).
@@ -119,8 +118,8 @@ function once(prompt, model, task, effort = SONNET_EFFORT, timeoutMs = 0) {
   const args = ["-p", "--model", local ? LOCAL_MODEL : ds ? "opus" : model, "--output-format", "json", "--no-session-persistence",
     ...(other ? ["--tools", ""] : ["--tools", "Read", "--allowedTools", "Read", "--add-dir", path.resolve(SHOTS)]),
     "--system-prompt-file", sysFile, "--strict-mcp-config", "--setting-sources", "project"];
-  if (model === "sonnet") args.push("--effort", effort);
-  else if (!other) args.push("--fallback-model", "sonnet");
+  // уровень усилий — и для Opus: по умолчанию у Opus 5.5 он medium, для длинного Scene.tsx этого мало
+  if (!other) args.push("--effort", effort);
   const limitMs = timeoutMs || (local ? LOCAL_TIMEOUT_MS : TIMEOUT_MS);
   return new Promise((resolve, reject) => {
     const child = spawn(CLAUDE_BIN, args, { cwd: WORK, windowsHide: true, env: local ? localEnv() : ds ? deepseekEnv() : cliEnv() });
@@ -165,9 +164,6 @@ export function explain(msg) {
   if (/log ?in|logged|auth|\/login/i.test(msg)) return `Claude Code не вошёл в аккаунт: войдите в панели «🤖 ИИ-аккаунт» окна студии. (${msg})`;
   return msg;
 }
-// нет доступа именно к модели (тариф, регион, права ключа) — в отличие от лимита и временных сбоев
-const noModelAccess = (msg) => /model|not (available|supported|allowed|enabled)|permission|access|forbidden|\b40[34]\b|plan/i.test(msg) && !/overload|timeout|timed out|network|ECONN|\b5\d\d\b/i.test(msg) && limitReset(msg) === undefined;
-let noOpusUntil = 0;
 
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 /**
@@ -198,7 +194,7 @@ const hhmm = (ms) => new Date(ms).toLocaleTimeString("ru-RU", { hour: "2-digit",
  * Запрос к модели из панели (getModelChoice): Sonnet; или Opus, при ошибке — Sonnet. onStage(текст) показывает ход в окне.
  * Лимит подписки исчерпан у обеих моделей — ждёт, пока он обновится (время из ответа Claude + 2 мин; не сказано —
  * 30 мин), и повторяет тот же запрос; дольше суток — ошибка (недельный лимит): продолжать вручную.
- * only — свой список моделей (правки на Sonnet ради лимита: ["sonnet"]).
+ * only — свой список моделей (правки на Sonnet ради лимита: ["sonnet"]); выбран Opus — всё только на Opus, only не действует.
  * timeoutMs — свой срок на один ответ (проверка кадров — минуты, а не 20 мин); noWait — лимит исчерпан: ошибка сразу, без ожидания
  * сброса (проверка кадров идёт внутри рендера — ждать часами нельзя, подбор обойдётся без неё).
  */
@@ -209,13 +205,13 @@ export const spent = { usd: 0 };
 export async function askClaude(prompt, task, onStage = () => {}, { only, effort, needsClaude, timeoutMs = 0, noWait = false } = {}) {
   for (let waits = 0; ; waits++) {
     let last, limited;
-    // лучшая модель, если она доступна аккаунту; нет — сразу Sonnet (подписка без Opus, ключ без доступа к Opus)
+    // выбран Opus — каждый запрос (написание, правки, проверка кадров) только на Opus, без перехода на Sonnet
     // выбрана локальная модель или DeepSeek — всё на ней, и правки тоже (only — экономия лимита Claude, им он не нужен);
     // кроме запросов с картинками (needsClaude): эти модели картинки не смотрят
     const choice = getModelChoice();
     const other = OTHER_MODELS.includes(choice) && (!needsClaude || SEES_IMAGES.includes(choice));
     const claudeOnly = (ms) => ms.filter((m) => !OTHER_MODELS.includes(m));
-    const models = other ? [choice] : only?.length ? only : Date.now() < noOpusUntil ? claudeOnly(modelOrder()).filter((m) => m !== "opus") : claudeOnly(modelOrder());
+    const models = other ? [choice] : choice === "opus" ? ["opus"] : only?.length ? only : claudeOnly(modelOrder());
     for (const model of models.length ? models : ["sonnet"]) {
       throwIfStopped(task);
       onStage(`${modelLabel(model)} пишет ответ…`);
@@ -224,7 +220,6 @@ export async function askClaude(prompt, task, onStage = () => {}, { only, effort
         last = e;
         throwIfStopped(task);
         if (task?.cancelled || OTHER_MODELS.includes(model) ||/не вошёл|Не удалось запустить|Ключ API не подошёл|закончились деньги/.test(e.message)) throw e;
-        if (model === "opus" && noModelAccess(e.message)) noOpusUntil = Date.now() + NO_OPUS_MS;
         const r = limitReset(e.message);
         limited = r === undefined ? undefined : r; // ждать — только если и последняя модель упёрлась в лимит
       }

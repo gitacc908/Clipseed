@@ -14,7 +14,7 @@ The launcher starts the server on loopback and opens the browser. Its default ad
 
 ## Create a reel
 
-1. Choose **Topic prompt**, **Story premise**, or **Paste script**. A story premise selects Second Look. The other public styles are Chalkboard Gym and Anime Explainer.
+1. Choose **Topic prompt**, **Story premise**, or **Paste script**. A story premise selects Clue & Choice. The other public styles are Chalkboard Gym and Anime Explainer.
 2. Choose the style and audio. Chatterbox is the default narrator. Mira uses her assigned English reference. Manual cues open a field for giving the writer specific shot or pacing instructions.
 3. Press **Make video**. The Render tab follows the writer, artwork, audio, and render job. Open a completed export to play or download the MP4. The arrow in its player opens that moment in Motion Lab.
 
