@@ -113,8 +113,8 @@ function beatOf(b, line, where, casting, from) {
   else {
     const v = tidy(b.cue);
     const at = v ? cueAt(line, v) : -1;
-    if (!v || /\s/u.test(v) || at < 0) throw Error(`${where}: cue "${v}" must be one exact word from its passage.`);
-    if (at <= from.at) throw Error(`${where}: cue "${v}" must come later in the passage than the previous cue.`);
+    if (!v || /\s/u.test(v) || at < 0) { if (from.lenient) return null; throw Error(`${where}: cue "${v}" must be one exact word from its passage.`); }
+    if (at <= from.at) { if (from.lenient) return null; throw Error(`${where}: cue "${v}" must come later in the passage than the previous cue.`); }
     beat.cue = v;
     from.at = at;
   }
@@ -171,15 +171,16 @@ function beatOf(b, line, where, casting, from) {
   return scene;
 }
 
-export function parseShots(answer, lines, offset, casting, chapters = null) {
+// lenient (the last attempt): a later beat whose cut word is wrong or out of order is dropped instead of failing the chunk.
+export function parseShots(answer, lines, offset, casting, chapters = null, lenient = false) {
   const data = readBoardJSON(answer);
   if (!Array.isArray(data?.shots) || data.shots.length !== lines.length) throw Error(`Return exactly ${lines.length} shots, one per passage.`);
   let inserts = -2;
   return data.shots.map((s, i) => {
     const where = `Passage ${offset + i + 1}`;
     if (!Array.isArray(s?.beats) || s.beats.length < 1 || s.beats.length > 8) throw Error(`${where}: give 1–8 beats.`);
-    const from = { first: true, at: -1 };
-    const beats = s.beats.map((b, k) => beatOf(b, lines[i], `${where}, beat ${k + 1}`, casting, from));
+    const from = { first: true, at: -1, lenient };
+    const beats = s.beats.map((b, k) => beatOf(b, lines[i], `${where}, beat ${k + 1}`, casting, from)).filter(Boolean);
     const n = beats.filter((b) => b.insert).length;
     if (n > 1) throw Error(`${where}: at most one insert per passage.`);
     if (n && inserts === i - 1) throw Error(`${where}: no inserts in consecutive passages.`);
@@ -202,7 +203,7 @@ async function ask(prompt, parse, task, onStage, stage, askFn) {
     const reply = await askFn(prompt + feedback, task, onStage);
     throwIfStopped(task);
     if (Number.isFinite(reply.cost)) cost += reply.cost; else priced = false;
-    try { return { value: parse(reply.text), model: reply.model, cost: priced ? cost : undefined }; }
+    try { return { value: parse(reply.text, attempt === 2), model: reply.model, cost: priced ? cost : undefined }; }
     catch (e) {
       if (attempt === 2) throw e;
       feedback = "\nYour previous answer was rejected: " + e.message + " Return the corrected complete JSON.";
@@ -263,7 +264,7 @@ export async function writeChronicleBoard(params, task, onStage = () => {}, askF
     await Promise.all(Array.from({ length: Math.min(4, chunks.length) }, async () => {
       while (next < chunks.length) {
         const j = next++, offset = chunks[j], slice = lines.slice(offset, offset + CHUNK);
-        parts[j] = await ask(shotsPrompt(slice, offset, casting.value, params, chapters), (a) => parseShots(a, slice, offset, casting.value, chapters), task,
+        parts[j] = await ask(shotsPrompt(slice, offset, casting.value, params, chapters), (a, last) => parseShots(a, slice, offset, casting.value, chapters, last), task,
           onStage, `planning the shots ${Math.min(++done, chunks.length)}/${chunks.length}`, askFn);
       }
     }));

@@ -122,3 +122,9 @@ test("Chronicle may run up to 20 minutes; other styles keep 10", async () => {
   assert.equal(maxSeconds("chronicle"), 1200);
   assert.equal(maxSeconds("anime"), 600);
 });
+
+test("on the last attempt a beat with a bad cut word is dropped, not fatal", () => {
+  const answer = JSON.stringify({ shots: [shot([scene(), scene({ cue: "Archimedes" }), scene({ cue: "city" })]), shot([scene()])] });
+  assert.throws(() => parseShots(answer, lines, 0, casting), /later in the passage/);
+  assert.equal(parseShots(answer, lines, 0, casting, null, true)[0].beats.length, 2);
+});
