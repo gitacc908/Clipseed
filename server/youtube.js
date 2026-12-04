@@ -113,13 +113,16 @@ export function thumbnailSpec(shots, assets, text) {
  * Build the extras for a finished render. props: the render's props.json; shots: its storyboard;
  * publicDir: where the props' files live. Returns { srt, description, thumbnail (a jpg path) or null }.
  */
+// "Hannibal: ..." or "Hannibal — ..." splits; a hyphen inside a word ("Flower-Boat") does not.
+const lead = (title) => title.split(/:|\s[—–-]\s/)[0].trim();
+
 export async function youtubeExtras({ props, shots, publicDir, workDir }) {
   const offset = Number(props.voiceDelay) || 0;
   const segments = props.segments ?? [];
   const title = String(props.title || "").trim() || segments[0]?.text.split(/(?<=[.!?])\s/)[0] || "";
-  const chapterList = chapters(shots, segments, offset, titleCase(title.split(/[:—–-]/)[0].trim()) || "Introduction");
+  const chapterList = chapters(shots, segments, offset, titleCase(lead(title)) || "Introduction");
   const srt = subtitles(segments, offset);
-  const text = String(props.subtitle || "").trim() || title.split(/[:—–-]/)[0].trim();
+  const text = String(props.subtitle || "").trim() || lead(title);
   let thumbnail = null;
   const spec = props.chronicle && thumbnailSpec(shots, props.chronicle, text);
   if (spec) {

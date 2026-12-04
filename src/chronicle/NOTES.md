@@ -9,16 +9,20 @@ prompt: style prompts live in `prompts/styles/chronicle.md`.
 |---|---|---|
 | 1. Look test | Diorama sets and puppet poses from MuAPI, cut out, eyes found for blinks, sets upscaled ×2 | done |
 | 2. Studio pilot | Casting, then shot planning in chunks (`server/board/chronicle.js`), renderer `src/chronicle` | done (Hannibal, 2:52) |
-| 3. Long form | Per-style cap (`MAX_SECONDS_BY_THEME`, 20 min); over 6 min the script is an outline, then chapters (`server/topic-narration.js`); chapter titles become title cards | code done, **no real long run yet** |
+| 3. Long form | Per-style cap (`MAX_SECONDS_BY_THEME`, 20 min); over 6 min: outline, then chapters, then script doctor (`server/topic-narration.js`); chapter titles become title cards; the video ends with the narration | done (Ching Shih, 13:39) |
 | 4. YouTube extras | Subtitles, a description with chapters and a thumbnail in `renders/youtube/<video>/` (`server/youtube.js`); default music track | done |
 
 The steps were a way to split up the build. Clipseed has no concept of phases.
 
 ## Known gaps
 
-- No real 15–20 minute run yet. Untested at that length: casting with at most 8 cast and 14 sets, Chatterbox time on the
-  1080 Ti, render memory, and whether chapters join smoothly.
-- Chapters are written in parallel from a shared outline. There is no pass that smooths the joins between them.
+- First long run (Ching Shih, 2026-12-04): 2,619 words → 13:38 of voice for a 15 min target (the storyteller reads ~190 wpm
+  with pauses, not 155). Retune the words-per-minute so the target length is hit.
+- Art by Codex: 55 images in ~35 min, consistent poses. No MuAPI cost.
+- A Studio job's script and storyboard are only saved until the job succeeds: to re-render a finished video, send its
+  `.jobs/<id>/Scene.tsx` and passages to `/api/render` (a fresh Studio job would write a new script).
+- An unattended NVIDIA driver update breaks CUDA until reboot (Chatterbox and the upscaler need it).
+- Chapters are written in parallel from a shared outline; the script doctor then fixes the joins (19 rewrites on the first run).
 - Art isn't reviewed: an elephant came out standing upright, and a harbour set was drawn from above.
 - The extras are only on disk; Studio has no view or download for them.
 - Lyria 3 Pro on MuAPI fails because of a price cap on their side (it costs $0.12 against a $0.08 limit). Music comes from Suno V5 for $0.10 a track.

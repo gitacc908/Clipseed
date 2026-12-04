@@ -32,3 +32,11 @@ test("too few chapters give none (YouTube needs three)", () => {
   const segments = [seg("One short passage.", 0), seg("Another one.", 30)];
   assert.deepEqual(chapters(segments.map(() => ({ beats: [{}] })), segments), []);
 });
+
+test("a hyphen inside a word does not cut the title", async () => {
+  const { youtubeExtras } = await import("../server/youtube.js");
+  const segments = [0, 20, 40, 60].map((t, i) => ({ start: t, end: t + 19, text: `Passage ${i}.`, words: [{ w: `Passage`, start: t, end: t + 1 }] }));
+  const shots = segments.map((_, i) => ({ beats: i ? [{ title: `Part ${i}` }] : [{}] }));
+  const r = await youtubeExtras({ props: { title: "The Flower-Boat Girl Who Commanded 17,000 Pirates", segments }, shots, publicDir: ".", workDir: "." });
+  assert.equal(r.chapters[0].name, "The Flower-Boat Girl Who Commanded 17,000 Pirates");
+});

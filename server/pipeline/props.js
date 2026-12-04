@@ -30,7 +30,9 @@ export async function propsStage(ctx) {
   const intro = P.intro || 0;
   const lead = LEAD + intro; // голос начинается после заставки
   let duration;
-  if (P.durationMode === "manual" || !voiceDur) duration = P.durationSeconds;
+  // Chronicle: the chosen length sets how long the script is written; the video ends with the narration.
+  const manual = P.durationMode === "manual" && !(P.theme === "chronicle" && voiceDur);
+  if (manual || !voiceDur) duration = P.durationSeconds;
   else duration = voiceDur + lead + (P.secondLook ? Math.max(1.5,TAIL) : TAIL);
   if (P.secondLook && P.artTopic && P.durationMode !== "manual") duration = Math.max(15,duration);
   if (P.secondLook && voiceDur && duration < lead + voiceDur)
