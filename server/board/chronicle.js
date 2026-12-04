@@ -8,7 +8,7 @@ import { throwIfStopped } from "../operation.js";
 import { artworkCheckpoint } from "../artwork-review.js";
 import { splitText } from "../pipeline/segments.js";
 import { readBoardJSON } from "./artwork-repair.js";
-import { CHRONICLE_POSES, drawChronicleArt } from "../chronicle-art.js";
+import { CHRONICLE_POSES, chronicleArtProvider, drawChronicleArt } from "../chronicle-art.js";
 
 export const CHRONICLE_MOODS = ["calm", "tense", "epic", "funny", "sad"];
 export const FRAMINGS = ["wide", "medium", "close"];
@@ -289,7 +289,7 @@ export async function writeChronicleBoard(params, task, onStage = () => {}, askF
     cast: saved.casting.cast.filter((c) => poses.has(c.key)).map((c) => ({ ...c, poses: [...poses.get(c.key)] })),
   }, task, onStage, (m) => task.log?.push(m));
   throwIfStopped(task);
-  task.log?.push(`Chronicle · ${usedSets.size} sets, ${poses.size} cast, MuAPI $${art.cost.toFixed(2)}`);
+  task.log?.push(`Chronicle · ${usedSets.size} sets, ${poses.size} cast, art by ${chronicleArtProvider() === "muapi" ? `MuAPI $${art.cost.toFixed(2)}` : "Codex"}`);
   const shots = saved.shots.map((s) => ({ ...s, beats: s.beats.map((b) => b.set ? {
     ...b, set: art.sets[b.set], cast: b.cast.map(({ key: k, ...c }) => ({ art: art.cast[k], ...c })),
     ...(b.label ? { label: { text: b.label.text, on: b.label.on === "set" ? "set" : art.cast[b.label.on] } } : {}),

@@ -10,6 +10,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { ROOT, PYTHON } from "./config.js";
 import { muapiImage, muapiUpload } from "./muapi.js";
+import { askCodex } from "./codex.js";
 import { throwIfStopped } from "./operation.js";
 import { codexJSON } from "./artwork-review.js";
 import { chatterboxPython } from "./chatterbox.js";
@@ -59,13 +60,26 @@ function limiter(n) {
 const writeJSON = (file, data) => { fs.writeFileSync(file + ".tmp", JSON.stringify(data, null, 2)); fs.renameSync(file + ".tmp", file); };
 const readJSON = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
-/** Draw one image with up to two attempts; MuAPI submits are billable, so a failure is retried once at most. */
-async function generate(endpoint, body, task, note, what) {
+// Who draws: Codex image generation through the ChatGPT login (default, no per-image charge) or MuAPI nano-banana
+// (CHRONICLE_ART_PROVIDER=muapi, billed per image).
+export const chronicleArtProvider = () => (process.env.CHRONICLE_ART_PROVIDER === "muapi" ? "muapi" : "codex");
+const SHAPE = { "16:9": "Landscape format, as wide as possible.", "4:3": "Landscape format.", "3:4": "Portrait format, taller than wide." };
+
+/** Draw one image with up to two attempts. reference: a local image the new one must match (a cast master).
+ *  Returns { bytes, cost }. */
+async function draw({ prompt, aspect, reference }, task, note, what) {
+  const muapi = chronicleArtProvider() === "muapi";
+  const upload = muapi && reference ? await muapiUpload(reference) : null;
   let failure;
   for (let attempt = 0; attempt < 2; attempt++) {
     throwIfStopped(task);
-    try { return await muapiImage(endpoint, body, task); }
-    catch (e) { failure = e; throwIfStopped(task); note(`Chronicle · redrawing ${what} after: ${String(e.message).slice(0, 160)}`); }
+    try {
+      if (muapi) return await muapiImage(reference ? "nano-banana-edit" : "nano-banana",
+        { prompt, aspect_ratio: aspect, ...(upload ? { images_list: [upload] } : {}) }, task);
+      const out = await askCodex({ system: "", user: `${prompt}\n${SHAPE[aspect] ?? ""}${reference ? "\nThe attached image is the reference." : ""}\nUse the image generation tool exactly once and return the generated PNG path.` },
+        task, { generateImage: true, imageReference: reference });
+      return { bytes: fs.readFileSync(out.image), cost: 0 };
+    } catch (e) { failure = e; throwIfStopped(task); note(`Chronicle · redrawing ${what} after: ${String(e.message).slice(0, 160)}`); }
   }
   throw Error(`Chronicle artwork failed (${what}): ${failure.message}`);
 }
@@ -75,7 +89,7 @@ async function drawSet(look, task, note) {
   const dest = library("sets", id);
   if (fs.existsSync(path.join(dest, "art.json"))) return { id, cost: 0, reused: true };
   fs.mkdirSync(library("sets"), { recursive: true });
-  const out = await generate("nano-banana", { prompt: `${SET}\nThe set: ${look}`, aspect_ratio: "16:9" }, task, note, "a set");
+  const out = await draw({ prompt: `${SET}\nThe set: ${look}`, aspect: "16:9" }, task, note, "a set");
   const tmp = fs.mkdtempSync(library("sets", ".build-"));
   try {
     fs.writeFileSync(path.join(tmp, "raw"), out.bytes);
@@ -145,7 +159,7 @@ async function drawCast(member, poses, task, note, run) {
   };
   const master = path.join(dir, "master.png");
   if (!fs.existsSync(master) || !read().poses.stand) {
-    const out = await run(() => generate("nano-banana", { prompt: `Original character design for a storybook history animation. ${body} The character: ${member.look}. ${poses_.stand} ${CUTOUT}`, aspect_ratio: animal ? "4:3" : "3:4" }, task, note, member.name));
+    const out = await run(() => draw({ prompt: `Original character design for a storybook history animation. ${body} The character: ${member.look}. ${poses_.stand} ${CUTOUT}`, aspect: animal ? "4:3" : "3:4" }, task, note, member.name));
     cost += out.cost ?? 0;
     fs.writeFileSync(master + ".tmp", out.bytes);
     fs.renameSync(master + ".tmp", master);
@@ -154,11 +168,10 @@ async function drawCast(member, poses, task, note, run) {
   const missing = [...new Set(poses)].filter((p) => p !== "stand" && poses_[p] && !read().poses[p]);
   reused += [...new Set(poses)].filter((p) => p !== "stand" && read().poses[p]).length;
   if (missing.length) {
-    const ref = await muapiUpload(master);
     await Promise.all(missing.map(async (pose) => {
-      const out = await run(() => generate("nano-banana-edit", {
+      const out = await run(() => draw({
         prompt: `Same character, identical design, proportions, colours, outfit and render style as the reference image. ${body} ${poses_[pose]} ${CUTOUT}`,
-        images_list: [ref], aspect_ratio: animal ? "4:3" : "3:4" }, task, note, `${member.name} (${pose})`));
+        reference: master, aspect: animal ? "4:3" : "3:4" }, task, note, `${member.name} (${pose})`));
       cost += out.cost ?? 0;
       await register(pose, out.bytes);
     }));
