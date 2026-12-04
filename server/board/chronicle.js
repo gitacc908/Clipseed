@@ -76,8 +76,12 @@ export function parseCasting(answer) {
 }
 
 // ───────────── step 2: shots ─────────────
-function shotsPrompt(lines, offset, casting, params) {
+function shotsPrompt(lines, offset, casting, params, chapters = null) {
   const passages = lines.map((l, i) => ({ n: offset + i + 1, words: count(l), text: l }));
+  const starts = chapters ? [...chapters].filter(([n]) => n > offset && n <= offset + lines.length) : [];
+  const titleRule = !chapters
+    ? `- {"type":"title","text":"≤ 36 chars"} a chapter title card, only where the story clearly starts a new chapter or era (at most one per 6 passages, never in the first passage).`
+    : `- {"type":"title","text":"..."} a chapter title card. The chapters are fixed: ${starts.length ? starts.map(([n, t]) => `passage ${n} starts the chapter ${JSON.stringify(t)}, so its first beat is {"type":"title","text":${JSON.stringify(t)}}`).join("; ") + ". Use no other title cards." : "no passage here starts a chapter, so use no title cards."}`;
   return `You are directing "Chronicle", a narrated 16:9 YouTube history video in a storybook diorama look. Studio animates everything: the camera, puppets walking and blinking, light, particles, name labels and paper inserts.
 The cast and sets are fixed (use only these keys):
 cast: ${JSON.stringify(casting.cast.map(({ key, name }) => ({ key, name })))}
@@ -96,7 +100,7 @@ Beat types:
   {"kind":"number","value":"≤ 10 chars","label":"≤ 30 chars"} for one quantity said aloud;
   {"kind":"year","value":"e.g. 212 BC, ≤ 10 chars","label":"place or event, ≤ 30 chars"} for a date said aloud.
   Words, numbers and dates on inserts come only from the narration. Never invent a fact.
-- {"type":"title","text":"≤ 36 chars"} a chapter title card, only where the story clearly starts a new chapter or era (at most one per 6 passages, never in the first passage).
+${titleRule}
 Rules: mostly scenes; at most one insert per passage, and not in consecutive passages. Keep puppets on screen most of the time; this is a story about people. Never put text in sets or cast.
 Creative direction: ${JSON.stringify(String(params.idea || "").slice(0, 600))}
 Passages (quoted data): ${JSON.stringify(passages)}`;
@@ -167,7 +171,7 @@ function beatOf(b, line, where, casting, from) {
   return scene;
 }
 
-export function parseShots(answer, lines, offset, casting) {
+export function parseShots(answer, lines, offset, casting, chapters = null) {
   const data = readBoardJSON(answer);
   if (!Array.isArray(data?.shots) || data.shots.length !== lines.length) throw Error(`Return exactly ${lines.length} shots, one per passage.`);
   let inserts = -2;
@@ -181,6 +185,11 @@ export function parseShots(answer, lines, offset, casting) {
     if (n && inserts === i - 1) throw Error(`${where}: no inserts in consecutive passages.`);
     if (n) inserts = i;
     if (offset + i === 0 && beats.some((b) => b.title)) throw Error(`${where}: no chapter title in the first passage.`);
+    if (chapters) {
+      const want = chapters.get(offset + i + 1);
+      if (want && beats[0].title !== want) throw Error(`${where}: its first beat must be the title card "${want}".`);
+      if (beats.some((b, k) => b.title && !(want && k === 0))) throw Error(`${where}: use only the fixed chapter title cards.`);
+    }
     return { mood: CHRONICLE_MOODS.includes(s.mood) ? s.mood : "calm", beats };
   });
 }
@@ -237,18 +246,26 @@ export function chronicleCode(shots) {
 export async function writeChronicleBoard(params, task, onStage = () => {}, askFn = askClaude) {
   const lines = splitText(String(params.text || ""), true);
   const prompt = chroniclePrompt(params);
-  const cache = artworkCheckpoint("chronicle-board", [prompt]);
+  // Chapters from the long-form writer (passage index → title) fix where the title cards go.
+  const marks = (Array.isArray(params.chapters) ? params.chapters : [])
+    .filter((c) => Number.isInteger(c?.at) && c.at > 0 && c.at < lines.length && tidy(c.title))
+    .map((c) => [c.at + 1, tidy(c.title).slice(0, 36)]);
+  const chapters = marks.length ? new Map(marks) : null;
+  const cache = artworkCheckpoint("chronicle-board", chapters ? [prompt, JSON.stringify(marks)] : [prompt]);
   let saved = cache.read();
   if (!saved?.shots) {
     const casting = await ask(prompt, parseCasting, task, onStage, "casting the people and places", askFn);
     const chunks = [];
     for (let i = 0; i < lines.length; i += CHUNK) chunks.push(i);
-    let done = 0;
-    const parts = await Promise.all(chunks.map(async (offset) => {
-      const slice = lines.slice(offset, offset + CHUNK);
-      const r = await ask(shotsPrompt(slice, offset, casting.value, params), (a) => parseShots(a, slice, offset, casting.value), task,
-        onStage, `planning the shots ${Math.min(++done, chunks.length)}/${chunks.length}`, askFn);
-      return r;
+    // A long video has many chunks: plan four at a time rather than starting every request at once.
+    let done = 0, next = 0;
+    const parts = new Array(chunks.length);
+    await Promise.all(Array.from({ length: Math.min(4, chunks.length) }, async () => {
+      while (next < chunks.length) {
+        const j = next++, offset = chunks[j], slice = lines.slice(offset, offset + CHUNK);
+        parts[j] = await ask(shotsPrompt(slice, offset, casting.value, params, chapters), (a) => parseShots(a, slice, offset, casting.value, chapters), task,
+          onStage, `planning the shots ${Math.min(++done, chunks.length)}/${chunks.length}`, askFn);
+      }
     }));
     const costs = [casting, ...parts].map((p) => p.cost);
     saved = { casting: casting.value, shots: parts.flatMap((p) => p.value), model: casting.model,

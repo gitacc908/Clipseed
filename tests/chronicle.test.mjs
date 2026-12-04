@@ -80,3 +80,45 @@ test("poses stay within budget and animals keep animal poses", () => {
   assert.ok(used("extra").size <= 4);
   for (const p of used("elephant")) assert.ok(["stand", "walk", "happy", "sad", "angry"].includes(p), p);
 });
+
+test("fixed chapters put their title card first and allow no others", async () => {
+  const { parseShots: parse } = await import("../server/board/chronicle.js");
+  const chapters = new Map([[2, "The King's Crown"]]);
+  const good = JSON.stringify({ shots: [shot([scene()]), shot([{ type: "title", text: "The King's Crown" }, scene({ cue: "king" })])] });
+  assert.equal(parse(good, lines, 0, casting, chapters)[1].beats[0].title, "The King's Crown");
+  const missing = JSON.stringify({ shots: [shot([scene()]), shot([scene()])] });
+  assert.throws(() => parse(missing, lines, 0, casting, chapters), /title card/);
+  const extra = JSON.stringify({ shots: [shot([scene()]), shot([{ type: "title", text: "The King's Crown" }, { type: "title", text: "Another", cue: "king" }])] });
+  assert.throws(() => parse(extra, lines, 0, casting, chapters), /fixed chapter/);
+});
+
+test("long Chronicle narration is planned in chapters and written per chapter", async () => {
+  const { writeTopicNarration, spokenLength, chapterPlan } = await import("../server/topic-narration.js");
+  const params = { theme: "chronicle", fromTopic: true, text: "Hannibal", durationMode: "manual", durationSeconds: 900, sourceLanguage: "en" };
+  const length = spokenLength(params), plan = chapterPlan(length);
+  assert.equal(length.seconds, 900);
+  assert.equal(plan.chapters, 9);
+  const passage = (n) => Array.from({ length: 30 }, (_, k) => `word${n}x${k}`).join(" ") + ".";
+  const per = Math.round(plan.words / 30);
+  const asks = [];
+  const result = await writeTopicNarration(params, async (prompt, stage) => {
+    asks.push(stage);
+    if (stage === "Chapter outline") return JSON.stringify({ language: "en", question: "Why did he lose?",
+      chapters: Array.from({ length: plan.chapters }, (_, i) => ({ title: `Chapter ${i + 1}`, covers: "events", ends: "a hook" })) });
+    if (stage === "Script doctor") return JSON.stringify({ verdict: "The second chapter repeated the first.", fixes: [{ n: 2, text: passage(999) }] });
+    const i = Number(stage.match(/Chapter (\d+)/)[1]);
+    return JSON.stringify({ beats: Array.from({ length: per }, (_, k) => passage(i * 100 + k)) });
+  });
+  assert.equal(asks.length, 2 + plan.chapters);
+  assert.equal(result.text.split("\n\n")[1], passage(999));
+  assert.match(result.scriptNotes, /^1 passages rewritten/);
+  assert.equal(result.text.split("\n\n").length, per * plan.chapters);
+  assert.deepEqual(result.chapters.slice(0, 3), [{ title: "Chapter 1", at: 0 }, { title: "Chapter 2", at: per }, { title: "Chapter 3", at: per * 2 }]);
+  assert.ok(result.text.startsWith(passage(100)));
+});
+
+test("Chronicle may run up to 20 minutes; other styles keep 10", async () => {
+  const { maxSeconds } = await import("../server/config.js");
+  assert.equal(maxSeconds("chronicle"), 1200);
+  assert.equal(maxSeconds("anime"), 600);
+});

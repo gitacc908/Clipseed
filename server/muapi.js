@@ -25,7 +25,7 @@ async function call(url, init = {}) {
   const body = await res.text();
   let data;
   try { data = JSON.parse(body); } catch { data = { raw: body.slice(0, 300) }; }
-  if (!res.ok) throw Error(`MuAPI ${res.status}: ${JSON.stringify(data).slice(0, 300)}`);
+  if (!res.ok) throw Object.assign(Error(`MuAPI ${res.status}: ${JSON.stringify(data).slice(0, 300)}`), { data });
   return data;
 }
 
@@ -57,7 +57,9 @@ export async function muapiImage(endpoint, body, task = {}) {
     await new Promise((r) => setTimeout(r, 4000));
     throwIfStopped(task);
     let res;
-    try { res = await call(`${BASE}/predictions/${id}/result`); } catch { continue; } // a poll can be retried
+    // A poll can be retried, unless it answers with the failed job itself (an error status with the job in detail).
+    try { res = await call(`${BASE}/predictions/${id}/result`); } catch (e) { if (!e.data?.detail?.status) continue; res = e.data; }
+    if (res?.detail && typeof res.detail === "object" && !res.status) res = res.detail;
     const status = String(res.status || "").toLowerCase();
     if (status === "completed") {
       const out = await fetch(res.outputs[0], { signal: AbortSignal.timeout(120000) });

@@ -15,7 +15,7 @@ import { requestedVoiceMode } from "./voiceapi.js";
 import { chatterboxLanguage } from "./chatterbox.js";
 import { parseShot, lintFitness, loadLibrary } from "./fitness.js";
 import { isArchivedStyle, isFitness, requestStyle } from "./styles.js";
-import { DEFAULT_VOICE, SILENT_SLOWER, INTRO_DEFAULT, MAX_SECONDS, MUSIC, DEFAULT_MUSIC_BY_THEME, VOICE_UPLOADS } from "./config.js";
+import { DEFAULT_VOICE, SILENT_SLOWER, INTRO_DEFAULT, MAX_SECONDS, maxSeconds, MUSIC, DEFAULT_MUSIC_BY_THEME, VOICE_UPLOADS } from "./config.js";
 
 export function dims(format, quality) {
   const short = { 720: 720, 1080: 1080, 2160: 2160 }[quality] || 1080;
@@ -182,7 +182,7 @@ export function normalize(b, { savedScene = false } = {}) {
     durationSeconds: num(
       b.durationSeconds ?? b.durationInSeconds,
       3,
-      MAX_SECONDS,
+      maxSeconds(style.id),
       10,
     ),
     music,

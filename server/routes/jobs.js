@@ -8,7 +8,7 @@ import path from "path";
 import { num, sign, fail, allowCors } from "../util.js";
 import { workoutCatalog, workoutThumbnail, workoutViews } from "../fitness/workout.js";
 import { stylesByWeeklyUse } from "../styles.js";
-import { PYTHON, MAX_SECONDS, DEFAULT_VOICE, VOICES, RENDERS, MUSIC, DEFAULT_MUSIC_BY_THEME, PREVIEW, VOICE_UPLOADS, abs, privateNiches } from "../config.js";
+import { PYTHON, MAX_SECONDS, MAX_SECONDS_BY_THEME, DEFAULT_VOICE, VOICES, RENDERS, MUSIC, DEFAULT_MUSIC_BY_THEME, PREVIEW, VOICE_UPLOADS, abs, privateNiches } from "../config.js";
 import { topicGuide } from "../topic-narration.js";
 import { agentGuide } from "../guide.js";
 import { run } from "../proc.js";
@@ -70,6 +70,7 @@ router.get("/api/options", (req, res) => {
     workoutViews,
     animeCharacters: listAnimePacks(),
     maxSeconds: MAX_SECONDS,
+    maxSecondsByTheme: MAX_SECONDS_BY_THEME,
     defaultVoice: DEFAULT_VOICE,
     defaultVoiceMode: DEFAULT_VOICE_MODE,
     // режим демо (server/demo.js): окно прячет служебное и считает знаки текста

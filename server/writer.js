@@ -114,6 +114,7 @@ export async function writeScene(params, task, onStage) {
     return reply.text;
   });
   task.text = narration.text;
+  if (narration.scriptNotes && !prior) task.log?.push("Script doctor · " + narration.scriptNotes);
   if (checkpoint && !prior) checkpoint.save({ narration });
   const approved = await ensurePlot({ ...params, plot: prior?.plot ?? params.plot, ...narration, artTopic:params.text, fromTopic: false, gymFromTopic: false, animeTopic: false }, task);
   throwIfStopped(task);

@@ -24,13 +24,13 @@ import { RENDER_META } from "../renders.js";
 import { stageRenderText, publishRender, discardRender } from "../render-output.js";
 import { metrics } from "../metrics.js";
 import fs from "fs";
-import { RENDERS } from "../config.js";
-import { inspectScene } from "../motion-lab/moments.js";
-import { youtubeExtras } from "../youtube.js";
 
 /** Chronicle: subtitles, a description with chapters and a thumbnail in renders/youtube/<video>/, published with the video. */
 async function stageYoutubeExtras(ctx) {
   const { job, P } = ctx;
+  // Loaded only for Chronicle renders, so the pipeline's own imports stay as they were.
+  const [{ RENDERS }, { inspectScene }, { youtubeExtras }] = await Promise.all([
+    import("../config.js"), import("../motion-lab/moments.js"), import("../youtube.js")]);
   const props = JSON.parse(fs.readFileSync(ctx.propsPath, "utf8"));
   const shots = inspectScene(P.code, "chronicle").shots ?? [];
   const extras = await youtubeExtras({ props, shots, publicDir: ctx.publicDir, workDir: ctx.output.dir });

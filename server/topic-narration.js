@@ -1,6 +1,6 @@
 import { STYLES } from "./styles.js";
 import { num } from "./util.js";
-import { MAX_SECONDS } from "./config.js";
+import { maxSeconds } from "./config.js";
 
 // Topic requests carry an explicit flag. Script, multipart and workout-row inputs already have narration.
 export function isTopicRequest(params) {
@@ -56,11 +56,11 @@ const examples = {
 };
 
 // At the reference English voice's +8% setting, about 220 words including beat pauses fills a minute.
-function spokenLength({theme, rate, durationMode, durationSeconds, durationInSeconds}) {
+export function spokenLength({theme, rate, durationMode, durationSeconds, durationInSeconds}) {
   // Chronicle is long-form: the chosen length (default 3 minutes) at a storyteller's ~155 words a minute, ~30 words a passage.
   if (theme === "chronicle") {
     const manual = durationMode === "manual";
-    const seconds = manual ? num(durationSeconds ?? durationInSeconds, 30, MAX_SECONDS, 180) : 180;
+    const seconds = manual ? num(durationSeconds ?? durationInSeconds, 30, maxSeconds("chronicle"), 180) : 180;
     const target = Math.round(155 * seconds / 60);
     return { manual: true, seconds, minBeats: Math.max(2, Math.round(target / 40)), maxBeats: Math.max(3, Math.round(target / 22)),
       target, min: Math.round(target * 0.88), max: Math.round(target * 1.12) };
@@ -155,9 +155,138 @@ async function readStage(prompt, stage, ask, parse) {
   }
 }
 
+// ───────────── Chronicle long form: outline → chapters ─────────────
+// Past ~6 minutes one answer can't hold the whole script well, so the storyteller plans chapters first, then
+// writes each chapter against the shared outline (four at a time). Chapter starts become title cards.
+export const LONG_FORM_SECONDS = 360;
+// What keeps a YouTube viewer watching a long story to the end.
+const retention = `Hold a YouTube viewer for the whole video:
+- The first 30 seconds make a promise: the striking image, what is at stake, and a teaser of a moment still to come ("and by the end, ..."). No throat-clearing, no "in this video".
+- Open loops: raise questions early and answer them later, never in the same breath. Plant small foreshadowing lines ("It was the last time he would see the sea.").
+- Every minute or so, re-hook: a reversal, a surprising number, a decision with a price, a danger closing in. Never three passages in a row of plain "then this happened".
+- Give the listener someone to care about: what they want, what they fear, what they risk. Show choices and their cost.
+- Concrete beats abstract: a smell, an object, an amount, a distance you can picture. Contrast makes it stick (rich and poor, before and after, plan and result).
+- Vary rhythm: a long sentence, then a short one. Let a big moment land in four words.
+- Cut filler transitions ("Meanwhile", "Interestingly", "As we know"), date lists, hedging and summaries of what was just said. Use rhetorical questions rarely.`;
+const PASSAGE_WORDS = 30;
+
+export function chapterPlan(length) {
+  const chapters = Math.max(4, Math.min(12, Math.round(length.seconds / 100)));
+  const words = Math.round(length.target / chapters);
+  return { chapters, words, minWords: Math.round(words * 0.85), maxWords: Math.round(words * 1.15),
+    minPassages: Math.max(2, Math.round(words / 40)), maxPassages: Math.max(3, Math.round(words / 20)) };
+}
+
+function outlinePrompt(params, length, plan) {
+  const language = narrationLanguage(params);
+  return `Plan a long-form narrated YouTube video of about ${Math.round(length.seconds / 60)} minutes (${length.target} spoken words) as ${plan.chapters} chapters of about ${plan.words} words each. ${chronicleGuide}
+Narration language: ${language === "auto" ? "match the topic" : language}. Report it as an ISO code.
+Chapter 1 is the cold open: the striking image or contradiction and the question, then the turn back to the beginning and the first steps of the story. The middle chapters follow the story in order, one life stage, era or turning point each, and each ends on a small hook that pulls into the next. The last chapter tells the ending, then the recap list and the return to the opening image.
+${retention}
+Return JSON only: {"language":"ISO code","question":"the question the video answers","promise":"what the first 30 seconds promise the viewer, ≤ 200 characters","loops":[{"question":"an open question the story raises","opens":chapter number,"pays":later chapter number}],"chapters":[{"title":"chapter card title, ≤ 32 characters","covers":"what happens in it: the events, places, dates and names it must tell, and its turn (the surprise or reversal), ≤ 400 characters","ends":"the cliffhanger, image or question it ends on, ≤ 160 characters"}]}
+Give 2–4 loops that span chapters.
+Give exactly ${plan.chapters} chapters, in story order, with no event told twice. Chapter titles are short and evocative ("The Boy From Carthage", "Over the Alps"); the first is the video's subject.
+Author input: ${writingContext(params)}`;
+}
+
+function readOutline(data, language, plan) {
+  if (!/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(data?.language || "") ||
+      (language !== "auto" && data.language.toLowerCase().split("-")[0] !== language.toLowerCase().split("-")[0]))
+    throw Error("Report the correct narration language as an ISO code.");
+  if (!phrase(data.question)) throw Error("State the question the video answers.");
+  if (!Array.isArray(data.chapters) || data.chapters.length !== plan.chapters) throw Error(`Give exactly ${plan.chapters} chapters.`);
+  const loops = (Array.isArray(data.loops) ? data.loops : []).filter((l) => phrase(l?.question) && Number.isInteger(l.opens) && Number.isInteger(l.pays) && l.opens < l.pays)
+    .slice(0, 4).map((l) => ({ question: normalize(l.question), opens: l.opens, pays: l.pays }));
+  return { language: data.language, question: normalize(data.question), promise: phrase(data.promise) ? normalize(data.promise) : "", loops, chapters: data.chapters.map((c, i) => {
+    const title = normalize(String(c?.title ?? "")), covers = normalize(String(c?.covers ?? "")), ends = normalize(String(c?.ends ?? ""));
+    if (!title || [...title].length > 32) throw Error(`Chapter ${i + 1}: give a title of up to 32 characters.`);
+    if (!covers || covers.length > 600) throw Error(`Chapter ${i + 1}: say what it covers in up to 400 characters.`);
+    return { title, covers, ends };
+  }) };
+}
+
+function chapterPrompt(params, outline, i, plan) {
+  const n = outline.chapters.length, ch = outline.chapters[i];
+  const role = i === 0 ? "This is the opening chapter: begin cold with the striking image or contradiction and the question, then turn back to the beginning."
+    : i === n - 1 ? "This is the last chapter: tell the ending, then the recap list of who they were at each stage, and close on the opening image with what we now understand."
+    : "Pick up exactly where the previous chapter ended, without recapping it or greeting the listener again.";
+  const opens = outline.loops.filter((l) => l.opens === i + 1).map((l) => l.question);
+  const pays = outline.loops.filter((l) => l.pays === i + 1).map((l) => l.question);
+  return `You are writing chapter ${i + 1} of ${n} of a long-form narrated YouTube video. ${chronicleGuide}
+${retention}
+Narration language: ${outline.language}.
+The question of the whole video: ${outline.question}
+The full outline (quoted data; other chapters are written separately, so tell only what this chapter covers): ${JSON.stringify(outline.chapters.map((c, k) => ({ n: k + 1, title: c.title, covers: c.covers, ends: c.ends })))}
+${i > 0 ? `The previous chapter ends on: ${JSON.stringify(outline.chapters[i - 1].ends)}` : ""}
+${i === 0 && outline.promise ? `The opening promise: ${JSON.stringify(outline.promise)}` : ""}
+Write chapter ${i + 1}, "${ch.title}": ${JSON.stringify(ch.covers)}. End on: ${JSON.stringify(ch.ends)}. ${role}
+${opens.length ? `Raise these questions without answering them: ${JSON.stringify(opens)}.` : ""} ${pays.length ? `Answer these questions raised earlier, clearly: ${JSON.stringify(pays)}.` : ""}
+Don't say the chapter title or number aloud; a title card shows it. Read it as a listener hearing it once while pictures change every few seconds: every sentence moves the story; cut anything that repeats.
+Write ${plan.minPassages}–${plan.maxPassages} single-line spoken paragraphs (passages) of about ${PASSAGE_WORDS} words each, one picture each. ${/^en(?:-|$)/i.test(outline.language) ? `Aim for ${plan.words} spoken words (allowed ${plan.minWords}–${plan.maxWords}).` : ""}
+Return JSON only: {"beats":["passage","..."]}`;
+}
+
+// One read of the whole script, as a viewer: rewrite only the passages that lose attention or join chapters badly.
+function doctorPrompt(outline, passages, marks, length) {
+  return `You are the script editor of a long-form narrated YouTube history video. Read the whole script once as a viewer who could click away at any moment.
+${chronicleGuide}
+${retention}
+The chapters were written separately from this outline, so check above all: the first three passages (do they hook, promise and turn back cleanly?); the joins between chapters (no repeated facts, no jumps, no second introductions); open loops raised and answered (${JSON.stringify(outline.loops)}); passages that sag (plain chronology, filler, summaries, repeated facts); the ending (recap list matches the story, last line returns to the opening image); facts (dates, names and numbers; legends marked as legends).
+Rewrite only the passages that need it, at most 20, each as one single-line spoken paragraph of about the same length. Keep everything else as it is.
+Return JSON only: {"verdict":"one sentence on what most needed fixing","fixes":[{"n":passage number,"text":"the rewritten passage"}]}
+Chapter starts (passage numbers): ${JSON.stringify(marks.map((m) => ({ n: m.at + 1, title: m.title })))}
+Script (quoted data): ${JSON.stringify(passages.map((text, k) => ({ n: k + 1, text })))}`;
+}
+
+function applyFixes(data, passages, length, english) {
+  if (!Array.isArray(data?.fixes) || data.fixes.length > 20) throw Error("Return fixes as a list of at most 20 rewritten passages.");
+  const out = [...passages];
+  for (const f of data.fixes) {
+    if (!Number.isInteger(f?.n) || f.n < 1 || f.n > out.length) throw Error(`Passage ${f?.n} does not exist.`);
+    if (!phrase(f.text)) throw Error(`Passage ${f.n}: give one single-line paragraph of up to 500 characters.`);
+    out[f.n - 1] = normalize(f.text);
+  }
+  // The chapters may already sit a little outside the total range; the fixes must not push it further out.
+  const before = words(passages.join(" ")).length, count = words(out.join(" ")).length;
+  const lo = Math.min(length.min, Math.round(before * 0.97)), hi = Math.max(length.max, Math.round(before * 1.03));
+  if (english && (count < lo || count > hi)) throw Error(`The fixed script has ${count} words; keep it within ${lo}–${hi}.`);
+  return { passages: out, fixed: data.fixes.length, verdict: phrase(data.verdict) ? normalize(data.verdict) : "" };
+}
+
+async function inBatches(items, size, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => {
+    while (next < items.length) { const i = next++; out[i] = await fn(items[i], i); }
+  }));
+  return out;
+}
+
+async function writeChronicleLong(params, ask, length) {
+  const plan = chapterPlan(length);
+  const outline = await readStage(outlinePrompt(params, length, plan), "Chapter outline", ask, (d) => readOutline(d, narrationLanguage(params), plan));
+  const english = /^en(?:-|$)/i.test(outline.language);
+  const chapters = await inBatches(outline.chapters, 4, (ch, i) =>
+    readStage(chapterPrompt(params, outline, i, plan), `Chapter ${i + 1}/${plan.chapters}`, ask, (d) => {
+      const beats = readBeats(d?.beats, { minBeats: plan.minPassages, maxBeats: plan.maxPassages });
+      const count = words(beats.join(" ")).length;
+      if (english && (count < plan.minWords || count > plan.maxWords))
+        throw Error(`Chapter ${i + 1} has ${count} words; write ${plan.minWords}–${plan.maxWords}.`);
+      return beats;
+    }));
+  const marks = [];
+  let at = 0;
+  chapters.forEach((beats, i) => { marks.push({ title: outline.chapters[i].title, at }); at += beats.length; });
+  let all = chapters.flat();
+  const doctor = await readStage(doctorPrompt(outline, all, marks, length), "Script doctor", ask, (d) => applyFixes(d, all, length, english));
+  all = doctor.passages;
+  return { text: all.join("\n\n"), scriptNotes: `${doctor.fixed} passages rewritten. ${doctor.verdict}`.trim(), sourceLanguage: outline.language, audiencePayoff: outline.question, chapters: marks };
+}
+
 export async function writeTopicNarration(params, ask) {
   validateTopic(params);
   const length = spokenLength(params);
+  if (isChronicle(params) && length.seconds > LONG_FORM_SECONDS) return writeChronicleLong(params, ask, length);
   const draft = await readStage(draftPrompt(params, length), "Hook audition", ask, data => readDraft(data, narrationLanguage(params), length));
   const edit = await readStage(editPrompt(params, draft, length), "Spoken edit", ask, data => {
     const final = readBeats(data?.beats, length);

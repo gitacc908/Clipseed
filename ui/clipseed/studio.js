@@ -194,6 +194,7 @@ function sync() {
   byId('edgeField').hidden = draft.voiceMode !== 'tts';
   byId('chatterField').hidden = draft.voiceMode !== 'chatterbox';
   byId('secondsField').hidden = draft.durationMode !== 'manual';
+  if (options) byId('durationSeconds').max = options.maxSecondsByTheme?.[draft.theme] ?? options.maxSeconds;
   byId('format').disabled = story;
   if (story) byId('format').value = '9:16';
   byId('framingNote').hidden = !story;
@@ -278,7 +279,7 @@ function initOptions() {
     label.append(c, document.createTextNode(' ' + languages.of(l.id)));
     byId('languageList').append(label);
   });
-  byId('durationSeconds').max = options.maxSeconds;
+  byId('durationSeconds').max = options.maxSecondsByTheme?.[draft.theme] ?? options.maxSeconds;
 }
 function toStudio() {
   const p = payload();

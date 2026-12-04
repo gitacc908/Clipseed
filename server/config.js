@@ -30,6 +30,9 @@ export const RENDERER = process.env.RENDERER === "remotion" ? "remotion" : "pult
 // Качается сам при первом рендере в .cache/chrome; PULT_CHROME — путь к своему chrome-headless-shell.
 export const PULT_CHROME_BUILD = "157.0.8080.0";
 export const MAX_SECONDS = 600; // максимум длительности одного видео
+// Long-form styles may run longer (Chronicle: up to 20 minutes for YouTube).
+export const MAX_SECONDS_BY_THEME = { chronicle: 1200 };
+export const maxSeconds = (theme) => MAX_SECONDS_BY_THEME[theme] ?? MAX_SECONDS;
 export const MAX_RENDER_MIN = 90; // таймаут рендера
 export const LEAD = 0.3; // пауза перед голосом, сек
 export const INTRO_DEFAULT = 3; // заставка с заголовком (режим ИИ), сек

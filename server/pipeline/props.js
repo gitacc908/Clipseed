@@ -2,7 +2,7 @@
 import fs from "fs";
 import path from "path";
 import { clamp, stem } from "../util.js";
-import { PORT, LEAD, TAIL, MAX_SECONDS, MUSIC, listPeople, listCharacters, listClipart, listBackgrounds } from "../config.js";
+import { PORT, LEAD, TAIL, maxSeconds, MUSIC, listPeople, listCharacters, listClipart, listBackgrounds } from "../config.js";
 import { run } from "../proc.js";
 import { log } from "../job.js";
 import { dims } from "../params.js";
@@ -35,6 +35,7 @@ export async function propsStage(ctx) {
   if (P.secondLook && P.artTopic && P.durationMode !== "manual") duration = Math.max(15,duration);
   if (P.secondLook && voiceDur && duration < lead + voiceDur)
     throw Error("Second Look needs the complete narration. Choose automatic duration or a longer ending.");
+  const MAX_SECONDS = maxSeconds(P.theme);
   if (P.requireFullVoice && duration > MAX_SECONDS)
     throw new Error(`Языковая версия слишком длинная (${Math.ceil(duration)} с). Максимум ${MAX_SECONDS} с: сократите текст или создайте несколько частей.`);
   duration = clamp(duration, 3, MAX_SECONDS);
