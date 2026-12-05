@@ -1,0 +1,100 @@
+{
+  "name": "Qing Admiral",
+  "look": "Middle-aged Qing naval commander, sturdy build, light-brown skin, neat black moustache, conical official hat with red tassel; teal-blue robe under a padded brick-red armour vest with brass studs; holds a long straight sword.",
+  "poses": {
+    "stand": {
+      "w": 775,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.4245,
+          "y": 0.2168,
+          "rx": 0.0574,
+          "ry": 0.0208
+        },
+        {
+          "x": 0.629,
+          "y": 0.2154,
+          "rx": 0.0486,
+          "ry": 0.0216
+        }
+      ],
+      "skin": "#d19164",
+      "eyesChecked": true
+    },
+    "sad": {
+      "w": 611,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.4018,
+          "y": 0.2668,
+          "rx": 0.072,
+          "ry": 0.017
+        },
+        {
+          "x": 0.6473,
+          "y": 0.2668,
+          "rx": 0.0651,
+          "ry": 0.0178
+        }
+      ],
+      "skin": "#e0915c",
+      "eyesChecked": true
+    },
+    "angry": {
+      "w": 848,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.3965,
+          "y": 0.2945,
+          "rx": 0.0694,
+          "ry": 0.0419
+        },
+        {
+          "x": 0.6105,
+          "y": 0.2945,
+          "rx": 0.0705,
+          "ry": 0.0419
+        }
+      ],
+      "skin": "#e09262",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 825,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.6721,
+          "y": 0.2432,
+          "rx": 0.0392,
+          "ry": 0.0299
+        }
+      ],
+      "skin": "#f1ad7e",
+      "eyesChecked": true
+    },
+    "proud": {
+      "w": 589,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.386,
+          "y": 0.219,
+          "rx": 0.0806,
+          "ry": 0.0329
+        },
+        {
+          "x": 0.663,
+          "y": 0.2021,
+          "rx": 0.0513,
+          "ry": 0.0174
+        }
+      ],
+      "skin": "#da905e",
+      "eyesChecked": true
+    }
+  }
+}

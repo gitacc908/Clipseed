@@ -1,0 +1,140 @@
+{
+  "name": "Zheng Yi Sao",
+  "look": "Small slender Cantonese woman about 35, light-tan skin, black hair in a neat low bun with a jade pin, calm sharp eyes; high-collared deep crimson silk jacket with gold-embroidered cuffs, black trousers; carries a small wooden abacus.",
+  "poses": {
+    "stand": {
+      "w": 430,
+      "h": 885,
+      "eyes": [
+        {
+          "x": 0.2884,
+          "y": 0.2576,
+          "rx": 0.0666,
+          "ry": 0.0347
+        },
+        {
+          "x": 0.686,
+          "y": 0.2497,
+          "rx": 0.0666,
+          "ry": 0.0419
+        }
+      ],
+      "skin": "#bda48f",
+      "eyesChecked": true
+    },
+    "proud": {
+      "w": 664,
+      "h": 1395,
+      "eyes": [
+        {
+          "x": 0.2907,
+          "y": 0.2484,
+          "rx": 0.0655,
+          "ry": 0.0338
+        },
+        {
+          "x": 0.6852,
+          "y": 0.248,
+          "rx": 0.0655,
+          "ry": 0.0334
+        }
+      ],
+      "skin": "#d6ae96",
+      "eyesChecked": true
+    },
+    "think": {
+      "w": 594,
+      "h": 1331,
+      "eyes": [
+        {
+          "x": 0.4125,
+          "y": 0.2592,
+          "rx": 0.0767,
+          "ry": 0.0334
+        },
+        {
+          "x": 0.7643,
+          "y": 0.2246,
+          "rx": 0.0625,
+          "ry": 0.0327
+        }
+      ],
+      "skin": "#d7ad93",
+      "eyesChecked": true
+    },
+    "sad": {
+      "w": 638,
+      "h": 1375,
+      "eyes": [
+        {
+          "x": 0.3056,
+          "y": 0.2993,
+          "rx": 0.0648,
+          "ry": 0.0297
+        },
+        {
+          "x": 0.6654,
+          "y": 0.2993,
+          "rx": 0.064,
+          "ry": 0.0297
+        }
+      ],
+      "skin": "#cb9d83",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 732,
+      "h": 1330,
+      "eyes": [
+        {
+          "x": 0.7288,
+          "y": 0.2489,
+          "rx": 0.0529,
+          "ry": 0.0375
+        }
+      ],
+      "skin": "#eabea4",
+      "eyesChecked": true
+    },
+    "happy": {
+      "w": 723,
+      "h": 1272,
+      "eyes": [
+        {
+          "x": 0.3479,
+          "y": 0.2449,
+          "rx": 0.055,
+          "ry": 0.0338
+        },
+        {
+          "x": 0.6743,
+          "y": 0.2453,
+          "rx": 0.0535,
+          "ry": 0.0333
+        }
+      ],
+      "skin": "#deb696",
+      "eyesChecked": true
+    },
+    "talk": {
+      "w": 734,
+      "h": 1315,
+      "eyes": [
+        {
+          "x": 0.391,
+          "y": 0.2502,
+          "rx": 0.0549,
+          "ry": 0.033
+        },
+        {
+          "x": 0.7309,
+          "y": 0.2498,
+          "rx": 0.0542,
+          "ry": 0.0335
+        }
+      ],
+      "skin": "#dab59a",
+      "eyesChecked": true
+    }
+  }
+}

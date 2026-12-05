@@ -1,0 +1,100 @@
+{
+  "name": "Zhang Bao",
+  "look": "Lean, agile young man in his early 20s, sun-browned skin, shaved forehead with long black queue, clean-shaven, bold grin; sleeveless indigo tunic, bright red waist sash, rolled white trousers, bare feet; curved broadsword at his hip.",
+  "poses": {
+    "stand": {
+      "w": 485,
+      "h": 966,
+      "eyes": [
+        {
+          "x": 0.4134,
+          "y": 0.206,
+          "rx": 0.0798,
+          "ry": 0.0406
+        },
+        {
+          "x": 0.7773,
+          "y": 0.2055,
+          "rx": 0.0656,
+          "ry": 0.0401
+        }
+      ],
+      "skin": "#ab7e65",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 797,
+      "h": 1359,
+      "eyes": [
+        {
+          "x": 0.7422,
+          "y": 0.2174,
+          "rx": 0.0539,
+          "ry": 0.0409
+        }
+      ],
+      "skin": "#d29672",
+      "eyesChecked": true
+    },
+    "sad": {
+      "w": 618,
+      "h": 1243,
+      "eyes": [
+        {
+          "x": 0.3835,
+          "y": 0.3077,
+          "rx": 0.0772,
+          "ry": 0.0371
+        },
+        {
+          "x": 0.7235,
+          "y": 0.3065,
+          "rx": 0.0737,
+          "ry": 0.0376
+        }
+      ],
+      "skin": "#af7051",
+      "eyesChecked": true
+    },
+    "proud": {
+      "w": 649,
+      "h": 1387,
+      "eyes": [
+        {
+          "x": 0.3667,
+          "y": 0.1702,
+          "rx": 0.0784,
+          "ry": 0.0352
+        },
+        {
+          "x": 0.7342,
+          "y": 0.1705,
+          "rx": 0.071,
+          "ry": 0.0355
+        }
+      ],
+      "skin": "#cb8a66",
+      "eyesChecked": true
+    },
+    "point": {
+      "w": 773,
+      "h": 1321,
+      "eyes": [
+        {
+          "x": 0.3661,
+          "y": 0.1957,
+          "rx": 0.0727,
+          "ry": 0.0437
+        },
+        {
+          "x": 0.6442,
+          "y": 0.1692,
+          "rx": 0.0535,
+          "ry": 0.0405
+        }
+      ],
+      "skin": "#b1906f",
+      "eyesChecked": true
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "name": "Red Flag Pirate",
+  "look": "Generic Red Flag pirate, wiry man, tanned skin, red cloth headband, queue or tied-up hair; faded patched brown tunic, red waist sash, short loose trousers, bare feet; holds a bamboo-shafted spear.",
+  "poses": {
+    "stand": {
+      "w": 797,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.422,
+          "y": 0.2195,
+          "rx": 0.0742,
+          "ry": 0.044
+        },
+        {
+          "x": 0.676,
+          "y": 0.2205,
+          "rx": 0.0721,
+          "ry": 0.0429
+        }
+      ],
+      "skin": "#734f37",
+      "eyesChecked": true
+    },
+    "proud": {
+      "w": 668,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.283,
+          "y": 0.176,
+          "rx": 0.0912,
+          "ry": 0.0403
+        },
+        {
+          "x": 0.587,
+          "y": 0.1715,
+          "rx": 0.0869,
+          "ry": 0.0387
+        }
+      ],
+      "skin": "#513d32",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 864,
+      "h": 1384,
+      "eyes": [
+        {
+          "x": 0.737,
+          "y": 0.2175,
+          "rx": 0.0572,
+          "ry": 0.0493
+        }
+      ],
+      "skin": "#e88d53",
+      "eyesChecked": true
+    },
+    "angry": {
+      "w": 858,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.3465,
+          "y": 0.2625,
+          "rx": 0.0853,
+          "ry": 0.0525
+        },
+        {
+          "x": 0.6245,
+          "y": 0.262,
+          "rx": 0.0832,
+          "ry": 0.0519
+        }
+      ],
+      "skin": "#8d5c3b",
+      "eyesChecked": true
+    },
+    "happy": {
+      "w": 832,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.379,
+          "y": 0.204,
+          "rx": 0.0742,
+          "ry": 0.0456
+        },
+        {
+          "x": 0.629,
+          "y": 0.204,
+          "rx": 0.0721,
+          "ry": 0.0456
+        }
+      ],
+      "skin": "#5f4b3f",
+      "eyesChecked": true
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "name": "Zheng Yi",
+  "look": "Burly pirate chief about 40, weathered bronze skin, shaved forehead and thick queue, drooping black moustache; loose ochre-brown jacket, red headscarf, wide black trousers; long brass spyglass tucked in his belt.",
+  "poses": {
+    "stand": {
+      "w": 852,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.4035,
+          "y": 0.1785,
+          "rx": 0.062,
+          "ry": 0.0387
+        },
+        {
+          "x": 0.663,
+          "y": 0.1785,
+          "rx": 0.0604,
+          "ry": 0.0387
+        }
+      ],
+      "skin": "#bd7442",
+      "eyesChecked": true
+    },
+    "proud": {
+      "w": 705,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.447,
+          "y": 0.1555,
+          "rx": 0.071,
+          "ry": 0.0345
+        },
+        {
+          "x": 0.739,
+          "y": 0.151,
+          "rx": 0.0689,
+          "ry": 0.035
+        }
+      ],
+      "skin": "#ca7841",
+      "eyesChecked": true
+    },
+    "talk": {
+      "w": 905,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.3635,
+          "y": 0.182,
+          "rx": 0.0588,
+          "ry": 0.0382
+        },
+        {
+          "x": 0.5995,
+          "y": 0.1785,
+          "rx": 0.0546,
+          "ry": 0.0376
+        }
+      ],
+      "skin": "#da7f3d",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 908,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.741,
+          "y": 0.1915,
+          "rx": 0.0466,
+          "ry": 0.0398
+        }
+      ],
+      "skin": "#d47c3f",
+      "eyesChecked": true
+    },
+    "shocked": {
+      "w": 774,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.438,
+          "y": 0.1855,
+          "rx": 0.0774,
+          "ry": 0.0461
+        },
+        {
+          "x": 0.714,
+          "y": 0.1855,
+          "rx": 0.0763,
+          "ry": 0.0461
+        }
+      ],
+      "skin": "#d77b3d",
+      "eyesChecked": true
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "name": "Guo Podai",
+  "look": "Stocky, broad-shouldered captain around 30, tan skin, black headwrap knotted at the side, short stubbly beard, narrow watchful eyes; black quilted vest over grey shirt, dark green trousers; heavy iron-ringed boarding pike.",
+  "poses": {
+    "stand": {
+      "w": 888,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.4082,
+          "y": 0.2443,
+          "rx": 0.0722,
+          "ry": 0.028
+        },
+        {
+          "x": 0.647,
+          "y": 0.2436,
+          "rx": 0.0686,
+          "ry": 0.0288
+        }
+      ],
+      "skin": "#bf7e4f",
+      "eyesChecked": true
+    },
+    "happy": {
+      "w": 937,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.4007,
+          "y": 0.1989,
+          "rx": 0.0673,
+          "ry": 0.0375
+        },
+        {
+          "x": 0.6286,
+          "y": 0.1986,
+          "rx": 0.0656,
+          "ry": 0.0379
+        }
+      ],
+      "skin": "#d58c56",
+      "eyesChecked": true
+    },
+    "think": {
+      "w": 720,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.2993,
+          "y": 0.2125,
+          "rx": 0.092,
+          "ry": 0.0352
+        },
+        {
+          "x": 0.5764,
+          "y": 0.1864,
+          "rx": 0.0824,
+          "ry": 0.0363
+        }
+      ],
+      "skin": "#c58551",
+      "eyesChecked": true
+    },
+    "angry": {
+      "w": 905,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.3558,
+          "y": 0.2507,
+          "rx": 0.0773,
+          "ry": 0.0341
+        },
+        {
+          "x": 0.6122,
+          "y": 0.2518,
+          "rx": 0.0738,
+          "ry": 0.0367
+        }
+      ],
+      "skin": "#d08b59",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 892,
+      "h": 1334,
+      "eyes": [
+        {
+          "x": 0.7332,
+          "y": 0.2268,
+          "rx": 0.0547,
+          "ry": 0.0282
+        }
+      ],
+      "skin": "#e3985f",
+      "eyesChecked": true
+    }
+  }
+}

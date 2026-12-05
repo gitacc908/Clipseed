@@ -1,0 +1,80 @@
+{
+  "name": "Richard Glasspoole",
+  "look": "English ship's officer about 30, fair pinkish skin, light-brown hair tied back, long sideburns; navy-blue tailcoat with brass buttons, white waistcoat and breeches, black bicorne hat; clutches a leather notebook and pencil.",
+  "poses": {
+    "stand": {
+      "w": 704,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.4095,
+          "y": 0.2505,
+          "rx": 0.0684,
+          "ry": 0.0355
+        },
+        {
+          "x": 0.6278,
+          "y": 0.2436,
+          "rx": 0.0587,
+          "ry": 0.0265
+        }
+      ],
+      "skin": "#d29779",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 780,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.704,
+          "y": 0.316,
+          "rx": 0.0509,
+          "ry": 0.0382
+        }
+      ],
+      "skin": "#ec9d7b",
+      "eyesChecked": true
+    },
+    "think": {
+      "w": 674,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.508,
+          "y": 0.261,
+          "rx": 0.071,
+          "ry": 0.0339
+        },
+        {
+          "x": 0.7107,
+          "y": 0.2304,
+          "rx": 0.0503,
+          "ry": 0.0223
+        }
+      ],
+      "skin": "#dd9e7c",
+      "eyesChecked": true
+    },
+    "shocked": {
+      "w": 706,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.4186,
+          "y": 0.2404,
+          "rx": 0.0563,
+          "ry": 0.0223
+        },
+        {
+          "x": 0.6246,
+          "y": 0.2389,
+          "rx": 0.0631,
+          "ry": 0.0223
+        }
+      ],
+      "skin": "#eaab8b",
+      "eyesChecked": true
+    }
+  }
+}

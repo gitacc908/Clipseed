@@ -1,0 +1,100 @@
+{
+  "name": "Bai Ling",
+  "look": "Qing governor-general about 60, thin and upright, pale-tan skin, wispy grey goatee and long moustache, official hat with red finial; dark navy court robe with square embroidered badge, amber bead necklace; folded paper fan.",
+  "poses": {
+    "stand": {
+      "w": 653,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.398,
+          "y": 0.2825,
+          "rx": 0.0753,
+          "ry": 0.0376
+        },
+        {
+          "x": 0.634,
+          "y": 0.282,
+          "rx": 0.0774,
+          "ry": 0.0382
+        }
+      ],
+      "skin": "#deab7c",
+      "eyesChecked": true
+    },
+    "talk": {
+      "w": 755,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.3415,
+          "y": 0.2825,
+          "rx": 0.0652,
+          "ry": 0.0376
+        },
+        {
+          "x": 0.5475,
+          "y": 0.282,
+          "rx": 0.0663,
+          "ry": 0.0382
+        }
+      ],
+      "skin": "#e5ac7d",
+      "eyesChecked": true
+    },
+    "walk": {
+      "w": 748,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.717,
+          "y": 0.2955,
+          "rx": 0.0541,
+          "ry": 0.0387
+        }
+      ],
+      "skin": "#f0b07b",
+      "eyesChecked": true
+    },
+    "think": {
+      "w": 646,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.4365,
+          "y": 0.283,
+          "rx": 0.0822,
+          "ry": 0.035
+        },
+        {
+          "x": 0.641,
+          "y": 0.263,
+          "rx": 0.0721,
+          "ry": 0.035
+        }
+      ],
+      "skin": "#d6a177",
+      "eyesChecked": true
+    },
+    "happy": {
+      "w": 817,
+      "h": 1400,
+      "eyes": [
+        {
+          "x": 0.4055,
+          "y": 0.2815,
+          "rx": 0.061,
+          "ry": 0.0376
+        },
+        {
+          "x": 0.5965,
+          "y": 0.2815,
+          "rx": 0.0609,
+          "ry": 0.0376
+        }
+      ],
+      "skin": "#ebb484",
+      "eyesChecked": true
+    }
+  }
+}
