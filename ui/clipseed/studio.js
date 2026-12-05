@@ -3,6 +3,7 @@ import './updates.js';
 import { api, byId, clock, icon, notify, pane, read, save, view } from './common.js';
 import { loadExports, stylePreview } from './player.js';
 import { bindStylePicker } from './style-picker.js';
+import { bindNeedsDialog, checkStyleNeeds } from './needs.js';
 import { bindTools } from './tools.js';
 import { bindSceneEditor, sceneFor } from './scene-editor.js';
 import { resetTask, restoreTask, routeFor, sceneKey, start } from './tasks.js';
@@ -105,7 +106,7 @@ function payload() {
     idea: draft.mode === 'manual' ? draft.cueText : '',
     plot: draft.plot,
     plotMode: draft.plotMode,
-    format: ['secondlook', 'gymmotion', 'gymcomic', 'stickstory'].includes(draft.theme) ? '9:16' : draft.theme === 'chronicle' ? '16:9' : draft.format,
+    format: ['secondlook', 'gymmotion', 'gymcomic', 'stickstory', 'gainscan'].includes(draft.theme) ? '9:16' : draft.theme === 'chronicle' ? '16:9' : draft.format,
     quality: draft.quality,
     fps: Number(draft.fps),
     durationMode: draft.durationMode,
@@ -247,6 +248,7 @@ function chooseStyle(style) {
   view('preview', false);
   persist();
   sync();
+  if (previous !== style) checkStyleNeeds(style, draft.voiceMode);
 }
 function chooseInput(type) {
   if (type === 'premise' && draft.theme !== 'secondlook') chooseStyle('secondlook');
@@ -665,6 +667,7 @@ byId('make').onclick = async () => {
     byId('durationSeconds').reportValidity();
     return;
   }
+  if (!(await checkStyleNeeds(draft.theme, draft.voiceMode, { blocking: true }))) return;
   setStep('render');
   await start(payload());
 };
@@ -672,6 +675,7 @@ async function init() {
   options = await api('/api/options');
   if (!options.themes.length) throw new Error('No visual styles are available.');
   syncStylePicker = bindStylePicker(options.themes, chooseStyle);
+  bindNeedsDialog(() => ({ theme: draft.theme, voiceMode: draft.voiceMode }));
   fromStudio();
   if (!options.themes.some(style => style.id === draft.theme)) draft.theme = options.themes[0].id;
   initOptions();

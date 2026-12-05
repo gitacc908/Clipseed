@@ -57,6 +57,14 @@ export const STYLES = [
     format: "16:9",
     // Narrated by the local Chatterbox storyteller (server/chatterbox.js SPEAKERS.chronicle).
   },
+  {
+    id: "gainscan",
+    label: "GainScan Reel",
+    name: "GainScan-рил",
+    text: "Тренировочный рил для приложения GainScan: безликий атлет SCAN в тёмном зале с лаймовым неоном, живые клипы упражнений, подходы×повторы и финальный призыв.",
+    format: "9:16",
+    // SCAN's stills are drawn by Codex and animated by Wan 2.2 (server/gainscan-art.js, server/video-provider.js).
+  },
 ];
 
 // Existing Blender scripts use this theme/niche pair for anatomical shots and GainScan workouts.

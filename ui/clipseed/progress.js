@@ -65,7 +65,7 @@ export function compositionViews(task) {
       : '/motion-lab/public/chalkgym/coach-neutral.webp';
     views.push({ url, line, label: 'Character reference' });
   }
-  const coach = { gymmotion: 'gymmotion/dex/point.webp', gymcomic: 'gymcomic/goro/crossed.webp', stickstory: 'stickstory/tally/hero.webp' }[theme];
+  const coach = { gymmotion: 'gymmotion/dex/point.webp', gymcomic: 'gymcomic/goro/crossed.webp', stickstory: 'stickstory/tally/hero.webp', gainscan: 'gainscan/scan/sheet.png' }[theme];
   if (coach) views.push({ url: '/motion-lab/public/' + coach, line, label: 'Character reference' });
   if (theme) views.push({ url: '/examples/' + encodeURIComponent(theme) + '.jpg', line, label: 'Style reference' });
   views.push({ line, label: 'Awaiting scene artwork' });

@@ -34,7 +34,7 @@ export function preparePublic(dir, voicePath, musicPath, animeCharacter, moveFil
     for (const item of fs.readdirSync(source, { withFileTypes: true })) {
       if (item.name.startsWith(".") || (source === PUBLIC && /^(voiceover\.mp3|music\.)/i.test(item.name))) continue;
       // The standalone Studio preview holds its own copy. Each render snapshots its selected story art.
-      if (source === PUBLIC && ["secondlook","secondlook-preview.json","stickstory","chronicle"].includes(item.name)) continue;
+      if (source === PUBLIC && ["secondlook","secondlook-preview.json","stickstory","chronicle","gainscan"].includes(item.name)) continue;
       if (source === PUBLIC && item.name === "chalkgym" && !gymFiles) continue;
       // Gym Motion and Gym Comic coach art goes only to renders of its own style.
       if (source === PUBLIC && ["gymmotion", "gymcomic"].includes(item.name) && item.name !== coachStyle) continue;

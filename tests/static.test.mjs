@@ -72,7 +72,7 @@ test("Python: скрипты компилируются", () => {
 });
 
 test("Инструкции для ИИ на месте и в UTF-8", () => {
-  for (const f of ["anime.md", "chalkgym.md", "secondlook.md", "fitness.md", "gymmotion.md", "gymcomic.md", "stickstory.md", "chronicle.md"]) {
+  for (const f of ["anime.md", "chalkgym.md", "secondlook.md", "fitness.md", "gymmotion.md", "gymcomic.md", "stickstory.md", "chronicle.md", "gainscan.md"]) {
     const guide = fs.readFileSync(path.join(ROOT, "prompts", "styles", f), "utf8");
     assert.ok(guide.length > 3000 && !guide.includes("�"), f);
   }

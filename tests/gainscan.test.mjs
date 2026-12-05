@@ -1,0 +1,127 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { gainscanCode, gainscanPrompt, parseGainScanBoard } from "../server/board/gainscan.js";
+import { gainscanCharacter, unionBox } from "../server/gainscan-art.js";
+import { fillWorkflow, videoModel, videoProvider, videoStatus } from "../server/video-provider.js";
+import { NEEDS } from "../server/requirements.js";
+import { STYLES } from "../server/styles.js";
+import os from "node:os";
+import { inspectScene } from "../server/motion-lab/moments.js";
+import { lintScene } from "../server/lint.js";
+import { requestStyle } from "../server/styles.js";
+
+const lines = [
+  "Weak hips quietly cap every squat you do.",
+  "Start with banded glute bridges. Push the knees out and do three sets of fifteen.",
+  "Then banded hip extensions at the box, three sets of 10 per side.",
+  "Log every set in GainScan and scan your progress next month.",
+];
+const text = lines.join("\n\n");
+const answer = (data) => "```json\n" + JSON.stringify(data) + "\n```";
+const shot = (extra) => ({ view: "side", pose: "SCAN stands beside a plyo box.", motion: "He drives his hips forward and returns.", ...extra });
+const board = {
+  title: "Strong hips, stronger lifts",
+  shots: [
+    shot({ kind: "coach", label: "Hips first", cue: "squat" }),
+    shot({ kind: "exercise", exercise: "Banded glute bridge", dose: "3x15", cue: "fifteen" }),
+    shot({ kind: "exercise", exercise: "Banded hip extension", dose: "3x10/side" }),
+    shot({ kind: "end", view: "front", headline: "Scan your progress", cta: "Try GainScan free" }),
+  ],
+};
+
+test("GainScan Reel is a public 9:16 style with SCAN's sheet, gym reference and guide", () => {
+  assert.equal(requestStyle("gainscan").format, "9:16");
+  const character = gainscanCharacter();
+  assert.equal(character.name, "SCAN");
+  assert.ok(fs.existsSync(character.sheet) && fs.existsSync(character.hero));
+  assert.ok(fs.readFileSync(path.join("prompts", "styles", "gainscan.md"), "utf8").length > 3000);
+  const prompt = gainscanPrompt({ theme: "gainscan", text });
+  for (const line of lines) assert.ok(prompt.includes(JSON.stringify(line).slice(1, -1)), line);
+  assert.match(prompt, /end shot \(the LAST passage only, always\)/);
+});
+
+test("the storyboard parser keeps valid boards and rejects invented doses, wrong kinds and bad cues", () => {
+  const { title, shots } = parseGainScanBoard(answer(board), { text });
+  assert.equal(title, "Strong hips, stronger lifts");
+  assert.equal(shots[0].title, title);
+  assert.deepEqual(shots.map((s) => s.kind), ["coach", "exercise", "exercise", "end"]);
+  assert.equal(shots[1].dose, "3x15");
+  assert.equal(shots[2].dose, "3x10/side");
+  const fails = (rows, pattern, t = board.title) => assert.throws(() => parseGainScanBoard(answer({ title: t, shots: rows }), { text }), pattern);
+  fails(board.shots.slice(0, 3), /exactly 4 shots/);
+  fails([...board.shots.slice(0, 3), shot({ kind: "exercise", exercise: "Plank" })], /must be the "end" shot/);
+  fails([shot({ kind: "end", headline: "x", cta: "y" }), ...board.shots.slice(1)], /kind must be "exercise" or "coach"/);
+  fails([board.shots[0], { ...board.shots[1], dose: "4x12" }, ...board.shots.slice(2)], /does not say/);
+  fails([board.shots[0], { ...board.shots[1], dose: "heavy" }, ...board.shots.slice(2)], /needs a number/);
+  fails([board.shots[0], { ...board.shots[1], cue: "bananas" }, ...board.shots.slice(2)], /one exact word/);
+  fails([board.shots[0], { ...board.shots[1], pose: "" }, ...board.shots.slice(2)], /add pose/);
+  fails(board.shots, /add title/, "");
+  assert.throws(() => parseGainScanBoard(answer(board), { text: "Only one passage." }), /at least two passages/);
+});
+
+test("built scenes are declarative storyboards that pass the style lint", () => {
+  const { shots } = parseGainScanBoard(answer(board), { text });
+  const built = shots.map(({ pose: _p, motion: _m, ...rest }, i) => ({ ...rest, clip: String(i).repeat(32) }));
+  const code = gainscanCode(built);
+  const scene = inspectScene(code, "gainscan");
+  assert.equal(scene.kind, "storyboard");
+  assert.equal(scene.shots.length, 4);
+  assert.equal(scene.shots[0].title, "Strong hips, stronger lifts");
+  assert.deepEqual(lintScene(code, 4, "gainscan"), []);
+  assert.ok(lintScene("export const Scene = () => null;", 4, "gainscan").length);
+});
+
+test("the video provider defaults to MuAPI Wan 2.2 and switches to local ComfyUI", () => {
+  const saved = process.env.VIDEO_PROVIDER;
+  try {
+    delete process.env.VIDEO_PROVIDER;
+    assert.equal(videoProvider(), "muapi");
+    assert.equal(videoModel().model, "wan2.2-image-to-video");
+    process.env.VIDEO_PROVIDER = "ComfyUI";
+    assert.equal(videoProvider(), "comfyui");
+    assert.match(videoModel().label, /local ComfyUI/);
+  } finally {
+    if (saved == null) delete process.env.VIDEO_PROVIDER; else process.env.VIDEO_PROVIDER = saved;
+  }
+});
+
+test("the ComfyUI workflow template fills every placeholder with typed values", () => {
+  const workflow = JSON.parse(fs.readFileSync(path.join("config", "comfyui", "wan22-i2v.json"), "utf8"));
+  const filled = fillWorkflow(workflow, { IMAGE: "still.png", PROMPT: "one rep", NEGATIVE: "blur", FRAMES: 81, SEED: 7, WIDTH: 720, HEIGHT: 1280 });
+  assert.doesNotMatch(JSON.stringify(filled), /\{\{/);
+  const video = Object.values(filled).find((n) => n.class_type === "WanFirstLastFrameToVideo").inputs;
+  assert.deepEqual([video.width, video.height, video.length], [720, 1280, 81]);
+  assert.deepEqual(video.start_image, video.end_image);
+  assert.equal(Object.values(filled).find((n) => n.class_type === "KSamplerAdvanced").inputs.noise_seed, 7);
+  assert.equal(fillWorkflow({ a: "x {{PROMPT}} y" }, { PROMPT: "z" }).a, "x z y");
+});
+
+test("a missing MuAPI key or a stopped ComfyUI is reported with a fix", async () => {
+  const saved = { HOME: process.env.HOME, KEY: process.env.MUAPI_API_KEY, URL: process.env.COMFYUI_URL };
+  try {
+    process.env.HOME = fs.mkdtempSync(path.join(os.tmpdir(), "clipseed-home-"));
+    delete process.env.MUAPI_API_KEY;
+    const api = await videoStatus("muapi");
+    assert.equal(api.ok, false);
+    assert.match(api.problem, /MuAPI API key is missing/);
+    assert.match(api.fix, /VIDEO_PROVIDER=comfyui/);
+    process.env.COMFYUI_URL = "http://127.0.0.1:9";
+    const local = await videoStatus("comfyui");
+    assert.equal(local.ok, false);
+    assert.match(local.problem, /ComfyUI is not answering/);
+  } finally {
+    for (const [k, v] of [["HOME", saved.HOME], ["MUAPI_API_KEY", saved.KEY], ["COMFYUI_URL", saved.URL]]) if (v == null) delete process.env[k]; else process.env[k] = v;
+  }
+});
+
+test("every public style declares what it needs on this machine", () => {
+  for (const style of STYLES) assert.ok(NEEDS[style.id] && Object.keys(NEEDS[style.id]).length, style.id);
+  assert.deepEqual(Object.keys(NEEDS.gainscan), ["codex", "video"]);
+});
+
+test("SCAN's head box covers every sampled frame of the clip", () => {
+  assert.deepEqual(unionBox([[0.42, 0.21, 0.57, 0.32], null, [0.43, 0.11, 0.58, 0.22]]), [0.42, 0.11, 0.58, 0.32]);
+  assert.equal(unionBox([null, null]), null);
+});

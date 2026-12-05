@@ -61,6 +61,12 @@ const fail = (msg) => {
 // ---------- кадры видео: ffmpeg режет исходник кусками по 4 с в JPEG, кадр floor(t × fps исходника) ----------
 const srcFps = new Map();
 const localPath = (src) => {
+  // A job's own clip (staticFile → "public/…") is read from the job's public folder.
+  if (/^public\//.test(String(src))) {
+    const f = path.resolve(PUBLIC_DIR, "." + String(src).slice(6).split(/[?#]/)[0]);
+    const rel = path.relative(PUBLIC_DIR, f);
+    if (rel && !rel.startsWith("..") && !path.isAbsolute(rel) && fs.existsSync(f)) return f;
+  }
   const m = String(src).match(/\/stock\/file\/([^?#]+)/);
   const f = m && path.join(STOCK_FILES, path.basename(decodeURIComponent(m[1])));
   return f && fs.existsSync(f) ? f : src; // свой файл — с диска, иначе ffmpeg читает по ссылке

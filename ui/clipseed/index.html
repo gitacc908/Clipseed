@@ -297,6 +297,16 @@
         <button id="installUpdate" class="primary" hidden>Install and restart</button>
       </div>
     </dialog>
+    <dialog id="needsDialog" class="needs-dialog" aria-labelledby="needsHeading">
+      <header><h2 id="needsHeading">This style needs setup</h2><button class="close" type="button" aria-label="Close">×</button></header>
+      <p id="needsIntro"></p>
+      <ul id="needsList" class="needs-list"></ul>
+      <div class="dialog-actions">
+        <button id="needsRecheck" class="btn" type="button">Check again</button>
+        <button id="needsAnyway" class="btn" type="button" hidden>Make anyway</button>
+        <button class="primary close" type="button">OK</button>
+      </div>
+    </dialog>
     <dialog id="styleDialog" aria-labelledby="styleLibraryHeading">
       <header>
         <h2 id="styleLibraryHeading">Visual styles</h2>

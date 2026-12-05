@@ -1,4 +1,4 @@
-// MuAPI image jobs for styles that draw new artwork per reel (Stick Story).
+// MuAPI jobs for styles that draw new artwork per reel (Stick Story) or animate stills (GainScan Reel, server/video-provider.js).
 // The key comes from MUAPI_API_KEY or ~/.config/muapi/credentials.env, the same as scripts/muapi_pack.py.
 // A submitted job is billable, so a submit is never retried here; callers decide whether to redraw.
 import fs from "node:fs";
@@ -46,14 +46,14 @@ export async function muapiUpload(file) {
   return uploads.get(key);
 }
 
-/** Run one image job and return { bytes, cost }. */
-export async function muapiImage(endpoint, body, task = {}) {
+/** Run one image or video job and return { bytes, cost }. Polls every 4 s, `polls` times (default about 10 minutes). */
+export async function muapiImage(endpoint, body, task = {}, { polls = 150 } = {}) {
   throwIfStopped(task);
   const sub = await call(`${BASE}/${endpoint}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const id = sub.request_id || sub.id;
   if (!id) throw Error("MuAPI did not accept the job: " + JSON.stringify(sub).slice(0, 300));
   const cost = Number(sub.cost?.amount_usd);
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < polls; i++) {
     await new Promise((r) => setTimeout(r, 4000));
     throwIfStopped(task);
     let res;
@@ -62,7 +62,7 @@ export async function muapiImage(endpoint, body, task = {}) {
     if (res?.detail && typeof res.detail === "object" && !res.status) res = res.detail;
     const status = String(res.status || "").toLowerCase();
     if (status === "completed") {
-      const out = await fetch(res.outputs[0], { signal: AbortSignal.timeout(120000) });
+      const out = await fetch(res.outputs[0], { signal: AbortSignal.timeout(300000) });
       if (!out.ok) throw Error(`MuAPI output download failed (${out.status}).`);
       return { bytes: Buffer.from(await out.arrayBuffer()), cost: Number.isFinite(cost) ? cost : undefined };
     }

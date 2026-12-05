@@ -39,8 +39,12 @@ Near the end, recap the journey as a short list of who they were at each stage (
 Facts must be accurate. Dates, names and numbers come from the historical record; mark legends and disputed stories as such ("the story goes", "according to one account"). No invented quotes, gore or modern slang.`;
 const chronicleEdit = `Read it as a listener hearing it once, while pictures change every few seconds. Every passage must move the story forward with a new event, place or decision; cut summaries that repeat what was just shown. Keep sentences short and concrete enough to picture. Keep the storyteller's calm voice and dry humour; cut forced jokes. Check that the opening question is answered by the end, that the recap list matches the story told, and that the final line returns to the opening image. Keep every date, name and number accurate, and keep legends marked as legends.`;
 const isChronicle = (params) => params.theme === "chronicle";
+// GainScan Reel: a short workout lesson performed by one character, closing on the GainScan app.
+const gainscanGuide = `This reel is a short workout for the GainScan app's audience. Pick one practical training goal (a muscle, a weak point, a skill, a home or gym session) and teach it through 2–4 exercises. Give each exercise its own short paragraph: name it, give one form cue the viewer can check mid-rep, and say the dose aloud when it helps (for example "three sets of twelve"). An opening paragraph may hook with the payoff or the common mistake. The LAST paragraph is always a short call to action for GainScan: tracking those sets and scanning progress photos shows whether the plan is working. Keep it to one or two sentences and never promise medical, body-fat or guaranteed results.`;
+const isGainScan = (params) => params.theme === "gainscan";
 
 const examples = {
+  gainscan: "Open with the payoff or the mistake in one line. Then one paragraph per exercise: name it, one cue to check mid-rep, and the sets and reps aloud. Close with GainScan: log the sets, scan your progress and see what changed.",
   stickstory: "Open on the find, the offer or the mistake, with its exact amount or time. Give the reality check next, then the twist, then the choice.",
   chronicle: "There is a throne at the centre of the world, and on it sits a man in a metal mask. He could fix his scarred face with a single thought, but he hasn't. To understand why, we have to go back to a tent in the mountains, and a boy named Victor.",
   chalkgym: "Give the viewer something concrete to follow. A weekly calendar can show where a second session fits; two bodyweight variations can illustrate a progression; a side view can show what a form cue changes. Choose what fits this lesson.",
@@ -73,6 +77,8 @@ export function spokenLength({theme, rate, durationMode, durationSeconds, durati
   const center = Math.round(205 * seconds / 60 * (1 + percent / 100));
   const minBeats = manual ? Math.max(1, Math.round(seconds / 10)) : 1;
   const maxBeats = Math.max(3, Math.round(seconds / 5));
+  // GainScan Reel animates one clip per paragraph: keep it to a short reel of up to six clips.
+  if (theme === "gainscan" && !manual) return { manual, seconds: 30, minBeats: 3, maxBeats: 6, target: 100, min: 0, max: 120 };
   return { manual, seconds, minBeats, maxBeats, target: center, min: manual ? Math.round(center * 0.88) : 0, max: Math.round(center * 1.12) };
 }
 
@@ -93,12 +99,12 @@ function narrationLanguage(params) {
 
 function draftPrompt(params, length) {
   const language = narrationLanguage(params);
-  return `Write original spoken copy for a ${isChronicle(params) ? "long-form YouTube video" : "reel"}. ${isChronicle(params) ? chronicleGuide : isStory(params) ? storyGuide : topicGuide}
+  return `Write original spoken copy for a ${isChronicle(params) ? "long-form YouTube video" : "reel"}. ${isChronicle(params) ? chronicleGuide : isStory(params) ? storyGuide : isGainScan(params) ? topicGuide + "\n" + gainscanGuide : topicGuide}
 Narration language: ${language === "auto" ? "match the topic" : language}. Report the primary narration language as its ISO code.
 ${params.theme === "lesson" ? `Tag the target-language speech exactly as {${params.langTarget || "ar"}: phrase}. Use the selected native language for the explanation.` : ""}
 Match the author's niche, evidence and tone. Comedy can pay off a setup, a mystery can reveal an answer, and a lesson can demonstrate a decision. Avoid invented statistics, studies and quotes. Choose your own wording.
 Style example: ${examples[params.theme] || examples[STYLES[0].id]}
-Give someone scrolling a specific reason to listen in the first line: a guess they can make, a detail that looks wrong, or a consequence they want explained. Deliver a clue in the next breath. Skip greetings, generic suspense and automatic calls to action${isStory(params) ? " other than the closing vote" : ""}.
+Give someone scrolling a specific reason to listen in the first line: a guess they can make, a detail that looks wrong, or a consequence they want explained. Deliver a clue in the next breath. Skip greetings, generic suspense and automatic calls to action${isStory(params) ? " other than the closing vote" : isGainScan(params) ? " other than the closing GainScan line" : ""}.
 ${lengthNote(length, language)}
 Return JSON {"language":"ISO code","brief":{"viewer":"...","decision":"question, tension or choice","detail":"...","payoff":"..."},"openings":[["first line","next line","third line"],["...","...","..."],["...","...","..."]],"choice":1,"reason":"why this progression wins","beats":["..."]}. Begin the draft with the chosen three lines verbatim in order. choice is 1–3.
 Author input: ${writingContext(params)}`;
@@ -106,7 +112,7 @@ Author input: ${writingContext(params)}`;
 
 function editPrompt(params, draft, length) {
   return `Edit this ${draft.language} reel aloud on the page for sustained attention. Keep the language, teaching tags, tone and specific promise of the selected opening. The first line must make sense cold and the next two lines must deliver a clue. Name the question this particular topic asks. Check each beat against it. Find the earliest skippable sentence, quote it as "cut" and remove or rewrite it. Keep the facts grounded, show the payoff, then stop. If the topic asks what to record, give the completed entry. If it asks how to compare, show what the matched comparison reveals. Let a mystery finish on its reveal, a comparison on the difference, a joke on its punchline. Keep headings, directions and editorial notes out of the spoken paragraphs.
-${isChronicle(params) ? chronicleEdit : isStory(params) ? storyEdit : spokenVoice + "\n" + gymLesson}
+${isChronicle(params) ? chronicleEdit : isStory(params) ? storyEdit : spokenVoice + "\n" + gymLesson + (isGainScan(params) ? "\nKeep one exercise per paragraph with its spoken sets and reps, and keep the closing GainScan call to action as the last paragraph." : "")}
 Read the lines as a listener hearing them once. Replace stiff explanations with something the presenter would actually say. Keep a joke if it sharpens the observation or makes the reveal land. Cut an interchangeable quip, forced slang, or a second explanation of the punchline. Preserve the speaker's point of view.
 For a lesson, read the answer as the viewer: what could I do or recognize now, and when would it help me? Check how the presenter knows the answer. If a record is missing a detail, an object seen later cannot establish what happened earlier. Show where the missing evidence comes from, or let the presenter acknowledge the uncertainty and fix what they do next time. Cut repeated questions, definitions or demonstrations once the point is clear. Keep an example that lets the listener apply the answer. For other genres identify what the audience discovers or experiences.
 Return JSON {"cut":"exact words from the draft","payoff":"the specific thing the audience learns or discovers","evidence":"a short verbatim quote from your final spoken copy that delivers it","beats":["final spoken paragraph","..."]}. ${lengthNote(length, draft.language)}

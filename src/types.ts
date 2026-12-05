@@ -28,6 +28,8 @@ export type BaseProps = {
   // Stick Story: the painted frames of this reel (server/stickstory-art.js) and its recurring character
   // Chronicle: the diorama sets and cut-out cast of this video (server/chronicle-art.js)
   chronicle?: import("./chronicle").ChronicleArt;
+  // GainScan Reel: the animated clips of this reel (server/gainscan-art.js) with SCAN's head box on each
+  gainScan?: { character: { id: string; name: string }; clips: Record<string, { file: string; still: string; frames: number; fps: number; head: number[] | null }> };
   stickStory?: { character: { id: string; name: string }; art: Record<string, { file: string; framing: string; scene: string; place: string; faces?: number[][] }> };
   // Gym Motion / Gym Comic: the registered artwork of the style's coach (public/<style>/<id>/pack.json)
   coach?: { id: string; name: string; style: string; kind: "cutout" | "panel"; poses: Record<string, { size: number[]; description: string; focus?: number[]; face?: number[] }> };

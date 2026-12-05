@@ -108,4 +108,5 @@ export const styleNames = {
   gymcomic: 'Gym Comic',
   stickstory: 'Stick Story',
   chronicle: 'Chronicle',
+  gainscan: 'GainScan Reel',
 };

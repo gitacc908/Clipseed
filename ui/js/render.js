@@ -2,7 +2,7 @@
 // ── шаг 4: рендер ──
 function motionMoment(jobId, theme) {
   const button = $("openMotionMoment");
-  button.classList.toggle("hidden", !jobId || !["chalkgym","anime","secondlook","gymmotion","gymcomic","stickstory","chronicle"].includes(theme) || isDemo());
+  button.classList.toggle("hidden", !jobId || !["chalkgym","anime","secondlook","gymmotion","gymcomic","stickstory","chronicle","gainscan"].includes(theme) || isDemo());
   button.onclick = () => {
     const video = $("video");
     video.pause();

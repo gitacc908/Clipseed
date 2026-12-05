@@ -1859,3 +1859,45 @@ dialog small {
       color 120ms ease-out, box-shadow 120ms ease-out;
   }
 }
+/* What a style needs on this machine (server/requirements.js). */
+.needs-dialog {
+  width: min(480px, calc(100vw - 24px));
+}
+.needs-dialog #needsIntro {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.needs-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.needs-list li {
+  border: 1px solid var(--line);
+  border-left: 3px solid #d98a2b;
+  background: var(--field);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.needs-list b {
+  display: block;
+  font-size: 13.5px;
+}
+.needs-list .needs-problem {
+  margin-top: 4px;
+}
+.needs-list .needs-fix {
+  margin-top: 4px;
+  color: var(--muted);
+}
+.needs-list code {
+  font-size: 12px;
+  background: var(--soft);
+  border-radius: 4px;
+  padding: 0 4px;
+}

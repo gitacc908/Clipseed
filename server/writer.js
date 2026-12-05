@@ -3,6 +3,7 @@ import { storyCode, storyPrompt, writeStory } from "./board/secondlook.js";
 import { isCoachStyle, coachPrompt, writeCoachBoard } from "./board/coach.js";
 import { stickPrompt, writeStickBoard } from "./board/stickstory.js";
 import { chroniclePrompt, writeChronicleBoard } from "./board/chronicle.js";
+import { gainscanPrompt, writeGainScanBoard } from "./board/gainscan.js";
 // Задачи фонового Claude (одна за раз — лимит подписки и чтобы ответы не перемешались; окно опрашивает ход по id):
 //   write — инструкция стиля + текст выпуска → абзацы озвучки и Scene.tsx;
 //   auto  — то же (или код из окна) → сборка → если есть ошибка или замечания, до MAX_FIXES правок Claude
@@ -81,6 +82,7 @@ export function writePrompt(params, locked = false) {
   if (isCoachStyle(style.id)) return coachPrompt(params);
   if (style.id === "stickstory") return stickPrompt(params);
   if (style.id === "chronicle") return chroniclePrompt(params);
+  if (style.id === "gainscan") return gainscanPrompt(params);
   return style.id === "anime" ? animePrompt({ ...params, keepBeats: locked }) : gymPrompt(params);
 }
 
@@ -133,6 +135,7 @@ async function writeStoryboard(params, task, onStage, locked) {
   if (isCoachStyle(params.theme)) return writeCoachBoard(params, task, onStage);
   if (params.theme === "stickstory") return writeStickBoard(params, task, onStage);
   if (params.theme === "chronicle") return writeChronicleBoard(params, task, onStage);
+  if (params.theme === "gainscan") return writeGainScanBoard(params, task, onStage);
   return writeStyleBoard(params, task, onStage, { locked });
 }
 
@@ -451,6 +454,7 @@ export function startAuto(params, { write = false, fromJob = "" } = {}) {
       Object.assign(task, { text, code, model: r.model });
       // Chronicle: the board's title and thumbnail hook go to the render for its YouTube extras.
       if (params.theme === "chronicle") params = { ...params, title: params.title || r.title || "", subtitle: params.subtitle || r.thumbnail || "" };
+      if (params.theme === "gainscan") params = { ...params, title: params.title || r.title || "" };
     }
     const r = await polish(task, params, { text, code, prev });
     if (r.job.status !== "done") throw new Error("Сборка не удалась и после правок:\n" + String(r.job.error || "").slice(0, 1500));
@@ -503,7 +507,7 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
     }
   };
   // правка до сборки: замечания проверки кода известны без рендера — Claude правит их сразу, и сборок (самое долгое) меньше
-  if (params.theme !== "secondlook" && params.theme !== "stickstory" && params.theme !== "chronicle" && !isCoachStyle(params.theme) && !archived && !prev && code && !params.outputLanguage && !isFitness(params)) {
+  if (params.theme !== "secondlook" && params.theme !== "stickstory" && params.theme !== "chronicle" && params.theme !== "gainscan" && !isCoachStyle(params.theme) && !archived && !prev && code && !params.outputLanguage && !isFitness(params)) {
     try {
       const pre0 = fixable(lintScene(code, splitText(text, true).length, params.theme, params.niche || "", text, params.langTarget || ""));
       if (pre0.length) {
@@ -525,7 +529,7 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
   let good = job.status === "done" ? job : null, rounds = 0;
   for (let round = 1; !archived && round <= MAX_FIXES; round++) {
     // Studio builds these scenes from a validated storyboard; a code edit cannot improve them.
-    if (isCoachStyle(params.theme) || params.theme === "stickstory" || params.theme === "chronicle") break;
+    if (isCoachStyle(params.theme) || params.theme === "stickstory" || params.theme === "chronicle" || params.theme === "gainscan") break;
     if (params.theme === "secondlook") {
       if (!job.storyIssue) break;
       const shots = inspectScene(code, params.theme).shots;

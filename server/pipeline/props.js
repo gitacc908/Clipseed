@@ -12,6 +12,7 @@ import { makeSegments } from "./segments.js";
 import { stageStoryAssets } from "../secondlook-art.js";
 import { stageStickAssets } from "../stickstory-art.js";
 import { stageChronicleAssets } from "../chronicle-art.js";
+import { stageGainScanAssets } from "../gainscan-art.js";
 import { preparePublic } from "../workspace.js";
 
 /** Герои заставки стикманов: первые два персонажа студии, которые встречаются в коде (нет таких — первые два из папки). */
@@ -80,6 +81,7 @@ export async function propsStage(ctx) {
   if (P.secondLook) stageStoryAssets(P.secondLook.art, publicDir);
   if (P.stickStory) stageStickAssets(P.stickStory.art, publicDir);
   if (P.chronicle) stageChronicleAssets(P.chronicle, publicDir);
+  if (P.gainScan) stageGainScanAssets(P.gainScan.clips, publicDir);
 
   // 5. Props для Remotion
   const [width, height] = dims(P.format, P.quality);
@@ -120,6 +122,7 @@ export async function propsStage(ctx) {
     ...(P.secondLook ? { secondLook:P.secondLook } : {}),
     ...(P.stickStory ? { stickStory:P.stickStory } : {}),
     ...(P.chronicle ? { chronicle:P.chronicle } : {}),
+    ...(P.gainScan ? { gainScan:P.gainScan } : {}),
     ...(P.anime ? { anime: P.anime } : {}),
     ...(P.coach ? { coach: P.coach } : {}),
     niche: P.niche, // оформление ниши поверх paper (Stage берёт его сам)

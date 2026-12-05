@@ -8,6 +8,7 @@ import path from "path";
 import { num, sign, fail, allowCors } from "../util.js";
 import { workoutCatalog, workoutThumbnail, workoutViews } from "../fitness/workout.js";
 import { stylesByWeeklyUse } from "../styles.js";
+import { clearRequirementCache, styleRequirements } from "../requirements.js";
 import { PYTHON, MAX_SECONDS, MAX_SECONDS_BY_THEME, DEFAULT_VOICE, VOICES, RENDERS, MUSIC, DEFAULT_MUSIC_BY_THEME, PREVIEW, VOICE_UPLOADS, abs, privateNiches } from "../config.js";
 import { topicGuide } from "../topic-narration.js";
 import { agentGuide } from "../guide.js";
@@ -52,6 +53,13 @@ router.get("/api/workout-thumbnail/:id", (req, res) => {
   const file = !DEMO && privateNiches().includes("fitness") && workoutThumbnail(req.params.id);
   if (!file) return res.sendStatus(404);
   res.sendFile(file);
+});
+
+// What the chosen style needs on this machine (tools, API keys, local runtimes) and which of them are missing.
+router.get("/api/requirements", async (req, res) => {
+  if (req.query.fresh) clearRequirementCache();
+  try { res.json(await styleRequirements(String(req.query.theme || ""), { voiceMode: String(req.query.voiceMode || "chatterbox") })); }
+  catch (e) { fail(res, e, 400); }
 });
 
 router.get("/api/options", (req, res) => {

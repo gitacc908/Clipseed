@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { observeArtwork, moveItem } from "../artwork-review.js";
 import { ROOT, PUBLIC } from "../config.js";
 import { chronicleLibraryFile } from "../chronicle-art.js";
+import { gainscanLibraryFile } from "../gainscan-art.js";
 import { animePack, listAnimePacks } from "../anime.js";
 import { animeMoves, ensureAnimeMove, moveId, publishLabMove } from "../anime-moves.js";
 import { fail } from "../util.js";
@@ -64,6 +65,12 @@ router.get("/motion-lab/public/chronicle/:kind(sets|cast)/:id([a-f0-9]{24})/:fil
   const file = chronicleLibraryFile(req.params.kind, req.params.id, req.params.file);
   if (file) res.sendFile(file); else res.sendStatus(404);
 });
+// GainScan Reel: stills and clips come from the artwork library; SCAN's reference sheet from public/.
+router.get("/motion-lab/public/gainscan-library/:kind(stills|clips)/:id([a-f0-9]{32})/:file(still\\.png|clip\\.mp4)", (req, res) => {
+  const file = gainscanLibraryFile(req.params.kind, req.params.id, req.params.file);
+  if (file) res.sendFile(file); else res.sendStatus(404);
+});
+router.use("/motion-lab/public/gainscan", express.static(path.join(PUBLIC, "gainscan")));
 router.get("/motion-lab/jobs/:id/public/*",(req,res)=>{
   try { res.sendFile(artFile(req.params[0],req.params.id)); } catch {res.sendStatus(404);}
 });

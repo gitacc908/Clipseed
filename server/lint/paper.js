@@ -23,6 +23,7 @@ export function lintScene(code, paragraphs, theme, niche = "", text = "", target
   if (theme === "secondlook") return /<SecondLook\b/.test(code) ? [] : ["Use SecondLook for the three-shot mystery."];
   if (theme === "gymmotion") return /<GymMotion\b/.test(code) ? [] : ["Use GymMotion to render the Gym Motion storyboard."];
   if (theme === "stickstory") return /<StickStory\b/.test(code) ? [] : ["Use StickStory to render the Stick Story storyboard."];
+  if (theme === "gainscan") return /<GainScanReel\b/.test(code) ? [] : ["Use GainScanReel to render the GainScan storyboard."];
   if (theme === "chronicle") return /<Chronicle\b/.test(code) ? [] : ["Use Chronicle to render the Chronicle storyboard."];
   if (theme === "gymcomic") return /<GymComic\b/.test(code) ? [] : ["Use GymComic to render the Gym Comic storyboard."];
   if (theme === "chalkgym") return /<ChalkGym\b/.test(code) ? [] : ["Use ChalkGym to render the timed gym storyboard."];

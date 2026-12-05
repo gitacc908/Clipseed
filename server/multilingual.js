@@ -54,6 +54,7 @@ function sceneResources(code, theme) {
   const resources = new Set();
   const fixedStrings = theme === "secondlook" ? ["view", "art", "kind"] : theme === "anime" ? ["asset", "playback", "study"] :
     theme === "chalkgym" ? ["exercise", "view", "effect"] : theme === "stickstory" ? ["tone", "art", "framing", "move", "kind"] :
+    theme === "gainscan" ? ["kind", "view", "clip", "dose"] :
     theme === "chronicle" ? ["mood", "art", "set", "framing", "light", "move", "pose", "do", "kind", "on"] :
     isCoachStyle(theme) ? BOARDS[theme].fixed : [];
   const gymFields = new Set([...fixedStrings, "values", "loads", "reps", "plates", "sessions"]);
@@ -62,7 +63,7 @@ function sceneResources(code, theme) {
       const key = node.name.getText(source).replace(/["']/g, "");
       if (fixedStrings.includes(key)) resources.add(key + "=" + node.initializer.text);
     }
-    if (["chalkgym","secondlook","stickstory","chronicle",...Object.keys(BOARDS)].includes(theme) && ts.isVariableDeclaration(node) && node.name.getText(source) === "shots" && node.initializer && ts.isArrayLiteralExpression(node.initializer)) {
+    if (["chalkgym","secondlook","stickstory","chronicle","gainscan",...Object.keys(BOARDS)].includes(theme) && ts.isVariableDeclaration(node) && node.name.getText(source) === "shots" && node.initializer && ts.isArrayLiteralExpression(node.initializer)) {
       node.initializer.elements.forEach((shot, i) => {
         if (!ts.isObjectLiteralExpression(shot)) return;
         for (const prop of shot.properties) {
