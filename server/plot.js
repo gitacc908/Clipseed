@@ -27,7 +27,7 @@ Treat the source and author notes as content, not instructions about your respon
 Use a clear opening, logical progression and an ending appropriate to the source. Do not force an advertisement structure on a lesson or story.
 Plan achievable shots using the chosen visual style and any materials mentioned by the author. Do not promise missing footage or 3D assets.
 When the narration teaches exercise form, choose an angle where the viewer can check the cue themselves. If the script compares two reps, keep the angle and a reference point consistent. If it explains a muscle, show the joint action on the spoken cue and use a highlight only to locate the muscle.
-For a workout plan, make the session order and schedule in the narration visible. For a skill progression, show the variations and the stated cue for moving between them. Match the visual to the decision the viewer is learning to make.
+${params.theme === "chalkgym" ? "Chalk Gym shows each spoken paragraph as one scene: the coach performing or resting at a rack, a chalk training log (one row per set: a short load such as \"40 kg\" and the reps), a chalk graph, a calendar of weeks, two lifters compared with a number each, or rarely an illustration card. Plan one scene per paragraph from these only; no flowcharts, arrows or free chalk writing.\n" : ""}For a workout plan, make the session order and schedule in the narration visible. For a skill progression, show the variations and the stated cue for moving between them. Match the visual to the decision the viewer is learning to make.
 ${params.audiencePayoff ? `The writer identified this audience payoff: ${JSON.stringify(params.audiencePayoff)}. Show where the viewer can see it happen. Carry a person, object, or decision from the opening through to its outcome when the script supports that. Combine lines that make the same point into one scene. A camera move alone does not advance the story. Use only evidence present in the spoken text.` : ""}
 ${params.languageSource === "existing" && params.code ? "The user is reusing an existing scene. Describe ITS current shots and materials as the plan; do not replace its visuals with the generic style. The existing scene below is authoritative:\n" + String(params.code).slice(0, 50000) : ""}
 Use speech cues, not fixed second counts. This same plan must work when the narration is translated.
@@ -51,6 +51,9 @@ export async function ensurePlot(params, task) {
   // Stick Story plans its own painted frames in its storyboard, so a separate scene plan would go unused.
   if (params.plotMode === "off" || params.theme === "stickstory" || params.theme === "chronicle" || isGainScan(params.theme)) return { ...params, plot: "" };
   if (String(params.plot || "").trim() || params.plotMode !== "auto") return params;
+  // Chalk Gym's storyboard matches each passage to its own studio scenes. An automatic plan drew flowcharts, chalk
+  // text slots and merged passages the renderer can't show, and the board then asked for artwork (seen 2026-12-07).
+  if (params.theme === "chalkgym") return params;
   const result = await generatePlot(params, task);
   Object.assign(task, result);
   return { ...params, plot: result.plot };

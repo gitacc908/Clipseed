@@ -43,13 +43,14 @@ export async function videoStatus(provider = videoProvider()) {
 }
 
 /**
- * Animate one still. `image` is a local PNG/JPEG, `prompt` describes the motion, `loop` asks the model to end on the
- * starting frame so the clip repeats cleanly. Returns { bytes, cost, provider, model }.
+ * Animate one still. `image` is a local PNG/JPEG, `prompt` describes the motion, `negative` what to keep out (ComfyUI
+ * only; read when the workflow guides with it), `loop` asks the model to end on the starting frame so the clip repeats
+ * cleanly. Returns { bytes, cost, provider, model }.
  */
-export async function animateStill({ image, prompt, seconds = 5, loop = true }, task = {}) {
+export async function animateStill({ image, prompt, negative = NEGATIVE, seconds = 5, loop = true }, task = {}) {
   const { provider, model } = videoModel();
   throwIfStopped(task);
-  if (provider === "comfyui") return { ...(await comfyAnimate({ image, prompt, seconds, loop }, task)), provider, model };
+  if (provider === "comfyui") return { ...(await comfyAnimate({ image, prompt, negative, seconds, loop }, task)), provider, model };
   const url = await muapiUpload(image);
   const body = {
     prompt, image_url: url, aspect_ratio: "9:16", duration: seconds,
@@ -107,7 +108,7 @@ export async function stopComfyPrompt(id) {
   if (running.includes(id)) await comfy("/interrupt", { ...json, body: JSON.stringify({ prompt_id: id }) });
 }
 
-async function comfyAnimate({ image, prompt, seconds, loop = true }, task) {
+async function comfyAnimate({ image, prompt, negative = NEGATIVE, seconds, loop = true }, task) {
   // Name the upload by content: clips are queued together and ComfyUI reads the file when the prompt runs,
   // so a shared name (every still is still.png) let a later upload replace an earlier clip's start frame.
   const bytes = fs.readFileSync(image), form = new FormData();
@@ -115,7 +116,7 @@ async function comfyAnimate({ image, prompt, seconds, loop = true }, task) {
   form.append("overwrite", "true");
   const uploaded = await (await comfy("/upload/image", { method: "POST", body: form })).json();
   const workflow = fillWorkflow(JSON.parse(fs.readFileSync(comfyWorkflow(), "utf8")), {
-    IMAGE: uploaded.name, PROMPT: prompt, NEGATIVE, FRAMES: Math.round(seconds * 16) + 1, SEED: randomInt(2 ** 31), WIDTH: 720, HEIGHT: 1280,
+    IMAGE: uploaded.name, PROMPT: prompt, NEGATIVE: negative, FRAMES: Math.round(seconds * 16) + 1, SEED: randomInt(2 ** 31), WIDTH: 720, HEIGHT: 1280,
   });
   // Without loop the clip is free to end wherever the movement ends: drop the end frame from first/last-frame nodes.
   if (!loop) for (const node of Object.values(workflow)) if (node?.inputs && "end_image" in node.inputs) delete node.inputs.end_image;

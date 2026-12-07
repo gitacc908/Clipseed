@@ -19,8 +19,10 @@ export type Look = {
   Title: FC<TitleProps>;
   Tag: FC<TagProps>;
   caption: (words: Word[], joiner: string) => ReactNode;
-  /** The transition drawn as each shot starts (`since` seconds after the cut). Keep it brief and thin: it crosses faces. */
+  /** The transition drawn as each shot starts (`since` seconds after the cut). index.tsx cuts the head out of it. */
   Cut: FC<{ since: number }>;
+  /** How the cut blends with the picture, when not normally (set here: inside the head cut-out it can only blend there). */
+  cutBlend?: CSSProperties["mixBlendMode"];
   /** Overlays that stay on screen; each one checks `avoid` (the head, the tag and the title). */
   Decor?: FC<{ t: number; avoid: (Rect | null)[] }>;
   end: {
@@ -28,7 +30,7 @@ export type Look = {
     tint?: string; // a colour or gradient over that copy
     frame: CSSProperties; // the card around the clip
     brand: ReactNode; // the wordmark in a corner of the card, placed clear of the head
-    CardFx?: FC<{ t: number; at: number }>;
+    CardFx?: FC<{ t: number; at: number }>; // drawn inside the card with the head cut out
     headline: (words: string[]) => ReactNode;
     cta: (text: string) => ReactNode;
   };
@@ -292,8 +294,9 @@ const retro: Look = {
     if (since < 0 || since > 0.3) return null;
     const k = since / 0.3;
     return <>{[[300, C4.cyan, 30], [880, C4.magenta, 18], [1500, C4.cyan, 40]].map(([y, c, h], i) =>
-      <div key={i} style={{ ...abs, left: 0, right: 0, top: (y as number) + k * 160, height: h as number, background: c as string, opacity: 0.32 * (1 - k), mixBlendMode: "screen" }} />)}</>;
+      <div key={i} style={{ ...abs, left: 0, right: 0, top: (y as number) + k * 160, height: h as number, background: c as string, opacity: 0.32 * (1 - k) }} />)}</>;
   },
+  cutBlend: "screen",
   Decor: ({ t, avoid }) => {
     const play = { x0: 50, y0: 1790, x1: 330, y1: 1870 }, clock = { x0: 690, y0: 1790, x1: 1030, y1: 1870 };
     const s = Math.floor(t), stamp = `SP 0:00:${String(s % 60).padStart(2, "0")}`;

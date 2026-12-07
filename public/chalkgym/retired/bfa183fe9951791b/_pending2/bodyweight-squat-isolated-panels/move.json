@@ -1,0 +1,9 @@
+{
+  "description": "Three equal-width sprite cells in one horizontal row. Use a plain, uniform background and leave a wide, completely blank gutter centered on each cell boundary. Keep the entire chalk figure, including hands, feet and every chalk stroke, inside the central 65% of its own cell width. Leave blank space above and below each figure. Use no dividers, floor strokes, shadows, decorations, text or equipment. Match the studio chalk lifter in a fixed full-body side view. Keep the same scale, foot position and baseline in all three cells. Start: stand tall with arms at sides. Middle: bend hips and knees with arms reaching forward for balance. End: reach controlled squat depth with heels planted and knees tracking over feet. Play back to full standing to complete each rep. The renderer supplies the timer and depth line.",
+  "kind": "movement",
+  "size": [
+    457,
+    740
+  ],
+  "frames": 3
+}

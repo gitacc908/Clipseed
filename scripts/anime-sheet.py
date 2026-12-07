@@ -94,14 +94,36 @@ if __name__ == "__main__":
         w, h = image.size
         if not 1.4 < w / h < 6:
             raise ValueError("Expected three side-by-side diagram panels")
-        panel_w = w // 3
+        # Cut in the empty gaps between panels, never at exact thirds: a panel drawn wider than a third (two figures
+        # where the first had one) otherwise shows a slice of its neighbour (seen 2026-12-07 in a goblet-squat card).
+        # Each panel keeps its place relative to where its third begins, so what the panels share stays put.
+        mask = np.asarray(image.getchannel("A")) > 55
+        columns = mask.sum(axis=0)
+        cuts = [0]
+        for part in (1, 2):
+            goal = w * part / 3
+            nearby = np.arange(round(goal - w * .12), round(goal + w * .12))
+            gutters = nearby[columns[nearby] <= max(1, h * .001)]
+            if not len(gutters):
+                raise ValueError("Diagram artwork crosses a panel border: leave a clear gap between the three panels")
+            # cut in the middle of the gap nearest the third, so neither panel's art touches its edge
+            near = int(gutters[np.argmin(abs(gutters - goal))])
+            left = right = near
+            while left > 0 and columns[left - 1] <= max(1, h * .001): left -= 1
+            while right < w - 1 and columns[right + 1] <= max(1, h * .001): right += 1
+            cuts.append((left + right + 1) // 2)
+        cuts.append(w)
+        starts = [round(i * w / 3) for i in range(3)]
+        lefts = [cuts[i] - starts[i] for i in range(3)]
+        rights = [cuts[i + 1] - starts[i] for i in range(3)]
+        low, panel_w = min(lefts), max(rights) - min(lefts)
         strip = Image.new("RGBA", (panel_w * 3, h))
         for i in range(3):
-            panel = image.crop((round(i*w/3), 0, round((i+1)*w/3), h))
+            panel = image.crop((cuts[i], 0, cuts[i + 1], h))
             mask = np.asarray(panel.getchannel("A")) > 55
             if mask.mean() < .01 or (mask.mean() > .98 and np.asarray(panel.convert("L"))[mask].std() < 3):
                 raise ValueError("Each diagram panel needs visible artwork")
-            strip.paste(panel.resize((panel_w, h), Image.Resampling.LANCZOS), (i*panel_w, 0))
+            strip.paste(panel, (i * panel_w + lefts[i] - low, 0))
         strip.save(Path(sys.argv[3])/"strip.webp", quality=95, method=5)
         print(json.dumps({"size": [panel_w, h], "frames": 3}))
     elif sys.argv[1] == "illustration":

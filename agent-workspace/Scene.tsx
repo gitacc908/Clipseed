@@ -1,4 +1,4 @@
-// Clipseed artwork review cde1930a6907cf4ee55ba6c0b6968afd969ce0a6de5ad3267628e94f68ee529a
+// Clipseed artwork review ea0551b5c927950321353a3b564a4e2a3b3bdccfe5c2dc3550ac8eaf01469d80
 import type { FC } from "react";
 import type { BaseProps } from "../src/types";
 import { ChalkGym, type GymShot } from "../src/chalkgym";
@@ -6,10 +6,10 @@ import { ChalkGym, type GymShot } from "../src/chalkgym";
 const shots: GymShot[] = [
   {
     "view": "rack",
-    "title": "Ready for the next set?",
-    "cue": "Your squat timer says go.",
-    "exercise": "squat-rest-timer-zero",
-    "phase": "end",
+    "title": "Look at his depth",
+    "cue": "depth",
+    "exercise": "goblet-squat-04e0ae17de",
+    "phase": "middle",
     "fromPhase": "start",
     "rackVisible": false,
     "reps": [
@@ -18,76 +18,138 @@ const shots: GymShot[] = [
     ]
   },
   {
-    "view": "rack",
-    "title": "Still can't brace? Take more time",
-    "cue": "give yourself more time",
-    "exercise": "squat-rest-hands-on-knees",
-    "phase": "end",
-    "fromPhase": "middle",
-    "rackVisible": false,
-    "reps": [
-      0,
-      0
-    ]
-  },
-  {
-    "view": "illustration",
-    "title": "Start the timer when the set ends",
-    "cue": "as soon as the set ends",
-    "exercise": "leg-press-first-rest",
+    "view": "muscles",
+    "title": "The glutes: barely working",
+    "cue": "The glutes",
+    "exercise": "goblet-squat-04e0ae17de",
     "labels": [
-      "Muscular endurance",
-      "Muscle growth",
-      "Heavy strength"
-    ]
-  },
-  {
-    "view": "rack",
-    "title": "Muscular endurance · 30–60 s",
-    "detail": "Example: two sets of 15 bodyweight squats",
-    "cue": "high-rep bodyweight squats",
-    "exercise": "bodyweight-squat-isolated-panels",
-    "rackVisible": false,
-    "reps": [
-      0,
-      15
-    ]
-  },
-  {
-    "view": "illustration",
-    "title": "Muscle growth · 1–2 min",
-    "cue": "losing reps on the leg press",
-    "exercise": "leg-press-rest-comparison"
-  },
-  {
-    "view": "rack",
-    "title": "Heavy strength · 3–5 min",
-    "detail": "Example heavy squat rest",
-    "cue": "take another minute",
-    "exercise": "heavy-squat-extra-minute",
-    "phase": "end",
-    "fromPhase": "start",
-    "rackVisible": false,
-    "reps": [
-      0,
-      0
-    ]
-  },
-  {
-    "view": "rack",
-    "title": "Planned reps back?",
-    "detail": "Example set of 3 planned reps",
-    "cue": "four minutes after that set",
-    "exercise": "heavy-squat-four-minute-finish",
-    "phase": "end",
-    "fromPhase": "middle",
-    "rackVisible": false,
-    "reps": [
-      2,
-      3
+      "Glutes"
     ],
+    "marks": [
+      "glutes"
+    ],
+    "highlight": [
+      "glutes"
+    ]
+  },
+  {
+    "view": "muscles",
+    "title": "Glutes extend a bent hip",
+    "cue": "extend the hip",
+    "exercise": "goblet-squat-crease-below-knee",
     "labels": [
-      "✓ Planned reps"
+      "Glutes"
+    ],
+    "marks": [
+      "glutes"
+    ],
+    "highlight": [
+      "glutes"
+    ]
+  },
+  {
+    "view": "muscles",
+    "title": "What a goblet squat trains",
+    "cue": "quads",
+    "exercise": "goblet-squat-04e0ae17de",
+    "labels": [
+      "Quads",
+      "Glutes",
+      "Adductors",
+      "Upper back"
+    ],
+    "marks": [
+      "quads",
+      "glutes",
+      "adductors",
+      "upper back"
+    ],
+    "highlight": [
+      "quads",
+      "glutes",
+      "adductors",
+      "upper-back"
+    ]
+  },
+  {
+    "view": "rack",
+    "title": "Hip crease below the top of the knee",
+    "cue": "below the top of your knee",
+    "exercise": "goblet-squat-crease-below-knee",
+    "phase": "end",
+    "fromPhase": "start",
+    "rackVisible": false,
+    "reps": [
+      0,
+      0
+    ]
+  },
+  {
+    "view": "rack",
+    "title": "Bell at your chest keeps you upright",
+    "cue": "bell at your chest",
+    "exercise": "goblet-squat-crease-below-knee",
+    "phase": "end",
+    "rackVisible": false,
+    "reps": [
+      0,
+      0
+    ]
+  },
+  {
+    "view": "illustration",
+    "title": "Back tucks under? Stop just above it",
+    "cue": "lower back tucks under",
+    "exercise": "goblet-back-tuck-vs-neutral-card"
+  },
+  {
+    "view": "illustration",
+    "title": "Heels lift? Widen your stance a touch",
+    "cue": "heels lift",
+    "exercise": "goblet-heel-lift-vs-flat-side-card",
+    "marks": [
+      "heels lift",
+      "widen"
+    ]
+  },
+  {
+    "view": "log",
+    "title": "Add load, not range",
+    "cue": "sixteen",
+    "exercise": "goblet-squat-crease-below-knee",
+    "neutral": true,
+    "labels": [
+      "Step",
+      "Load",
+      "Reps"
+    ],
+    "marks": [
+      "sixteen",
+      "twenty"
+    ],
+    "loads": [
+      1,
+      2
+    ],
+    "loadLabels": [
+      "16 kg",
+      "20 kg"
+    ],
+    "values": [
+      10,
+      10
+    ]
+  },
+  {
+    "view": "rack",
+    "title": "20 kg, crease below knee, 10 reps",
+    "cue": "ten reps",
+    "exercise": "goblet-squat-crease-below-knee",
+    "fromPhase": "end",
+    "rackVisible": false,
+    "reps": [
+      9,
+      10
     ]
   }
 ];

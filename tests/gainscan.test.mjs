@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { gainscanCode, gainscanPrompt, parseGainScanBoard } from "../server/board/gainscan.js";
-import { gainscanCharacter, unionBox } from "../server/gainscan-art.js";
+import { gainscanCharacter, loopCut, loopMode, motionPrompt, negativePrompt, unionBox } from "../server/gainscan-art.js";
 import { fillWorkflow, videoModel, videoProvider, videoStatus } from "../server/video-provider.js";
 import { NEEDS } from "../server/requirements.js";
 import { STYLES } from "../server/styles.js";
@@ -58,12 +58,53 @@ test("the storyboard parser keeps valid boards and rejects invented doses, wrong
   fails([board.shots[0], { ...board.shots[1], cue: "bananas" }, ...board.shots.slice(2)], /one exact word/);
   fails([board.shots[0], { ...board.shots[1], pose: "" }, ...board.shots.slice(2)], /add pose/);
   fails(board.shots, /add title/, "");
+  fails([board.shots[0], { ...board.shots[1], motion: "He lifts his hips without arching his back." }, ...board.shots.slice(2)], /says what must not happen \("without"\)/);
+  fails([board.shots[0], { ...board.shots[1], anchor: "His feet do not move." }, ...board.shots.slice(2)], /anchor .* \("not"\)/);
   assert.throws(() => parseGainScanBoard(answer(board), { text: "Only one passage." }), /at least two passages/);
+  const extra = { ...board, shots: [board.shots[0], { ...board.shots[1], anchor: "His shoulders stay on the floor.", oneWay: true }, ...board.shots.slice(2)] };
+  const kept = parseGainScanBoard(answer(extra), { text }).shots[1];
+  assert.equal(kept.anchor, "His shoulders stay on the floor.");
+  assert.equal(kept.oneWay, true);
+  assert.equal(parseGainScanBoard(answer({ ...board, shots: [{ ...board.shots[0], oneWay: true }, ...board.shots.slice(1)] }), { text }).shots[0].oneWay, undefined);
+});
+
+test("Wan is told only what happens: exercises as steady reps, the action first, the don'ts in the negative prompt", () => {
+  const scan = gainscanCharacter();
+  const reps = { kind: "exercise", exercise: "Glute bridge", view: "side", pose: "lying on his back", motion: "He drives his hips up until his body is straight, then lowers them to the floor.", anchor: "His shoulders and feet stay on the floor." };
+  assert.equal(loopMode(reps), "reps");
+  assert.equal(loopMode({ ...reps, oneWay: true }), "oneway");
+  assert.equal(loopMode({ kind: "coach" }), "gesture");
+  const prompt = motionPrompt(scan, reps);
+  assert.ok(prompt.startsWith("The faceless grey athlete performs slow, controlled Glute bridge reps"), prompt);
+  assert.ok(prompt.includes(reps.motion + " " + reps.anchor) && /Fixed camera/.test(prompt));
+  assert.ok(prompt.indexOf(scan.motion) > prompt.indexOf(reps.motion), "appearance comes after the action");
+  for (const shot of [reps, { ...reps, oneWay: true }, { kind: "end", motion: "He nods once." }])
+    assert.doesNotMatch(motionPrompt(scan, shot), /\b(no|not|never|without)\b/i, "no negations in the positive prompt");
+  assert.match(negativePrompt(scan), /face, eyes/);
+  assert.doesNotMatch(negativePrompt(gainscanCharacter("poppy")), /face, eyes/);
+});
+
+test("a clip loops between generated frames that match and is flagged when its light drifts", () => {
+  // A 24-frame rep (a bright block moving down and back) with the exact still at frame 0 a little lighter.
+  const frame = (y, light = 40) => { const f = new Uint8Array(90 * 160).fill(light); for (let r = y; r < y + 20; r++) f.fill(200, r * 90 + 30, r * 90 + 60); return f; };
+  const pos = (i) => 60 + Math.round(30 * Math.sin((i * Math.PI * 2) / 24));
+  const frames = Array.from({ length: 81 }, (_, i) => frame(pos(i), i === 0 || i > 77 ? 44 : 40));
+  const cut = loopCut(frames, "reps");
+  assert.ok(cut.from >= 1 && cut.to <= 77 && (cut.to - cut.from) % 24 === 0, JSON.stringify(cut));
+  assert.ok(cut.seam < 0.5 && cut.light < 1 && cut.still > 0.6, JSON.stringify(cut));
+  // The moving block is left out of the light measure; a backdrop brightening by one level every 8 frames is caught.
+  const drifting = frames.map((f, i) => frame(pos(i), 40 + Math.floor(i / 8)));
+  assert.ok(loopCut(drifting, "reps").light > 2.5, JSON.stringify(loopCut(drifting, "reps")));
+  // oneway: the movement settles, so the clip ends shortly after.
+  const settle = Array.from({ length: 49 }, (_, i) => frame(60 + Math.min(i, 20)));
+  const once = loopCut(settle, "oneway");
+  assert.equal(once.from, 1);
+  assert.ok(once.to >= 20 && once.to <= 26, JSON.stringify(once));
 });
 
 test("built scenes are declarative storyboards that pass the style lint", () => {
   const { shots } = parseGainScanBoard(answer(board), { text });
-  const built = shots.map(({ pose: _p, motion: _m, ...rest }, i) => ({ ...rest, clip: String(i).repeat(32) }));
+  const built = shots.map(({ pose: _p, motion: _m, anchor: _a, oneWay: _o, ...rest }, i) => ({ ...rest, clip: String(i).repeat(32) }));
   const code = gainscanCode(built);
   const scene = inspectScene(code, "gainscan");
   assert.equal(scene.kind, "storyboard");

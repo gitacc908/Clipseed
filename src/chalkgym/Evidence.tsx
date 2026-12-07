@@ -12,7 +12,11 @@ export const Paper:FC<{shot:GymShot;p:number}>=({shot,p})=><g transform={`transl
   <path d="M50 280 H447" stroke="#b9b29f"/><Lines x={51} y={324} text={shot.detail??""} size={23} width={393} lineHeight={31} maxLines={4} bold={false} fill="#42483f"/>
 </g>;
 
-export const Cohort:FC<{shot:GymShot;p:number;words:Words;calendar?:boolean}>=({shot,p,words,calendar})=>{
+// A calendar's training days can each carry a label (Upper, Lower, Full), written under the day as it is spoken; days
+// with the same label share a color, so an alternating split reads at a glance. Without labels the calendar could only
+// check boxes, and every passage naming the days failed the frame check (2026-12-07).
+const dayColors=["#936544","#3f6b66","#7a4a7a","#5d6f35"];
+export const Cohort:FC<{shot:GymShot;p:number;words:Words;calendar?:boolean;shown?:number[]}>=({shot,p,words,calendar,shown=[]})=>{
   const total=calendar?0:Math.round(shot.values?.[0]??0),show=Math.round(total*ramp(p,.04,.78));
   const cols=Math.min(12,Math.max(1,Math.ceil(Math.sqrt(total*1.8)))),rows=Math.ceil(total/cols);
   const cell=Math.min(93,620/cols,300/Math.max(1,rows)),s=cell/420;
@@ -25,8 +29,15 @@ export const Cohort:FC<{shot:GymShot;p:number;words:Words;calendar?:boolean}>=({
       <rect width="378" height="38" rx="3" fill="#383a36"/>
       {Array.from({length:12},(_,i)=><path key={i} d={`M${16+i*31} 23 q-7 -49 6 -36 q7 6 1 26`} stroke="#a8a79a" strokeWidth="3" fill="none"/>)}
       <Label x={28} y={85} text={words.week} size={24} fill="#8d503d"/>
-      <Label x={189} y={230} text={week} middle size={150} fill="#2e322f"/>
-      {Array.from({length:7},(_,i)=><g key={i} transform={`translate(${30+i*47},261)`}><rect width="31" height="29" rx="2" fill={i<(shot.sessions??0)?"#936544":"none"} stroke="#a39b88"/>{i<(shot.sessions??0)&&<path d="M6 14 l7 6 12 -15" stroke={cream} strokeWidth="3" fill="none"/>}</g>)}
+      {/* labeled days need room under the boxes, so the week number gets smaller */}
+      <Label x={189} y={shot.labels?.length?196:230} text={week} middle size={shot.labels?.length?112:150} fill="#2e322f"/>
+      {Array.from({length:7},(_,i)=>{const day=shot.labels?.[i], on=day?shown[i]??1:1, kinds=[...new Set(shot.labels??[])];
+        const fill=i<(shot.sessions??0)?(day?dayColors[kinds.indexOf(day)%dayColors.length]:"#936544"):"none";
+        return <g key={i} transform={`translate(${30+i*47},${shot.labels?.length?214:252})`}><rect width="31" height="29" rx="2" fill={fill} fillOpacity={day?.35+.65*on:1} stroke="#a39b88"/>
+          {i<(shot.sessions??0)&&<path d="M6 14 l7 6 12 -15" stroke={cream} strokeWidth="3" fill="none"/>}
+          {/* labels alternate between two rows so each can be read at full size */}
+          {day&&<>{i%2===1&&<path d="M15.5 33 V56" stroke={fill} strokeOpacity={on*.6} strokeWidth="1.5"/>}
+            <Label x={15.5} y={i%2?76:53} middle size={21} width={88} text={day} fill={fill} opacity={on}/></>}</g>;})}
       {flip>.76 && week<last && <path d={`M0 40 H378 V${312-250*ramp(flip,.76,1)} Q200 ${270-220*ramp(flip,.76,1)} 0 45Z`} fill="#f6f2e8" opacity={.85*ramp(flip,.76,.86)}/>}
     </g>:<>
       <Label x={360} y={490} text={show} middle size={100}/><Label x={360} y={530} text={shot.unit??words.people} middle size={25}/>

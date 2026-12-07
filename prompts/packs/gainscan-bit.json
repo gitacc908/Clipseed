@@ -8,5 +8,6 @@
   "set": "A pixel-art arcade gym: purple tiled floor, pixel barbell plates, a dumbbell rack, dark purple background, crisp limited arcade palette of green, purple and yellow, no people other than BIT, no text or logos.",
   "render": "Crisp 16-bit pixel art with a limited arcade palette",
   "motion": "A 16-bit pixel-art muscular lifter with a red headband and green singlet.",
+  "subject": "The pixel-art lifter",
   "head": "BIT's pixel-art face and headband"
 }

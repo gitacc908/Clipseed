@@ -2,6 +2,7 @@ import { STYLES } from "./styles.js";
 import { num } from "./util.js";
 import { maxSeconds } from "./config.js";
 import { isGainScan as isGainScanStyle } from "./gainscan-looks.js";
+import { lessonsFor } from "./lessons.js";
 
 // Topic requests carry an explicit flag. Script, multipart and workout-row inputs already have narration.
 export function isTopicRequest(params) {
@@ -19,6 +20,11 @@ export function validateTopic(params) {
 const spokenVoice = `The default narration style is Cheeky. If the author requests a tone in Creative direction, use that tone instead. In Cheeky narration, speak to one viewer as if they're in on the joke. Let them spot the funny detail a beat before the presenter admits it. A brief fourth-wall aside or a dry joke at the presenter's own expense works when it grows out of the story. Let the payoff land. Use everyday words and natural contractions. Keep serious moments sincere and keep sarcasm away from the viewer and anyone getting hurt.`;
 
 const gymLesson = `For an open educational gym brief, choose one useful question. Options include workout plans and weekly splits, calisthenics skills, strength progression, exercise technique and muscle function, equipment, conditioning, and recovery. Follow the author's specific topic when supplied. Fit the payoff to the question. A plan shows how sessions fit the viewer's goal, schedule and equipment. A calisthenics progression gives the viewer a variation they can do now and a way to judge readiness for the next. A form lesson gives them a cue they can check during a rep. When explaining a muscle, connect it to the joint action it helps produce. A burn or an illustration cannot establish how much a muscle is working.`;
+
+// Chalk Gym turns each spoken paragraph into one studio shot. A closing paragraph of three if/else branches ended
+// every warm-up reel on an unreadable flowchart card (seen 2026-12-07), so the writer learns what a shot can show.
+const chalkgymBeats = `Each spoken paragraph becomes one shot in a miniature gym: the coach doing or resting between reps of one movement at a rack, or a chalk board (a log of sets with their loads and reps, a graph, a calendar of weeks, two lifters compared). Give each paragraph one point that one of those shots can show. Put at most one condition ("if ...") in a paragraph; give a second outcome its own paragraph. When the lesson ends on a decision, state the check and what to do, and end on something the coach or the board can show. The coach can't load or strip plates, rack or unrack the bar, walk or pick equipment up, so don't make those the action of a paragraph. His movements are three still poses, so no shot can show how fast a rep moves: don't make speed (a slow, grinding or crawling rep, a bar that flies up) the point a paragraph must show; name what can be seen instead (depth, balance, a finished or missed rep, the load). His drawings show one standard exercise done cleanly in side view, so don't make a grip or palm angle, a bar or hand height, one side differing from the other, or him leaning on or holding the rack the point of a paragraph; a fault or a form difference fits only as words on the board. The calendar shows a week's training days and can label each day (upper, lower, full body), but it can't name the week itself (a deload week): put named weeks or phases in the log. Muscles show on the board's muscle map while the coach does the exercise beside it, so a paragraph may name up to four muscles that work.`;
+const isChalkgym = (params) => params.theme === "chalkgym";
 
 export const topicGuide = `For an educational topic, first answer: what will this viewer be able to do, notice or decide after watching? Choose a moment when that knowledge makes a difference. If the author asks about a term, give it meaning by using it in that moment. Stay within their chosen topic. Audition three ways into the material, each with its next two spoken lines. For a broad topic, consider different situations or choices; for a specific one, honor the example given. Choose the opening that makes the viewer care about the outcome. Give the useful insight as soon as it makes sense. Each following beat must add evidence, change a choice, or show the result. Close when the opening promise is fulfilled. Use the author's evidence and clearly identify illustrative examples. Apply these steps privately before assigning shots. Keep supplied scripts and uploaded transcripts in their original wording.
 ${gymLesson}
@@ -94,7 +100,16 @@ function lengthNote(length, language) {
   const words = `Aim for ${length.target} spoken words total (allowed ${length.min}–${length.max}).`;
   return `Write ${length.minBeats}–${length.maxBeats} single-line spoken paragraphs for roughly ${length.seconds} seconds at the selected pace. ${/^en(?:-|$)/i.test(language) ? words : language === "auto" ? "For English: " + words : ""}`;
 }
-function writingContext(params) {
+// The style's writing rules, shared by the draft and the script duel's judge.
+// Words that no scene of this style could show in earlier reels (prompts/lessons); empty until the final check rejected some.
+const learnedWords = (params) => {
+  const rules = lessonsFor(params.theme, "narration");
+  return rules.length ? "\nEarlier reels in this style failed their final check because no scene could show these words; write around them: " + rules.join(" ") : "";
+};
+export function writerGuide(params) {
+  return (isChronicle(params) ? chronicleGuide : isStory(params) ? storyGuide : isGainScan(params) ? topicGuide + "\n" + gainscanGuide + " " + gainscanClose(params) : isChalkgym(params) ? topicGuide + "\n" + chalkgymBeats : topicGuide) + learnedWords(params);
+}
+export function writingContext(params) {
   return JSON.stringify({ topic: params.text.trim(), direction: String(params.idea || "").slice(0,1500),
     style: params.theme || STYLES[0].id, niche: params.niche || "",
     presenter: params.theme === "anime" ? params.animeCharacter : undefined });
@@ -106,7 +121,7 @@ function narrationLanguage(params) {
 
 function draftPrompt(params, length) {
   const language = narrationLanguage(params);
-  return `Write original spoken copy for a ${isChronicle(params) ? "long-form YouTube video" : "reel"}. ${isChronicle(params) ? chronicleGuide : isStory(params) ? storyGuide : isGainScan(params) ? topicGuide + "\n" + gainscanGuide + " " + gainscanClose(params) : topicGuide}
+  return `Write original spoken copy for a ${isChronicle(params) ? "long-form YouTube video" : "reel"}. ${writerGuide(params)}
 Narration language: ${language === "auto" ? "match the topic" : language}. Report the primary narration language as its ISO code.
 ${params.theme === "lesson" ? `Tag the target-language speech exactly as {${params.langTarget || "ar"}: phrase}. Use the selected native language for the explanation.` : ""}
 Match the author's niche, evidence and tone. Comedy can pay off a setup, a mystery can reveal an answer, and a lesson can demonstrate a decision. Avoid invented statistics, studies and quotes. Choose your own wording.
@@ -119,7 +134,7 @@ Author input: ${writingContext(params)}`;
 
 function editPrompt(params, draft, length) {
   return `Edit this ${draft.language} reel aloud on the page for sustained attention. Keep the language, teaching tags, tone and specific promise of the selected opening. The first line must make sense cold and the next two lines must deliver a clue. Name the question this particular topic asks. Check each beat against it. Find the earliest skippable sentence, quote it as "cut" and remove or rewrite it. Keep the facts grounded, show the payoff, then stop. If the topic asks what to record, give the completed entry. If it asks how to compare, show what the matched comparison reveals. Let a mystery finish on its reveal, a comparison on the difference, a joke on its punchline. Keep headings, directions and editorial notes out of the spoken paragraphs.
-${isChronicle(params) ? chronicleEdit : isStory(params) ? storyEdit : spokenVoice + "\n" + gymLesson + (isGainScan(params) ? "\nKeep one exercise per paragraph with its spoken sets and reps, and " + (noCta(params) ? "end on the practical takeaway with no mention of GainScan or any app." : "keep the closing GainScan call to action as the last paragraph.") : "")}
+${isChronicle(params) ? chronicleEdit : isStory(params) ? storyEdit : spokenVoice + "\n" + gymLesson + (isGainScan(params) ? "\nKeep one exercise per paragraph with its spoken sets and reps, and " + (noCta(params) ? "end on the practical takeaway with no mention of GainScan or any app." : "keep the closing GainScan call to action as the last paragraph.") : "") + (isChalkgym(params) ? "\n" + chalkgymBeats : "")}${learnedWords(params)}
 Read the lines as a listener hearing them once. Replace stiff explanations with something the presenter would actually say. Keep a joke if it sharpens the observation or makes the reveal land. Cut an interchangeable quip, forced slang, or a second explanation of the punchline. Preserve the speaker's point of view.
 For a lesson, read the answer as the viewer: what could I do or recognize now, and when would it help me? Check how the presenter knows the answer. If a record is missing a detail, an object seen later cannot establish what happened earlier. Show where the missing evidence comes from, or let the presenter acknowledge the uncertainty and fix what they do next time. Cut repeated questions, definitions or demonstrations once the point is clear. Keep an example that lets the listener apply the answer. For other genres identify what the audience discovers or experiences.
 Return JSON {"cut":"exact words from the draft","payoff":"the specific thing the audience learns or discovers","evidence":"a short verbatim quote from your final spoken copy that delivers it","beats":["final spoken paragraph","..."]}. ${lengthNote(length, draft.language)}
@@ -162,7 +177,8 @@ async function readStage(prompt, stage, ask, parse) {
       const raw = reply.trim();
       return parse(JSON.parse(raw.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)?.[1] ?? raw));
     } catch (error) {
-      if (attempt) throw Error(stage + ": " + error.message);
+      // Three tries: a missing field costs one short answer to fix, a failed reel the whole run (2026-12-07).
+      if (attempt >= 2) throw Error(stage + ": " + error.message);
       request = prompt + "\nPrevious answer:\n" + reply.slice(0,10000) + "\nCorrect this error and return the complete JSON: " + error.message;
     }
   }

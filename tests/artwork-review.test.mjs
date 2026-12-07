@@ -18,7 +18,8 @@ import { parseGymBoard } from "../server/board/chalkgym.js";
 import { phaseMotion, returnToStart } from "../src/chalkgym/timeline.ts";
 import { stillNotes } from "../server/notes.js";
 
-const lift = "asset:standing-dumbbell-lateral-raise",
+// Any published Gym movement works here; the lateral raise was retired for colored cut-out fringes.
+const lift = "asset:chalk-push-up",
   curl = "asset:standing-dumbbell-curl";
 const catalog = {
   [lift]: { clear: true, marks: [] },
@@ -318,6 +319,18 @@ test("a repair replaces only failed passages and splits a shared asset when one 
   for (const replacements of [[],[...patch.replacements,...patch.replacements],[{index:0,scene:{}}]])
     assert.throws(()=>mergeShotRepairs(board,{...patch,replacements},issues,"anime"));
   assert.throws(() => mergeShotRepairs(board, patch, [...issues, {index:2}], "anime"), /Missing zero-based indices: 2/);
+  // An unused request is dropped, and a revised design that kept a requested ID gets its own ID in the replaced shot.
+  const unused = mergeShotRepairs(board, {...patch, assets:[...patch.assets, {id:"spare", description:"Not used."}]}, issues, "anime");
+  assert.deepEqual(unused.assets.map(a=>a.id), ["rack","closer"]);
+  const revised = mergeShotRepairs(board, {replacements:[{index:1,scene:{asset:"rack"}}], assets:[{id:"rack",description:"Rack, handle visible."}]}, issues, "anime");
+  const fresh = revised.scenes[1].asset;
+  assert.match(fresh, /^rack-[0-9a-f]{10}$/);
+  assert.equal(revised.scenes[0].asset, "rack");
+  assert.deepEqual(revised.assets, [{id:"rack",description:"Rack and weights."}, {id:fresh,description:"Rack, handle visible."}]);
+  const only = mergeShotRepairs({scenes:[{exercise:"squat-a"}], assets:[{id:"squat-a",description:"Old."}]},
+    {replacements:[{index:0,scene:{exercise:"squat-a"}}], assets:[{id:"squat-a",description:"New."}]}, [{index:0}], "chalkgym");
+  assert.deepEqual(only.assets.map(a=>a.description), ["New."]);
+  assert.equal(only.scenes[0].exercise, only.assets[0].id);
 });
 
 test("an Anime repair cuts incompatible camera links and preserves the surrounding shot sequence", async () => {
@@ -403,8 +416,41 @@ test("a Gym storyboard keeps the studio scenes: no illustration opener and at mo
   const params = {theme:"chalkgym", text:"One.\n\nTwo.\n\nThree.\n\nFour."};
   const assets = ["a","b","c"].map(id => ({id:`card-${id}`, kind:"illustration", description:"A teaching diagram."}));
   const card = (id) => ({view:"illustration", title:"Card", exercise:`card-${id}`});
-  const log = {view:"log", title:"Log", values:[6,7,8]};
+  const log = {view:"log", title:"Log", values:[6,7,8], exercise:"chalk-push-up"};
   assert.throws(() => parseGymBoard(JSON.stringify({assets, scenes:[card("a"), log, log, log]}), params, []), /Open with a studio scene/);
+  // A full reel keeps the coach lifting in at least two scenes, not only standing beside the board.
+  const still = {view:"log", title:"Log", values:[6,7,8]};
+  assert.throws(() => parseGymBoard(JSON.stringify({scenes:[still, still, still, log]}), params, []), /coach doing the exercise in at least 2 scenes \(found 1\)/);
+  assert.doesNotThrow(() => parseGymBoard(JSON.stringify({scenes:[still, log, still, log]}), params, []));
   assert.throws(() => parseGymBoard(JSON.stringify({assets, scenes:[log, card("a"), card("b"), card("c")]}), params, []), /at most 2 illustration/);
   assert.doesNotThrow(() => parseGymBoard(JSON.stringify({assets:assets.slice(0,2), scenes:[log, card("a"), log, card("b")]}), params, []));
+});
+
+test("a long check reason is kept, an incomplete check is still refused, and overlong board text is named", async () => {
+  const { readChecks } = await import("../server/artwork-review.js");
+  const rows = readChecks({ checks: [{ index: 0, verdict: "mismatch", reason: "x".repeat(1500) }] }, 1);
+  assert.equal(rows[0].reason.length, 1200);
+  assert.throws(() => readChecks({ checks: [{ index: 0, verdict: "maybe", reason: "?" }] }, 1), /Incomplete/);
+  const params = { theme: "chalkgym", text: "One." };
+  assert.throws(() => parseGymBoard(JSON.stringify({ scenes: [{ view: "log", title: "T".repeat(400), values: [1] }] }), params, []),
+    /Chalkboard text over \d+ characters \(400\): “TTTT/);
+});
+
+test("a plan never offers artwork whose drawn markings its passage does not ask for", async (t) => {
+  cache(t);
+  const marked = "asset:back-line-card";
+  const withMark = { ...catalog, [marked]: { ...catalog[lift], hash: "back card", marks: ["back"] } };
+  const review = async () => ({ passages: [{ ...plan, allowed: [lift, marked] }] });
+  const [row] = await planArtwork({ theme: "chalkgym" }, [quote], withMark, [], {}, review);
+  assert.deepEqual(row.allowed, [lift]);
+  // Asked for, the marking stays available; a passage left with nothing eligible asks for a new drawing.
+  const [asked] = await planArtwork({ theme: "chalkgym", artTopic: "back" }, [quote], withMark, [], {},
+    async () => ({ passages: [{ ...plan, marks: ["back"], allowed: [marked] }] }));
+  assert.deepEqual(asked.allowed, [marked]);
+  const [none] = await planArtwork({ theme: "chalkgym", artTopic: "none" }, [quote], withMark, [], {},
+    async () => ({ passages: [{ ...plan, allowed: [marked] }] }));
+  assert.deepEqual([none.allowed, none.newArt], [[], true]);
+  // The check names the artwork carrying the marking.
+  assert.throws(() => checkShot("chalkgym", { view: "rack", exercise: "back-line-card" }, { ...plan, allowed: [marked, lift] }, withMark),
+    /asset:back-line-card has back drawn on it: choose other artwork\. Eligible choices: asset:back-line-card, asset:chalk-push-up/);
 });

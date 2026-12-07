@@ -1,6 +1,6 @@
 {
   "gym": {
-    "views": ["rack", "log", "load", "graph", "paper", "cohort", "calendar", "compare", "results", "phone", "illustration"],
+    "views": ["rack", "log", "load", "graph", "muscles", "paper", "cohort", "calendar", "compare", "results", "phone", "illustration"],
     "exercises": ["squat", "calf-raise", "hold"],
     "effects": ["anatomy", "stack", "stall", "ghost", "reject", "scan", "strength"],
     "layers": ["actor", "counter", "caption", "board", "evidence", "rack"]

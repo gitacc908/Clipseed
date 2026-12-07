@@ -34,7 +34,7 @@ test("published Gym movements use the neutral identity reference",()=>{
   const reference = readFileSync(new URL("../public/chalkgym/coach-neutral.webp", import.meta.url));
   const version = createHash("sha256").update(reference).digest("hex").slice(0,16);
   const moves = animeMoves("coach","chalkgym");
-  for (const id of ["standing-dumbbell-curl","standing-dumbbell-lateral-raise"]) {
+  for (const id of ["standing-dumbbell-curl","chalk-push-up"]) {
     assert.equal(moves[id]?.file, `moves/${version}/${id}/strip.webp`);
   }
 });
@@ -44,11 +44,12 @@ test("gym board checks comparable data, citations and script segmentation",()=>{
   assert.throws(()=>parse([{...row,view:"cohort",loads:undefined,values:[110]}]),/cohort size/);
   assert.throws(()=>parse([{...row,view:"calendar",values:[9,1],loads:undefined}]),/ascending week/);
   assert.throws(()=>parse([{...row,reps:[9,3]}]),/ascending/);
-  const script={...settings,gymFromTopic:false,text:"Keep the load. Add a rep."};
-  assert.equal(parse([row,row],script).text,"Keep the load.\n\nAdd a rep.");
-  assert.equal(priorRows([{...row,values:[6,7]},row],1),2);
+  const script={...settings,gymFromTopic:false,text:"Keep the load. Add a rep."}, unmarked={...row,marks:undefined};
+  assert.equal(parse([unmarked,unmarked],script).text,"Keep the load.\n\nAdd a rep.");
+  assert.equal(priorRows([{...row,values:[6,7]},{...row,marks:["eight"]}],1),2);
+  assert.equal(priorRows([{...row,values:[6,7]},row],1),0); // a mark for every row writes the log again
   assert.equal(priorRows([{...row,values:[5]},row],1),0);
-  assert.equal(priorRows([{view:"rack",reps:[4,6]},row],1),1);
+  assert.equal(priorRows([{view:"rack",reps:[4,6]},{...row,marks:["seven","eight"]}],1),1);
   assert.equal(priorRows([{view:"rack"},{view:"log"}],1),0);
 });
 test("localized gym shots retain their subjects, order and measurements",()=>{
@@ -107,7 +108,7 @@ test("English topics audition and edit before automatic planning, then lock the 
   assert.deepEqual(stages, ["Hook audition","Spoken edit"]);
   const locked = {...params, gymFromTopic:false, text:result.text};
   assert.match(gymPrompt(locked), /exactly one scene for each supplied paragraph/);
-  assert.equal(parse(beats.map(() => row), locked).text, beats.join("\n\n"));
+  assert.equal(parse(beats.map(() => ({...row, marks: undefined, exercise: "chalk-push-up"})), locked).text, beats.join("\n\n"));
 });
 
 test("the Topic Writer defaults to Cheeky in both passes across video styles", async () => {
@@ -208,4 +209,108 @@ test("lesson topics follow the selected language pair through the edit", async (
   });
   assert.equal(result.sourceLanguage,"en");
   assert.match(result.text,/\{es: otra vez\}/);
+});
+
+test("the built-in puppet is retired: rack scenes need a drawn movement and squat, calf-raise and hold are refused", () => {
+  const params = {theme:"chalkgym", text:"One.\n\nTwo."};
+  const log = {view:"log", title:"Log", values:[6,7]};
+  for (const exercise of ["squat","calf-raise","hold"])
+    assert.throws(() => parseGymBoard(JSON.stringify({scenes:[{view:"rack",title:"Lift",exercise},log]}), params, []), /puppet exercise .* is retired/);
+  assert.throws(() => parseGymBoard(JSON.stringify({scenes:[{view:"rack",title:"Lift"},log]}), params, []), /set exercise to a drawn movement/);
+  assert.doesNotThrow(() => parseGymBoard(JSON.stringify({scenes:[{view:"rack",title:"Lift",exercise:"standing-dumbbell-curl"},log]}), params, []));
+});
+
+test("a log writes named loads per row, and only on the log", () => {
+  const ramp = {view:"log", title:"Warm-up ramp", narration:"Eight with the bar, five at forty.", values:[8,5], loadLabels:["Bar","40 kg"], marks:["Eight","five"]};
+  assert.deepEqual(parse([ramp]).shots[0].loadLabels, ["Bar","40 kg"]);
+  assert.throws(() => parse([{...ramp, loadLabels:["Bar"]}]), /one loadLabels entry per row/);
+  assert.throws(() => parse([{...ramp, loadLabels:["Bar","forty kilograms"]}]), /up to 12 characters/);
+  assert.throws(() => parse([{...ramp, view:"graph"}]), /one loadLabels entry per row/);
+});
+
+test("Chalk Gym skips the automatic scene plan and teaches the writer what one shot can show", async () => {
+  const { ensurePlot, plotPrompt } = await import("../server/plot.js");
+  const params = {theme:"chalkgym", text:"Eight with the bar.", plotMode:"auto"};
+  // A stopped task makes any attempt to generate a plan throw, so passing proves no plan was requested.
+  assert.equal((await ensurePlot(params, {cancelled:true})).plot, undefined);
+  assert.equal((await ensurePlot({...params, plot:"1. Author plan"}, {cancelled:true})).plot, "1. Author plan");
+  assert.match(plotPrompt(params), /one scene per paragraph/);
+  const prompts = [];
+  await writeTopicNarration({theme:"chalkgym", text:"Warm-up sets", fromTopic:true}, async (prompt, stage) => {
+    prompts.push(prompt);
+    return JSON.stringify(stage === "Hook audition" ? draft : edit);
+  });
+  for (const prompt of prompts) assert.match(prompt, /Put at most one condition/);
+  await writeTopicNarration({theme:"anime", text:"Warm-up sets", fromTopic:true}, async (prompt, stage) => {
+    assert.doesNotMatch(prompt, /Put at most one condition/);
+    return JSON.stringify(stage === "Hook audition" ? draft : edit);
+  });
+});
+
+test("log rows appear as they are said: one distinct spoken mark per row the log writes", () => {
+  const script = {...settings, gymFromTopic:false, text:"Bar for eight, fifty for five.\n\nThen seventy for three.\n\nAgain: bar for eight, fifty for five, seventy for three."};
+  const first = {view:"log", title:"Ramp", values:[8,5], loadLabels:["Bar","50 kg"], marks:["Bar","fifty"]};
+  const added = {view:"log", title:"Ramp", values:[8,5,3], loadLabels:["Bar","50 kg","70 kg"], marks:["seventy"]};
+  const again = {view:"log", title:"Ramp", values:[8,5,3], loadLabels:["Bar","50 kg","70 kg"], marks:["bar","fifty","seventy"]};
+  const {shots} = parse([first, added, again], script);
+  // A log that times every row is written afresh; otherwise its rows would stand on the board from the first frame.
+  assert.deepEqual(shots.map((s, i) => priorRows(shots, i)), [0, 2, 0]);
+  assert.throws(() => parse([first, {...added, marks:["Then","seventy"]}, again], script),
+    /one mark per row it writes: 1 new row \(its first 2 rows are already on the board.*or 3 marks to write every row again/);
+  assert.throws(() => parse([first, added, {...again, marks:["bar","bar","seventy"]}], script), /different spoken word, in spoken order/);
+  assert.throws(() => parse([first, added, {...again, marks:["seventy","fifty","bar"]}], script), /in spoken order/);
+  assert.throws(() => parse([{...first, marks:["Bar","forty"]}, added, again], script), /words spoken in that passage/);
+});
+
+test("a muscles scene marks named muscles on the board's map, timed by spoken words", async () => {
+  const { muscleMap } = await import("../src/chalkgym/timeline.ts");
+  const { checkShot } = await import("../server/artwork-review.js");
+  const params = { theme: "chalkgym", text: "Push-ups train your chest and triceps." };
+  const scene = (extra) => JSON.stringify({ scenes: [{ view: "muscles", title: "Push-ups", exercise: "chalk-push-up", ...extra }] });
+  const board = parseGymBoard(scene({ highlight: ["chest", "triceps"], marks: ["chest", "triceps"] }), params, []);
+  assert.deepEqual(board.shots[0].highlight, ["chest", "triceps"]);
+  assert.deepEqual(board.shots[0].marks, ["chest", "triceps"]);
+  assert.throws(() => parseGymBoard(scene({ highlight: ["pecs"] }), params, []), /Passage 1 \(muscles\): A muscles scene highlights 1 to 4 different muscles from chest/);
+  assert.throws(() => parseGymBoard(scene({ highlight: ["chest", "triceps"], marks: ["triceps", "chest"] }), params, []), /one mark per highlighted muscle/);
+  assert.throws(() => parseGymBoard(JSON.stringify({ scenes: [{ view: "log", title: "Log", values: [5], highlight: ["chest"] }] }), params, []), /Only a muscles scene takes highlight/);
+  // Every muscle has a shape on at least one side of the map.
+  for (const [slug, m] of Object.entries(muscleMap)) assert.ok((m.front?.length ?? 0) + (m.back?.length ?? 0) > 0, slug);
+  // The planner's muscle names (pecs, quadriceps, gluteus maximus) count as the map's muscles.
+  const plan = { quote: "chest", need: "", allowed: ["view:muscles", "asset:chalk-push-up"], marks: ["pecs", "triceps"], requiredMarks: ["pectorals"] };
+  const catalog = { "view:muscles": { clear: true, marks: [] }, "asset:chalk-push-up": { clear: true, marks: [] } };
+  assert.doesNotThrow(() => checkShot("chalkgym", board.shots[0], plan, catalog));
+  assert.throws(() => checkShot("chalkgym", { ...board.shots[0], highlight: ["chest", "glutes"] }, plan, catalog), /Unrelated visible emphasis glutes/);
+});
+
+test("a drawing request that marks muscles is refused in favour of the muscle map", () => {
+  const params = { theme: "chalkgym", text: "Your quads straighten your knees." };
+  const board = (description, kind = "illustration") => JSON.stringify({ assets: [{ id: "goblet-quads", kind, description }],
+    scenes: [{ view: "rack", title: "Goblet", exercise: "chalk-push-up" }, { view: "illustration", title: "Quads", exercise: "goblet-quads" }] });
+  const two = { ...params, text: "Your quads straighten your knees.\n\nDeep squat." };
+  assert.throws(() => parseGymBoard(board("Side view of a goblet squat with the quadriceps highlighted in warm orange."), two, []), /asks for highlighted or marked muscles/);
+  assert.throws(() => parseGymBoard(board("Deep goblet squat; glutes shaded gold."), two, []), /highlighted or marked muscles/);
+  // A posture line on the back or a depth line at the knee is not a muscle marking.
+  assert.doesNotThrow(() => parseGymBoard(board("Teaching diagram: the rounded lower-back curve outlined in red and labeled 'Back rounds'; a dashed line at the top of the knee."), two, []));
+  // Saying there are no highlights is fine.
+  assert.doesNotThrow(() => parseGymBoard(board("Side view goblet squat at full depth, no muscle highlights, plain background."), two, []));
+});
+
+test("a calendar labels each training day, timed by spoken words", () => {
+  const params = { theme: "chalkgym", text: "Monday upper, Wednesday lower, Friday upper: legs get one day." };
+  const cal = (extra) => JSON.stringify({ scenes: [{ view: "calendar", title: "Week 1", values: [1, 1], sessions: 3, ...extra }] });
+  const shot = parseGymBoard(cal({ labels: ["Upper", "Lower", "Upper"], marks: ["Monday", "Wednesday", "Friday"] }), params, []).shots[0];
+  assert.deepEqual(shot.labels, ["Upper", "Lower", "Upper"]);
+  assert.throws(() => parseGymBoard(cal({ labels: ["Upper", "Lower"] }), params, []), /one day label per training day \(sessions=3\)/);
+  assert.throws(() => parseGymBoard(cal({ labels: ["Upper body", "Lower", "Upper"] }), params, []), /up to 9 characters/);
+  // A repeated word marks only its first occurrence, so it cannot time a second label.
+  assert.throws(() => parseGymBoard(cal({ labels: ["Upper", "Lower", "Upper"], marks: ["upper", "lower", "upper"] }), params, []), /one mark per day label/);
+});
+
+test("an illustration shot pointed at a movement says what kind of drawing it needs", () => {
+  const params = { theme: "chalkgym", text: "Look at the card." };
+  assert.throws(() => parseGymBoard(JSON.stringify({ scenes: [{ view: "illustration", title: "Card", exercise: "chalk-push-up" }] }), params, []),
+    /chalk-push-up is a movement drawing: point it at an illustration or sequence drawing, or request one with kind "illustration" or "sequence"/);
+  const long = "x".repeat(950);
+  assert.throws(() => parseGymBoard(JSON.stringify({ assets: [{ id: "new-card", kind: "illustration", description: long }],
+    scenes: [{ view: "illustration", title: "Card", exercise: "new-card" }] }), params, []), /Drawing description for new-card over 900 characters \(950\)/);
 });

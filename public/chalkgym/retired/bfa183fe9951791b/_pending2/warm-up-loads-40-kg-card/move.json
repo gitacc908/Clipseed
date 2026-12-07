@@ -1,0 +1,9 @@
+{
+  "description": "Use one chalk training card matching the preceding warm-up log. Keep all four rows fixed across four cumulative reveals. First show reps 8, 5, 3, 1 and label the first row ‘Empty bar’. Second add the approximate percentages. Third add ‘Example: 40 kg work set’ above the card and ‘2.5 kg per side’ beside a matched pair of plates. At this reveal the four complete row inscriptions, top to bottom, must read exactly: ‘Empty bar × 8 | 20 kg’, ‘≈ 50% × 5 | 20 kg’, ‘≈ 70% × 3 | 28 kg → 30 kg’, ‘≈ 85% × 1 | 34 kg → 35 kg’. Keep each load on the same baseline as its percentage and reps. Fourth add a strike through only the second row (≈ 50% × 5 | 20 kg) and place ‘Skip: equals empty bar weight’ beside that row. Keep the other three rows fully visible.",
+  "kind": "sequence",
+  "size": [
+    724,
+    724
+  ],
+  "frames": 3
+}

@@ -32,6 +32,8 @@ export function setModelChoice(m) {
 export const modelOrder = () => ({ opus: ["opus"], local: ["local"], deepseek: ["deepseek"], gemini: ["gemini"], codex: ["codex"], grok: ["grok"] })[getModelChoice()] ?? ["sonnet"];
 /** Модель не от Anthropic (локальная, DeepSeek, Gemini): без лимитов подписки Claude, правки — на ней же. */
 export const OTHER_MODELS = ["local", "deepseek", "gemini", "codex", "grok"];
+// Codex only generates images; every text and picture review runs on Claude: the panel's Claude model, else Opus.
+export const claudeModel = () => ["opus", "sonnet"].includes(getModelChoice()) ? getModelChoice() : "opus";
 /** Из них видят картинки (контактные листы, кадры «Хроники») — им листы прикладываются к запросу (server/gemini.js). */
 export const SEES_IMAGES = ["gemini", "codex", "grok"];
 const SONNET_EFFORT = "high"; // уровень усилий Claude (Sonnet и Opus), если запрос не задал свой
@@ -105,10 +107,21 @@ export function splitPrompt(prompt) {
  * --strict-mcp-config и --setting-sources project: без MCP-серверов, плагинов и настроек пользователя — иначе их
  * описания (~115 тыс. токенов на запрос при подключённых MCP) уходят в каждый запрос и съедают лимит.
  */
-function once(prompt, model, task, effort = SONNET_EFFORT, timeoutMs = 0) {
+// Pictures for a Claude review travel inside the message (stream-json input): one turn, no file permissions needed.
+const MEDIA = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif" };
+function imageBlock(file) {
+  const type = MEDIA[path.extname(file).toLowerCase()];
+  if (!type) throw new Error(`Unsupported review image: ${path.basename(file)}`);
+  const data = fs.readFileSync(file);
+  if (data.length > 5 * 1024 * 1024) throw new Error(`Review image over 5 MB: ${path.basename(file)}`);
+  return { type: "image", source: { type: "base64", media_type: type, data: data.toString("base64") } };
+}
+const resultEvent = (out) => out.trim().split("\n").map((line) => { try { return JSON.parse(line); } catch { return null; } }).filter((e) => e?.type === "result").pop() ?? null;
+
+function once(prompt, model, task, effort = SONNET_EFFORT, timeoutMs = 0, images = []) {
   if (model === "grok") return askGrok(splitPrompt(prompt), task, { timeoutMs });
   if (model === "gemini") return askGemini(splitPrompt(prompt), task);
-  if (model === "codex") return askCodex(splitPrompt(prompt), task, { timeoutMs });
+  if (model === "codex") return askCodex(splitPrompt(prompt), task, { timeoutMs, ...(images.length ? { reviewImages: images } : {}) });
   fs.mkdirSync(WORK, { recursive: true });
   const { system, user } = splitPrompt(prompt);
   // Unique per request: parallel productions can ask in the same millisecond, and each request deletes its file when done.
@@ -116,8 +129,13 @@ function once(prompt, model, task, effort = SONNET_EFFORT, timeoutMs = 0) {
   fs.writeFileSync(sysFile, system, "utf8");
   const local = model === "local", ds = model === "deepseek", other = local || ds;
   if (ds && !readDsKey()) return Promise.reject(new Error("Нет ключа DeepSeek: вставьте его в панели «🤖 ИИ-аккаунт» (platform.deepseek.com → API keys)"));
+  const pictures = images.length > 0 && !other;
+  let message;
+  try { message = pictures && JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "text", text: user }, ...images.map(imageBlock)] } }) + "\n"; }
+  catch (e) { fs.rmSync(sysFile, { force: true }); return Promise.reject(e); }
   // не-Anthropic моделям — без инструментов: картинки контактного листа они не смотрят, а вызовы Read путают маленькие модели
-  const args = ["-p", "--model", local ? LOCAL_MODEL : ds ? "opus" : model, "--output-format", "json", "--no-session-persistence",
+  const args = ["-p", "--model", local ? LOCAL_MODEL : ds ? "opus" : model, "--output-format", pictures ? "stream-json" : "json", "--no-session-persistence",
+    ...(pictures ? ["--input-format", "stream-json", "--verbose"] : []),
     ...(other ? ["--tools", ""] : ["--tools", "Read", "--allowedTools", "Read", "--add-dir", path.resolve(SHOTS)]),
     "--system-prompt-file", sysFile, "--strict-mcp-config", "--setting-sources", "project"];
   // уровень усилий — и для Opus: по умолчанию у Opus 5.5 он medium, для длинного Scene.tsx этого мало
@@ -138,7 +156,7 @@ function once(prompt, model, task, effort = SONNET_EFFORT, timeoutMs = 0) {
       try { throwIfStopped(task); } catch (e) { return reject(e); }
       if (child.hung) return reject(new Error(`${local ? "Локальная модель" : ds ? "DeepSeek" : "Claude"} не ответил${local ? "а" : ""} за ${limitMs / 60000} мин`));
       let j = null;
-      try { j = JSON.parse(out); } catch {}
+      try { j = pictures ? resultEvent(out) : JSON.parse(out); } catch {}
       // в modelUsage бывает и Haiku — Claude Code берёт её для служебных мелочей; показываем модель ответа
       const used = Object.keys(j?.modelUsage ?? {}).filter((m) => !/haiku/i.test(m));
       // turns > 1 — Claude пользовался инструментом (Read контактного листа)
@@ -155,7 +173,7 @@ function once(prompt, model, task, effort = SONNET_EFFORT, timeoutMs = 0) {
       if (ds && /\b402\b|insufficient|balance/i.test(msg)) return reject(new Error(`На балансе DeepSeek закончились деньги — пополните на platform.deepseek.com. (${msg})`));
       reject(new Error(other ? msg : explain(msg)));
     });
-    child.stdin.end(user, "utf8");
+    child.stdin.end(pictures ? message : user, "utf8");
   });
 }
 
@@ -204,7 +222,9 @@ const hhmm = (ms) => new Date(ms).toLocaleTimeString("ru-RU", { hour: "2-digit",
  *  туда попадают написание, правки и проверка стоковых кадров. */
 export const spent = { usd: 0 };
 
-export async function askClaude(prompt, task, onStage = () => {}, { only, effort, needsClaude, timeoutMs = 0, noWait = false } = {}) {
+// use — one named model regardless of the panel choice (topic scripts go to Claude while Codex runs the panel).
+// images — picture files a Claude model sees inside the message (artwork and frame reviews).
+export async function askClaude(prompt, task, onStage = () => {}, { only, effort, needsClaude, timeoutMs = 0, noWait = false, use, images = [] } = {}) {
   for (let waits = 0; ; waits++) {
     let last, limited;
     // выбран Opus — каждый запрос (написание, правки, проверка кадров) только на Opus, без перехода на Sonnet
@@ -213,11 +233,11 @@ export async function askClaude(prompt, task, onStage = () => {}, { only, effort
     const choice = getModelChoice();
     const other = OTHER_MODELS.includes(choice) && (!needsClaude || SEES_IMAGES.includes(choice));
     const claudeOnly = (ms) => ms.filter((m) => !OTHER_MODELS.includes(m));
-    const models = other ? [choice] : choice === "opus" ? ["opus"] : only?.length ? only : claudeOnly(modelOrder());
+    const models = use ? [use] : other ? [choice] : choice === "opus" ? ["opus"] : only?.length ? only : claudeOnly(modelOrder());
     for (const model of models.length ? models : ["sonnet"]) {
       throwIfStopped(task);
       onStage(`${modelLabel(model)} пишет ответ…`);
-      try { const answer = await once(prompt, model, task, effort, timeoutMs); throwIfStopped(task); return answer; }
+      try { const answer = await once(prompt, model, task, effort, timeoutMs, images); throwIfStopped(task); return answer; }
       catch (e) {
         last = e;
         throwIfStopped(task);
