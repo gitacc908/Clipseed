@@ -11,7 +11,7 @@ import { gainscanPrompt, writeGainScanBoard } from "./board/gainscan.js";
 //           по замечаниям и контактному листу, каждая со своей сборкой. Итог — последний удачный вариант.
 import fs from "fs";
 import path from "path";
-import { askClaude, parseCode, applyFix, killTree, getModelChoice, OTHER_MODELS, SEES_IMAGES } from "./claude.js";
+import { askClaude, parseCode, applyFix, killTree, getModelChoice, modelLabel, OTHER_MODELS, SEES_IMAGES } from "./claude.js";
 import { animePrompt, parseAnimeBoard, paragraphs as animeParagraphs } from "./board/anime.js";
 import { isTopicRequest, validateTopic, writeTopicNarration } from "./topic-narration.js";
 import { gymPrompt, parseGymBoard, sourceLines as gymParagraphs } from "./board/chalkgym.js";
@@ -34,6 +34,8 @@ import { splitText } from "./pipeline/segments.js";
 import { throwIfStopped } from "./operation.js";
 import { plotNote, generatePlot, ensurePlot } from "./plot.js";
 import { isGainScan } from "./gainscan-looks.js";
+import { TABLE_READS, aimNote, tableRead } from "./table-read.js";
+import { learnLessons, readLessons } from "./lessons.js";
 
 export const writes = new Map();
 export const MAX_FIXES = 2;
@@ -97,6 +99,15 @@ export async function planBeforeWriting(params, task) {
   return params;
 }
 
+// Topic scripts are written by Claude Opus while the panel model (Codex) does everything else: the user chose Claude's
+// scripts after a Codex-vs-Claude bake-off (2026-12-07). CLIPSEED_SCRIPT_WRITER=sonnet|opus picks the Claude model;
+// =panel follows the panel. Any other panel choice (Claude, local, DeepSeek, Gemini, Grok) is kept as is.
+export function scriptWriter(choice = getModelChoice(), env = process.env) {
+  const pick = env.CLIPSEED_SCRIPT_WRITER;
+  if (pick === "panel" || choice !== "codex") return undefined;
+  return ["sonnet", "opus"].includes(pick) ? pick : "opus";
+}
+
 /** Текст и код сцены от модели: обычный режим — Scene.tsx от модели; режим раскадровки — JSON → Scene.tsx студии. */
 export async function writeScene(params, task, onStage) {
   params = { ...params, theme: requestStyle(params.theme, params.niche).id };
@@ -109,14 +120,21 @@ export async function writeScene(params, task, onStage) {
     ...(params.durationMode === "manual" ? ["manual", params.durationSeconds ?? params.durationInSeconds] : [])]);
   const prior = checkpoint && checkpoint.read();
   if (checkpoint) task.narrationCheckpoint = checkpoint;
-  const narration = prior?.narration ?? await writeTopicNarration(params, async (request, stage) => {
+  const write = use => writeTopicNarration(params, async (request, stage) => {
     throwIfStopped(task);
-    const reply = await askClaude(request, task, message => onStage?.(stage + " · " + message));
+    const reply = await askClaude(request, task, message => onStage?.(stage + " · " + message), use ? { use, noWait: true } : undefined);
     throwIfStopped(task);
     if (Number.isFinite(reply.cost)) narrationCost += reply.cost;
     else priced = false;
     return reply.text;
   });
+  const writer = scriptWriter();
+  // A Claude limit, sign-in problem or failed format check falls back to the panel model rather than stopping the reel.
+  const narration = prior?.narration ?? await (writer ? write(writer).catch(e => {
+    throwIfStopped(task);
+    task.log?.push(`Script · ${modelLabel(writer)} could not write it (${String(e.message).slice(0, 160)}); writing with ${modelLabel(getModelChoice())}`);
+    return write();
+  }) : write());
   task.text = narration.text;
   if (narration.scriptNotes && !prior) task.log?.push("Script doctor · " + narration.scriptNotes);
   if (checkpoint && !prior) checkpoint.save({ narration });
@@ -158,14 +176,14 @@ export async function writeStyleBoard(
   const selected = lines.map((line) => matchRule(rules, line));
   const character = gym ? "coach" : params.animeCharacter || "ren";
   const stage = audition ? true : "pending";
-  onStage?.("Codex · inspecting the artwork library");
+  onStage?.("Claude · inspecting the artwork library");
   const catalog = await artworkCatalog(params, task, draftId);
   const candidates = audition ? [] : pendingCandidates(params, lines, catalog);
   for (const c of candidates) catalog["asset:" + c.id] = {
     kind: c.move.kind ?? "movement", hash: c.hash, ...c.observation, staged: true
   };
   const examples = selected.map((r) => (r ? { phrase: r.phrase, shot: r.shot, when: r.when } : null));
-  onStage?.("Codex · matching artwork to narration");
+  onStage?.("Claude · matching artwork to narration");
   const plans = await planArtwork(params, lines, catalog, examples, task);
   const priorReceipt = previousCode && savedSelection({ theme: params.theme, anime: gym ? undefined : { character: { id: character } }, code: previousCode, text: params.text });
   const failure = failedJob?.artworkIssue;
@@ -195,8 +213,9 @@ export async function writeStyleBoard(
   const keys = new Set(plans.flatMap((p) => p.allowed));
   const choices = Object.entries(catalog).filter(([id]) => keys.has(id));
   const options = { ...boardParams, artworkChoices: choices };
+  const brief = gym ? gymPrompt(options, usableRules) : animePrompt(options, usableRules);
   const request =
-    (gym ? gymPrompt(options, usableRules) : animePrompt(options, usableRules)) +
+    brief + aimNote(params.theme) +
     "\nCodex matched these passages to verified artwork. For each passage use only its allowed assets. Request new artwork only where newArt is true, or when explicitly repairing a rejected render for that passage. Key prefixes describe catalog types, omit them in shot fields. If a precise muscle label or visible marking is required and the movement cannot render it, request a static targeted illustration. Never put stage directions in display text. Use one request ID for shared missing evidence across passages. Keep each asset description under 900 characters. A readable sign belongs on its named object. A camera preference is optional unless the spoken line depends on it. Passage requirements in order: " +
     JSON.stringify(plans);
   let board = failedJob && previousShots?.length === lines.length
@@ -207,7 +226,11 @@ export async function writeStyleBoard(
   if (failedJob && board && issues?.length && checkpoint)
     checkpoint.save({board, issues, decisions:priorPlan, skippedRules:[...skippedRules]});
   let feedback = "", cost, model;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  // A table read checks the planned scenes before anything is drawn. Its rounds do not use up the repair attempts.
+  // A repair after a rejected render rereads only the passages being repaired: the others passed the frame check.
+  let limit = 3, reads = 0, fallback = null, redrawn = false, ruleTries = 0;
+  const readScenes = new Map(), sceneKey = (shot) => JSON.stringify(shot);
+  for (let attempt = 0; attempt < limit; attempt++) {
     throwIfStopped(task);
     const exact = lines.map((line, i) => skippedRules.has(i) ? undefined : matchRule(usableRules, line));
     let answer, candidate;
@@ -279,6 +302,31 @@ export async function writeStyleBoard(
       }
       if (unmet.length) throw Object.assign(Error(unmet[0].reason), { issues: unmet });
       if (checkpoint) checkpoint.save({ board: candidate, skippedRules: [...skippedRules] });
+      if (!audition && reads < TABLE_READS && !/Motion Lab/.test(model ?? "")) {
+        const unread = result.shots.flatMap((shot, i) =>
+          (failedJob && !failedIndices.has(i)) || readScenes.get(i) === sceneKey(shot) ? [] : [i]);
+        if (unread.length) {
+          reads++;
+          onStage?.("Claude · table read: checking the plan before drawing");
+          const doubts = await tableRead({ style: params.theme, topic: params.artTopic, direction: params.idea, brief, lines, plans,
+            shots: result.shots, assets: result.assets, catalog, indices: unread }, task);
+          for (const i of unread) readScenes.set(i, sceneKey(result.shots[i]));
+          if (doubts.length) {
+            limit++;
+            fallback = candidate;
+            task.log?.push("Table read · fixing before drawing: " + doubts.map(d => "passage " + (d.index + 1) + ": " + d.reason.replace(/^Table read: /, "")).join(" | "));
+            // When the table read finds that no existing artwork can show a passage, its plan may now ask for a new drawing;
+            // otherwise the writer is caught between "draw a new one" and the plan's "reuse a verified candidate" (2026-12-07).
+            for (const d of doubts) if (d.newDrawing && plans[d.index]) {
+              plans[d.index].newArt = true;
+              plans[d.index].gap = d.reason.replace(/^Table read: /, "");
+            }
+            const rejected = new Map((failure?.issues ?? []).map(issue => [issue.index, issue.reason]));
+            throw Object.assign(Error(doubts[0].reason), { tableRead: true, issues: doubts.map(d => rejected.has(d.index)
+              ? { ...d, reason: d.reason + " The finished video was rejected for: " + rejected.get(d.index) } : d) });
+          }
+        }
+      }
       for (const asset of result.assets) {
         const key = "asset:" + asset.id;
         const uses = result.shots.flatMap((shot, i) => shotArtwork(params.theme, shot).includes(key) ? [i] : []);
@@ -302,7 +350,7 @@ export async function writeStyleBoard(
           pending.push([asset.id, move.file]);
         } catch (e) {
           throwIfStopped(task);
-          throw Object.assign(e, { issues: uses.map(index => ({ index, key, quote: plans[index].quote, reason: e.message })) });
+          throw Object.assign(e, { drawn: true, issues: uses.map(index => ({ index, key, quote: plans[index].quote, reason: e.message })) });
         }
       }
       const placements = result.shots.flatMap((shot, i) =>
@@ -310,7 +358,7 @@ export async function writeStyleBoard(
           shotIndex: i, key, shot, text: lines[i], plan: plans[i], observed: facts[key], file: files.get(key)
         }))
       );
-      const checks = placements.length ? await qualifyGenerated(placements, task) : [];
+      const checks = placements.length ? await qualifyGenerated(placements, task).catch(e => { throw Object.assign(e, { drawn: true }); }) : [];
       const decisions = result.shots.map((shot, i) => {
         const plan = plans[i],
           index = placements.findIndex((p) => p.shotIndex === i);
@@ -348,7 +396,18 @@ export async function writeStyleBoard(
         if (checkpoint) checkpoint.save({ board, issues, skippedRules: [...skippedRules] });
       }
       task.log?.push("Artwork selection · " + error.message);
-      if (attempt === 2) throw error;
+      // A fix the table read asked for must never cost a plan that already passed every check: when the repairs run
+      // out, the reel goes ahead with that plan and the final frame check decides.
+      if (attempt >= limit - 1 && fallback) {
+        task.log?.push("Table read · its fixes could not be applied; continuing with the plan that passed every check.");
+        board = fallback; issues = undefined; useSaved = true; reads = TABLE_READS; fallback = null; limit++;
+        continue;
+      }
+      // A drawing that failed its check is the costliest failure; the plan always gets one turn to work around it.
+      if (attempt >= limit - 1 && error.drawn && !redrawn) { redrawn = true; limit++; }
+      // A plan that only breaks a storyboard rule costs one text answer to fix, far less than losing the reel.
+      else if (attempt >= limit - 1 && !error.drawn && !error.tableRead && ruleTries < 2) { ruleTries++; limit++; }
+      if (attempt >= limit - 1) throw error;
       feedback = "\nCorrect this attempt: " + error.message;
       if (!issues?.length && answer) feedback += "\nPrevious board: " + answer.slice(0, 11000);
       if (!issues?.length) exact.forEach((rule, i) => { if (rule) skippedRules.add(i); });
@@ -565,6 +624,29 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
     task.round = rounds = round;
     const artworkIssue = job.artworkIssue ?? (job.status === "done" && !extraNotes.length && job.motionIssue);
     if (artworkIssue) {
+      // A rejection that cost a render becomes a rule the next reel of this style is planned around (prompts/lessons).
+      if (/Artwork review:/.test(String(job.error)) && artworkIssue.issues?.length) {
+        const shots = inspectScene(code, params.theme).shots;
+        let brief = "";
+        try { brief = params.theme === "chalkgym" ? gymPrompt({ ...params, text, gymFromTopic: false }) : params.theme === "anime" ? animePrompt({ ...params, text }) : ""; }
+        catch { /* the rules are then learned without the style's brief */ }
+        learnLessons(params.theme, artworkIssue.issues.map(issue => ({
+          passage: job.segments?.[issue.index]?.text ?? issue.quote, scene: shots[issue.index], reason: issue.reason
+        })), { brief }).then(rules => {
+          if (!rules.length) return;
+          task.log.push("Lessons · " + rules.join(" | "));
+          // The script is locked for this reel's repairs, so a line no scene can show fails every round. When the cause
+          // is the script, a retry writes a new one with the rule instead of reusing the saved script (seen 2026-12-07:
+          // a partial rep scripted in a bench reel failed every repair).
+          const scripted = readLessons(params.theme).some(r => r.stage === "narration" && rules.includes(r.rule));
+          if (scripted && task.narrationCheckpoint) {
+            task.narrationCheckpoint.clear();
+            task.narrationCheckpoint = null;
+            task.log.push("Lessons · the next attempt at this topic writes a new script");
+          }
+        },
+          e => task.log.push("Lessons not saved: " + String(e.message).slice(0, 200)));
+      }
       try {
         if (!artworkIssue.repairable) throw Error(job.error);
         const correction = await writeStyleBoard({...params, text, fromTopic:false, gymFromTopic:false, animeTopic:false},

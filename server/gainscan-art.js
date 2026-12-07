@@ -31,7 +31,8 @@ export function gainscanCharacter(id = GAINSCAN_CHARACTER) {
   const hero = path.join(PUBLIC, "gainscan", id, spec.hero + ".png");
   if (!fs.existsSync(sheet)) throw Error(`The GainScan character "${id}" has no reference sheet (public/gainscan/${id}/${spec.master}.png).`);
   return { id, name: spec.name, note: spec.styleNote, set: spec.set, sheet, hero: fs.existsSync(hero) ? hero : null,
-    render: spec.render || "Photoreal 3D render", motion: spec.motion || `${spec.name}.`, head: spec.head || `${spec.name}'s head and face` };
+    render: spec.render || "Photoreal 3D render", motion: spec.motion || `${spec.name}.`, subject: spec.subject || `The character`,
+    head: spec.head || `${spec.name}'s head and face` };
 }
 
 const VIEW = {
@@ -46,14 +47,16 @@ const LAYOUT = (c) => c.id === "scan"
 /** The design that decides a still. Changing any of it draws a new still. */
 const stillDesign = (character, shot) => ({ v: VERSION, character: character.id, note: character.note, set: character.set,
   kind: shot.kind, exercise: shot.exercise ?? "", view: shot.view, pose: shot.pose });
-// Exercise clips are not asked to end on their first frame: Wan animates the movement alone and the clip is played
-// forward then backward, which loops seamlessly. Forcing a return to the start squeezed odd moves into 5 seconds
-// (climbing back onto the box, legs kicking forward). Coach and end clips are small gestures and still loop natively.
-const loops = (shot) => shot.kind !== "exercise";
-// Exercise clips animate one direction only, so 3 seconds (49 frames) is enough. At 5 seconds Wan finished the half
-// rep early and filled the rest with invented moves (sitting up off the bench, rolling onto the back).
-const clipSeconds = (shot) => loops(shot) ? 5 : 3;
-const clipDesign = (stillId, shot) => ({ v: VERSION, still: stillId, motion: shot.motion, prompt: MOTION_PROMPT_VERSION, seconds: clipSeconds(shot), ...(loops(shot) ? {} : { loop: "pingpong" }), ...videoModel() });
+// How a clip loops (see "Animation rules" below):
+//   reps     an exercise as slow, continuous reps; the clip ends on its first frame and is cut where the body is back
+//            in the start pose, so it loops natively.
+//   oneway   a movement that cannot return to its pose in place (a negative ending in a hang): one direction only,
+//            played forward then backward. 3 seconds: at 5 Wan finished early and invented the next move.
+//   gesture  a coach or end shot: one small gesture that comes back to the pose; loops natively like reps.
+export const loopMode = (shot) => shot.kind !== "exercise" ? "gesture" : shot.oneWay ? "oneway" : "reps";
+const clipSeconds = (shot) => loopMode(shot) === "oneway" ? 3 : 5;
+const clipDesign = (stillId, shot) => ({ v: VERSION, still: stillId, motion: shot.motion, ...(shot.anchor ? { anchor: shot.anchor } : {}),
+  prompt: MOTION_PROMPT_VERSION, seconds: clipSeconds(shot), loop: loopMode(shot), ...videoModel() });
 
 function stillPrompt(character, shot) {
   return [
@@ -68,24 +71,35 @@ function stillPrompt(character, shot) {
   ].filter(Boolean).join("\n");
 }
 
-// Wan follows one concrete, ordered description best. With the local distilled preset (cfg 1) the negative prompt has
-// no effect, so everything that must not happen is said here. Wan fills all 81 frames: a short movement with no pacing
-// gets padded with invented actions (a squat turning into a lunge, a bench press sitting up), so the prompt spreads the
-// one movement over the whole clip and rules out the usual inventions. Exercise clips show one direction only and are
-// played back in reverse for the return; coach and end clips are small gestures that come back to the pose.
-const MOTION_PROMPT_VERSION = 2;
-const motionPrompt = (character, shot) => {
-  const who = character.id === "scan" ? "the figure keeps the same body, outfit and smooth faceless head" : "the character keeps the same face, body, outfit and art style";
-  return [
-    `${character.motion} ${shot.motion}`,
-    loops(shot)
-      ? "One small, calm gesture at a relaxed speed, then the body settles back into the starting pose. The feet stay planted: no walking, stepping, jumping, kicking or dancing."
-      : "This is the only movement in the clip. It starts at once and moves slowly and steadily over the whole clip, at an even speed, reaching the end position at the last frame. Nothing else happens: no second repetition, no returning to the start, no switching sides, no extra steps, kicks, jumps, waves or gestures, and the body does not sit up, stand up, kneel or lie down unless the movement says so.",
-    "Realistic joints and body weight. Equipment stays rigid, keeps its exact shape and size, and stays in the same hands or on the same surface; nothing appears or disappears.",
-    `Exactly one character in the whole frame, with two arms and two legs; no other people, limbs or body parts. Throughout, ${who}.`,
-    "Static locked-off camera, no camera movement, no cuts, no zoom. The background, equipment, lights and colors stay completely still and unchanged, with no flicker.",
-  ].join(" ");
-};
+// ── Animation rules (Wan 2.2 14B image-to-video; local tests and the Wan prompt guide, 2026-12-07) ──────────────
+// 1. Say only what happens. Wan acts out every movement it reads, even after "no": a prompt that listed "sit up, sit
+//    down, lie down" as forbidden made BIT sit up off the bench and POPPY sit on the floor. Unwanted things go in the
+//    negative prompt; the positive prompt states what stays fixed instead ("his back stays flat on the bench").
+// 2. Lead with the action. The still already shows the character, set and style (prompt = motion + camera); the
+//    character is named briefly up front and described last.
+// 3. Exercises repeat. Wan animates steady, continuous reps well and cannot stop: a half rep finished within a second
+//    and Wan invented the next move. So exercise clips ask for slow reps and loop where the body is back in the pose.
+// 4. One action per clip. Sequences (grip, lift, set down, step back) come out scrambled.
+// 5. Fixed camera and an unchanged background, said plainly.
+// 6. Every clip but a oneway one ends on its first frame, which anchors the scene against drift. Wan's frames sit a
+//    little darker or lighter than the exact still, so the loop is cut between generated frames (loopCut).
+const MOTION_PROMPT_VERSION = 3;
+export function motionPrompt(character, shot) {
+  const anchor = shot.anchor ? " " + shot.anchor : "";
+  const mode = loopMode(shot);
+  const action = mode === "reps"
+    ? `${character.subject} performs slow, controlled ${shot.exercise} reps at a steady tempo. Each rep: ${shot.motion}${anchor}`
+    : mode === "oneway"
+      ? `${character.subject} performs one slow, controlled ${shot.exercise} movement. ${shot.motion}${anchor} The body then holds that end position, completely still.`
+      : `${character.subject} stays in place and makes one small, slow gesture. ${shot.motion} The feet stay planted in the same spot.`;
+  return `${action} Fixed camera, static shot; the background and lighting stay exactly the same. ${character.render} style. ${character.motion}`;
+}
+// Read only when guidance is on (NAG or cfg above 1); the distilled 4-step preset runs at cfg 1, where it is ignored.
+// The Chinese part is Wan's own default negative prompt.
+const WAN_NEGATIVE = "色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走";
+export const negativePrompt = (character) => "camera movement, zoom, cut, scene change, second person, extra arms, extra legs, extra hands, " +
+  "fused limbs, morphing body, melting, equipment changing shape, flicker, brightness change, color shift, text, subtitles, watermark, logo" +
+  (character.id === "scan" ? ", face, eyes, nose, mouth" : "") + ", " + WAN_NEGATIVE;
 
 /** A tiny limiter so a reel never runs more than `n` jobs of one kind at once. */
 function limiter(n) {
@@ -134,29 +148,140 @@ async function drawStill(character, shot, task, note) {
 export const CLIP_SPEED = 1.25, CLIP_MOTION_VERSION = 1;
 export const CLIP_MOTION = `setpts=PTS/${CLIP_SPEED},minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1`;
 
+// ── Clip check ───────────────────────────────────────────────────────────────────────────────────────────────
+// Every new clip is measured and looked at before it is registered: the loop seam and the lighting are measured on
+// the pixels, and Claude checks frames through the loop against the intended movement. Local Wan costs only time, so a
+// clip that fails is animated again with a new seed, CLIP_ATTEMPTS in all; MuAPI clips are billable and get one try.
+// When no attempt passes, the one with the fewest problems is kept and its problems are logged.
+const CLIP_ATTEMPTS = 3, CHECK_FRAMES = 8;
+// On 0–255 grey. seam: mean difference where the loop joins (good loops 0.8–2.2). light: how far the brightness of the
+// parts that hold still drifts (good clips 0.3–1.8, SCAN brightening through a nod 3.3). still: the share of the picture
+// that never jumps between frames; the character's own movement takes 20–35%, a backdrop that changes takes far more.
+export const CLIP_LIMITS = { seam: 3.5, light: 2.5, still: 0.4 };
+const GRAY_W = 90, GRAY_H = 160;
+
+/** The clip's frames as small grey images (Uint8Array, row by row). */
+async function grayFrames(file) {
+  const { stdout } = await exec("ffmpeg", ["-v", "error", "-i", file, "-vf", `scale=${GRAY_W}:${GRAY_H},format=gray`, "-f", "rawvideo", "-"],
+    { encoding: "buffer", maxBuffer: 1 << 28 });
+  const size = GRAY_W * GRAY_H, frames = [];
+  for (let o = 0; o + size <= stdout.length; o += size) frames.push(stdout.subarray(o, o + size));
+  return frames;
+}
+const frameDiff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
+
+// Lighting is measured only where nothing moves: a pixel the character passes over jumps between frames, while drifting
+// light changes it slowly. (Measuring whole regions read SCAN's head rising into the top of the frame as a light change.)
+function steadiness(frames, from, to, seam) {
+  const span = frames.slice(from, to), size = span[0].length, jump = new Uint8Array(size);
+  for (let t = 1; t < span.length; t++)
+    for (let i = 0; i < size; i++) { const d = Math.abs(span[t][i] - span[t - 1][i]); if (d > jump[i]) jump[i] = d; }
+  const calm = [];
+  for (let i = 0; i < size; i++) if (jump[i] < 10) calm.push(i);
+  const level = span.map((f) => { let s = 0; for (const i of calm) s += f[i]; return s / Math.max(1, calm.length); });
+  const light = calm.length >= 500 ? Math.max(...level) - Math.min(...level) : Infinity;
+  return { from, to, seam: +seam.toFixed(2), light: +light.toFixed(2), still: +(calm.length / size).toFixed(2) };
+}
+
+/**
+ * Where a clip loops, and how steady it is: { from, to, seam, light, still } over frames [from, to).
+ * reps and gesture clips loop between two generated frames that match in position and in direction of movement. Frame
+ * 0 (the exact still) and the last frames (which snap back to it) are skipped: they differ a little in brightness.
+ * oneway clips run from frame 1 to where the movement settles, and are played forward then backward.
+ */
+export function loopCut(frames, mode) {
+  const n = frames.length;
+  if (mode === "oneway") {
+    const motion = frames.slice(1).map((f, i) => frameDiff(frames[i], f)), peak = Math.max(...motion);
+    let last = motion.length - 1;
+    while (last > 8 && motion[last] < peak * 0.3) last--;
+    return steadiness(frames, 1, Math.min(n, last + 4), 0);
+  }
+  let best = null;
+  for (let a = 1; a <= Math.min(6, n - 3); a++)
+    for (let b = a + 32; b <= n - 4; b++) {
+      const seam = (frameDiff(frames[a], frames[b]) + frameDiff(frames[a + 1], frames[b + 1])) / 2;
+      // Prefer the longer loop when two seams are as good: fewer visible repeats.
+      if (!best || seam < best.seam - 0.05 || (seam <= best.seam + 0.05 && b - a > best.to - best.from)) best = { from: a, to: b, seam };
+    }
+  return best ? steadiness(frames, best.from, best.to, best.seam) : steadiness(frames, 0, n, Infinity);
+}
+
+const CHECK_PROMPT = (character, shot) => {
+  const mode = loopMode(shot), anchor = shot.anchor ? " " + shot.anchor : "";
+  const intent = mode === "reps" ? `${shot.exercise} reps. Each rep: ${shot.motion}${anchor}`
+    : mode === "oneway" ? `one ${shot.exercise} movement: ${shot.motion}${anchor}` : `one small gesture: ${shot.motion}`;
+  return `The ${CHECK_FRAMES} images are frames in order from one animated clip of ${character.name} (${character.motion}). The clip should show ${intent}
+Fail the clip only for something clearly visible in these frames:
+- a different movement, the wrong direction, or a movement that is not described (sitting up, standing up, lying down, stepping away, kicking, jumping, waving, turning away);
+- form a coach would correct: a limb bent that the description keeps straight (or the reverse), a back that rounds when it should stay flat, a knee that caves in, a foot that leaves the spot it is planted on;
+- a second person, an extra or missing arm, leg, hand or foot, limbs merging or melting, or a body that warps;
+- equipment that bends, changes size, doubles, disappears, or leaves the hands or the surface it rests on;
+- the character's look changing (outfit, colors, build${character.id === "scan" ? ", or eyes, a nose or a mouth appearing on the smooth faceless head" : ", face or hair"});
+- text or logos appearing, the camera moving, or the background changing.
+The number of reps and small differences in speed or range do not matter. Return {"ok":true|false,"problems":["what is wrong, with image numbers"]}.`;
+};
+
+/** Measure a raw clip and have Claude look at it. Returns { cut, problems }. */
+async function checkClip(character, shot, raw, dir, task) {
+  const cut = loopCut(await grayFrames(raw), loopMode(shot)), problems = [];
+  if (!(cut.seam <= CLIP_LIMITS.seam)) problems.push(`no clean loop point (seam ${cut.seam})`);
+  if (!(cut.light <= CLIP_LIMITS.light)) problems.push(`the lighting drifts (${cut.light} levels)`);
+  if (cut.still < CLIP_LIMITS.still) problems.push(`the background changes (only ${Math.round(cut.still * 100)}% of the picture holds still)`);
+  const at = Array.from({ length: CHECK_FRAMES }, (_, k) => Math.round(cut.from + (k * (cut.to - 1 - cut.from)) / (CHECK_FRAMES - 1)));
+  const pattern = path.join(dir, `check-${path.basename(raw, ".mp4")}-%d.jpg`);
+  await exec("ffmpeg", ["-v", "error", "-y", "-i", raw, "-vf", `select='${at.map((i) => `eq(n\\,${i})`).join("+")}',scale=-2:480`, "-vsync", "vfr", "-q:v", "4", pattern]);
+  const images = at.map((_, k) => pattern.replace("%d", String(k + 1))).filter((f) => fs.existsSync(f));
+  try {
+    const review = await codexJSON(CHECK_PROMPT(character, shot), { images: images.length }, task, images);
+    if (review?.ok === false) problems.push(...(Array.isArray(review.problems) && review.problems.length ? review.problems.map(String) : ["the reviewer rejected the clip"]));
+  } catch (e) {
+    throwIfStopped(task);
+    // A reviewer outage must not burn GPU time on new attempts: keep the measured verdict and say so.
+    cut.unreviewed = String(e.message).slice(0, 160);
+  }
+  return { cut, problems };
+}
+
 async function makeClip(character, shot, stillId, task, note) {
   const design = clipDesign(stillId, shot), id = hash(design), dest = library("clips", id);
   if (fs.existsSync(path.join(dest, "clip.json"))) return { id, cost: 0, reused: true };
   fs.mkdirSync(library("clips"), { recursive: true });
-  throwIfStopped(task);
-  // A submitted video job is billable, so a failed clip is not retried automatically.
-  const out = await animateStill({ image: library("stills", stillId, "still.png"), prompt: motionPrompt(character, shot), seconds: clipSeconds(shot), loop: loops(shot) }, task);
+  const mode = loopMode(shot), label = shot.exercise || shot.kind;
+  const attempts = videoModel().provider === "comfyui" ? CLIP_ATTEMPTS : 1;
   const tmp = fs.mkdtempSync(library("clips", ".build-"));
+  let best = null, cost = 0, tries = 0;
   try {
-    fs.writeFileSync(path.join(tmp, "raw.mp4"), out.bytes);
-    await exec("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "raw.mp4"), "-an",
-      "-filter_complex", "[0:v]scale=720:1280:force_original_aspect_ratio=increase:flags=lanczos,crop=720:1280,setsar=1," + CLIP_MOTION +
-        (loops(shot) ? "" : ",split[f][b];[b]reverse,trim=start_frame=1[r];[f][r]concat=n=2:v=1:a=0"),
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      throwIfStopped(task);
+      tries = attempt;
+      const out = await animateStill({ image: library("stills", stillId, "still.png"), prompt: motionPrompt(character, shot),
+        negative: negativePrompt(character), seconds: clipSeconds(shot), loop: mode !== "oneway" }, task);
+      cost += out.cost ?? 0;
+      const raw = path.join(tmp, `raw-${attempt}.mp4`);
+      fs.writeFileSync(raw, out.bytes);
+      const check = await checkClip(character, shot, raw, tmp, task);
+      if (!best || check.problems.length < best.check.problems.length) best = { raw, check, out };
+      if (!check.problems.length) break;
+      note(`GainScan · ${label}: clip ${attempt}/${attempts} rejected: ${check.problems.join("; ").slice(0, 300)}`);
+    }
+    const { from, to } = best.check.cut;
+    await exec("ffmpeg", ["-v", "error", "-y", "-i", best.raw, "-an",
+      "-filter_complex", `[0:v]trim=start_frame=${from}:end_frame=${to},setpts=PTS-STARTPTS,` +
+        "scale=720:1280:force_original_aspect_ratio=increase:flags=lanczos,crop=720:1280,setsar=1," + CLIP_MOTION +
+        (mode === "oneway" ? ",split[f][b];[b]reverse,trim=start_frame=1[r];[f][r]concat=n=2:v=1:a=0" : ""),
       "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", path.join(tmp, "clip.mp4")]);
-    fs.rmSync(path.join(tmp, "raw.mp4"));
     const { stdout } = await exec("ffprobe", ["-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", path.join(tmp, "clip.mp4")]);
     const frames = parseInt(stdout, 10);
     if (!(frames > 30)) throw Error("The animated clip is too short.");
-    fs.writeFileSync(path.join(tmp, "clip.json"), JSON.stringify({ design, still: stillId, frames, fps: 30, smooth: CLIP_MOTION_VERSION, loop: loops(shot) ? "native" : "pingpong", provider: out.provider, model: out.model, cost: out.cost }, null, 2));
+    for (const f of fs.readdirSync(tmp)) if (f !== "clip.mp4") fs.rmSync(path.join(tmp, f));
+    fs.writeFileSync(path.join(tmp, "clip.json"), JSON.stringify({ design, still: stillId, frames, fps: 30, smooth: CLIP_MOTION_VERSION, loop: mode,
+      check: { attempts: tries, problems: best.check.problems, ...best.check.cut }, provider: best.out.provider, model: best.out.model, cost }, null, 2));
     commit(tmp, dest);
   } catch (e) { fs.rmSync(tmp, { recursive: true, force: true }); throw e; }
-  note(`GainScan · animated ${shot.exercise || shot.kind} with ${videoModel().label}${Number.isFinite(out.cost) ? ` ($${out.cost.toFixed(2)})` : ""}`);
-  return { id, cost: out.cost ?? 0, reused: false };
+  const flagged = best.check.problems.length ? ` — kept with problems after ${tries} tries: ${best.check.problems.join("; ").slice(0, 300)}` : tries > 1 ? ` (passed on try ${tries})` : "";
+  note(`GainScan · animated ${label} with ${videoModel().label}${cost ? ` ($${cost.toFixed(2)})` : ""}${flagged}`);
+  return { id, cost, reused: false };
 }
 
 /**

@@ -1,10 +1,44 @@
 import type { AnimeMove, ShotTreatment } from "../types";
-export type GymView = "rack" | "log" | "load" | "graph" | "paper" | "cohort" | "calendar" | "compare" | "results" | "phone" | "illustration";
+export type GymView = "rack" | "log" | "load" | "graph" | "muscles" | "paper" | "cohort" | "calendar" | "compare" | "results" | "phone" | "illustration";
 export type GymShot = {
   view: GymView; title: string; neutral?: boolean; phase?:GymPhase; fromPhase?:GymPhase; rackVisible?:boolean; detail?: string; source?: string; cue?: string; unit?: string;
-  labels?: string[]; marks?: string[]; loads?: number[]; values?: number[]; reps?: [number, number]; plates?: number; exercise?: string; sessions?: number;
+  labels?: string[]; marks?: string[]; loads?: number[]; loadLabels?: string[]; values?: number[]; reps?: [number, number]; plates?: number; exercise?: string; sessions?: number;
+  highlight?: string[];
   curl?: "half-hold" | "full-rep"; jointedCurl?: boolean; finishAt?: number; treatment?: ShotTreatment;
   effect?: "anatomy" | "stack" | "stall" | "ghost" | "reject" | "scan" | "strength";
+};
+// The board's muscle map ("muscles" view): front and back body outlines drawn in chalk. Shapes are in figure units,
+// x from the midline and y from the top of the head (feet near 300); mirror draws the same shape on both sides.
+// Generated artwork could not mark muscles reliably (picture cards with muscle markings failed their check in four reels,
+// 2026-12-07), so muscles are drawn by the renderer and can never come out wrong.
+export type MuscleShape = {cx:number;cy:number;rx:number;ry:number;rot?:number;mirror?:boolean} | {d:string};
+export const muscleMap:Record<string,{name:string;front?:MuscleShape[];back?:MuscleShape[]}> = {
+  chest: {name:"Chest", front:[{cx:15,cy:64,rx:14,ry:10,mirror:true}]},
+  "front-delt": {name:"Front delts", front:[{cx:35,cy:55,rx:8,ry:9,mirror:true}]},
+  "side-delt": {name:"Side delts", front:[{cx:43,cy:58,rx:5,ry:10,mirror:true}], back:[{cx:43,cy:58,rx:5,ry:10,mirror:true}]},
+  "rear-delt": {name:"Rear delts", back:[{cx:35,cy:55,rx:8,ry:9,mirror:true}]},
+  biceps: {name:"Biceps", front:[{cx:45,cy:88,rx:7,ry:17,rot:-6,mirror:true}]},
+  triceps: {name:"Triceps", back:[{cx:45,cy:90,rx:7,ry:18,rot:-6,mirror:true}]},
+  forearms: {name:"Forearms", front:[{cx:50,cy:150,rx:6.5,ry:22,rot:-4,mirror:true}], back:[{cx:50,cy:150,rx:6.5,ry:22,rot:-4,mirror:true}]},
+  abs: {name:"Abs", front:[{cx:0,cy:112,rx:12,ry:30}]},
+  obliques: {name:"Obliques", front:[{cx:24,cy:118,rx:6,ry:18,rot:8,mirror:true}]},
+  traps: {name:"Traps", back:[{d:"M-27 47 Q0 40 27 47 L9 86 L-9 86 Z"}]},
+  "upper-back": {name:"Upper back", back:[{cx:12,cy:80,rx:9,ry:11,mirror:true}]},
+  lats: {name:"Lats", back:[{cx:24,cy:102,rx:10,ry:25,rot:14,mirror:true}]},
+  "lower-back": {name:"Lower back", back:[{cx:6,cy:140,rx:5.5,ry:15,mirror:true}]},
+  glutes: {name:"Glutes", back:[{cx:14,cy:180,rx:14,ry:13,mirror:true}]},
+  // quads and inner thighs sit side by side with little overlap, so each reads as its own region when both are lit
+  quads: {name:"Quads", front:[{cx:19,cy:205,rx:9.5,ry:29,mirror:true}]},
+  adductors: {name:"Inner thighs", front:[{cx:6,cy:193,rx:5.5,ry:19,mirror:true}]},
+  hamstrings: {name:"Hamstrings", back:[{cx:17,cy:214,rx:10,ry:27,mirror:true}]},
+  calves: {name:"Calves", back:[{cx:19,cy:258,rx:8,ry:18,mirror:true}]}
+};
+/** Body outline for the muscle map: head, neck, torso, and limbs as [x1,y1,x2,y2,width] on the right side (mirrored). */
+export const bodyOutline = {
+  head:{cx:0,cy:19,r:17}, neck:{x:-6,y:31,w:12,h:17},
+  torso:"M-38 46 Q0 39 38 46 L33 104 Q29 132 29 150 L33 172 L-33 172 L-29 150 Q-29 132 -33 104 Z",
+  limbs:[[40,50,47,118,17],[47,118,51,182,14],[17,166,19,236,27],[19,236,19,290,19]] as [number,number,number,number,number][],
+  hand:{cx:52,cy:190,r:7}, foot:{cx:22,cy:296,rx:11,ry:5}
 };
 export const clamp = (n:number) => Math.max(0,Math.min(1,n));
 export const smooth = (n:number) => { const x=clamp(n); return x*x*(3-2*x); };
@@ -53,6 +87,9 @@ export function curlMotion(progress:number, mode:NonNullable<GymShot["curl"]>, f
 }
 export function priorRows(shots:GymShot[], index:number) {
   const series = shots[index].values ?? [];
+  // A log that times every row with its own spoken marks writes the board afresh, even when an earlier log held the
+  // same rows: otherwise those rows would stand on the board from the first frame while the narration lists them.
+  if (series.length && shots[index].view==="log" && shots[index].marks?.length===series.length) return 0;
   for(let i=index-1;i>=0;i--) if(shots[i].view==="log") {
     const earlier=shots[i].values ?? [];
     return earlier.length<=series.length && earlier.every((v,j)=>v===series[j]) ? earlier.length : 0;

@@ -39,8 +39,8 @@ export const Rack:FC<{x:number;floor:number;scale?:number;flip?:boolean}>=({x,fl
   <path d="M4 -303 H-12 V-314 H-8 V-307 H4 M4 -137 H-40 V-143 H4" stroke="#76727a" strokeWidth="2" fill="#28262c"/>
   <rect x="4" y="-429" width="14" height="3" fill="#d2a857"/>
 </g>;
-type ActorProps = {x:number;floor:number;scale?:number;depth:number;plates?:number;insertion?:number;anatomy?:boolean;exercise?:string;move?:AnimeMove;ghost?:boolean;jointedCurl?:boolean};
-export const Actor:FC<ActorProps>=({x,floor,scale=1,depth,plates=1,insertion=1,anatomy=false,exercise="squat",move,ghost=false,jointedCurl=false})=>{
+type ActorProps = {x:number;floor:number;scale?:number;depth:number;plates?:number;insertion?:number;anatomy?:boolean;exercise?:string;move?:AnimeMove;ghost?:boolean;jointedCurl?:boolean;legacyPuppet?:boolean};
+export const Actor:FC<ActorProps>=({x,floor,scale=1,depth,plates=1,insertion=1,anatomy=false,exercise="squat",move,ghost=false,jointedCurl=false,legacyPuppet=false})=>{
   if(move){
     const [w,h]=move.size, height=404, width=w*height/h, frame=Math.round(depth*(move.frames-1));
     if (jointedCurl) return <g transform={`translate(${x},${floor}) scale(${scale})`}>
@@ -51,6 +51,14 @@ export const Actor:FC<ActorProps>=({x,floor,scale=1,depth,plates=1,insertion=1,a
     return <g data-move-frame={frame} transform={`translate(${x},${floor}) scale(${scale})`}><svg x={-width/2} y={-height} width={width} height={height} viewBox={`${frame*w} 0 ${w} ${h}`} overflow="hidden">
       <image href={gymFile(move.file)} width={w*move.frames} height={h}/>
     </svg></g>;
+  }
+  // No drawn movement: show the reference coach standing, never the jointed puppet. The puppet's grey tights over
+  // muscle-diagram legs made him look like a different man from the drawn poses (retired 2026-12-07).
+  if(!legacyPuppet){
+    const height=404, width=427*height/1280;
+    return <g transform={`translate(${x},${floor}) scale(${scale})`} opacity={ghost ? .25 : 1}>
+      <image href={gymFile("coach-neutral.webp")} x={-width/2} y={-height} width={width} height={height}/>
+    </g>;
   }
   const {hip,knee,thigh,shin,lean,heel}=legPose(exercise==="hold"?0:depth,exercise==="calf-raise");
   const limbs=(bright:boolean)=><>

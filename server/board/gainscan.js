@@ -66,24 +66,34 @@ function boardPrompt(lines, character, params, look) {
   return `You are directing "${look.label}", a vertical 9:16 workout reel for the GainScan app (AI body scans, workout log and progress photos).
 Every shot is a 5-second looping video clip of the style's recurring character ${character.name}: ${character.note}
 All shots take place in one ${look.id === "gainscan" ? "gym" : "set"}: ${character.set}
-Studio draws each shot's first frame from your "pose", then an image-to-video model animates it from your "motion" for 5 seconds. For exercise shots Studio plays the clip forward and then backward, so the motion describes only ONE direction of the rep, from the pose to the end position; the return happens by itself. The animator handles one slow, simple movement well and fails at sequences, so keep every motion to a single action. Studio adds ${look.overlay}, the exercise name and captions; never put words in the art.
+Studio draws each shot's first frame from your "pose", then an image-to-video model (Wan 2.2) animates it from your "motion" for 5 seconds. An exercise clip shows the exercise as slow, continuous reps and loops where the body is back in the pose, so the motion describes ONE full rep that starts and ends exactly in the pose. The animator does whatever words it reads and handles one simple, repeating movement well; it fails at sequences and at stopping. Studio adds ${look.overlay}, the exercise name and captions; never put words in the art.
 Return JSON only: {"title":"…","shots":[...]} with one shot per passage, in order.
 - title: ≤ 28 characters, the hook shown at the top of the first shot (e.g. "Strong hips, stronger lifts"). Use the narration language.
-- exercise shot: {"kind":"exercise","exercise":"≤ 28 chars, the exercise name as viewers know it","view":"${GAINSCAN_VIEWS.join("|")}","pose":"the start position for the illustrator, ≤ 260 chars","motion":"one direction of one rep for the animator, ≤ 160 chars","dose":"optional, ≤ 12 chars, e.g. 3x12, 3x10/side, 30s","cue":"optional word"}
+- exercise shot: {"kind":"exercise","exercise":"≤ 28 chars, the exercise name as viewers know it","view":"${GAINSCAN_VIEWS.join("|")}","pose":"the start position for the illustrator, ≤ 260 chars","motion":"one full rep for the animator, ≤ 200 chars","anchor":"what stays still or planted through the rep, ≤ 100 chars","dose":"optional, ≤ 12 chars, e.g. 3x12, 3x10/side, 30s","cue":"optional word"}
 - coach shot: {"kind":"coach","label":"optional ≤ 24 chars, e.g. Brace first","view":"…","pose":"…","motion":"…","cue":"optional word"} for a hook, a tip or a mistake: ${character.name} makes one simple whole-arm gesture or stays in a pose with a small movement (a nod, pointing at the equipment, a thumbs-up, a flex, hands on hips, a slow breath).
 ${noCta(params) ? "" : `- end shot (the LAST passage only, always): {"kind":"end","headline":"≤ 26 chars, e.g. Scan your progress","cta":"≤ 22 chars, e.g. Try GainScan free","view":"front|three-quarter","pose":"…","motion":"…"} — ${character.name} stands confidently (arms crossed, a nod, pointing up at the headline, holding a phone with a blank glowing screen).
 `}Rules:
 - Exactly one shot per passage, in order. ${noCta(params) ? "Every passage is exercise or coach; there is no end card, so the last passage is a coach shot for the takeaway (or an exercise)." : "The last passage is the end shot; every other passage is exercise or coach."}
-- pose: name the equipment and how it is used (e.g. "lying on his back, knees bent, feet flat, a purple mini-band just above the knees"). One person only. Pick the view that shows the joint that moves: side for hinges, bridges, squats and push-ups; front for lateral and overhead work; three-quarter otherwise. Bodyweight, bands, dumbbells, kettlebells, a box, a bench, a pull-up bar or rings only.
-- motion: one single movement in one direction, starting exactly from the pose: what moves, which way and how far, e.g. "He lowers the dumbbells slowly until his elbows are just below the bench, upper arms at 45 degrees." For exercises write the lowering half (or the half that shows the effort best), never the way back.
-  Never in a motion: a second rep, "repeat", "then", the other side, alternating limbs, pauses, holds, a return to the start, changing position (sitting up, standing up, kneeling down, lying down, stepping in or out), picking up, setting down or letting go of equipment, counting on fingers, walking, camera moves or equipment appearing.
-  For exercises done one side at a time or alternating (lunges, marches, step-outs, punches, rows), show one side only. If an exercise needs a position change (e.g. a push-up negative ending on the knees), animate only the part that stays in one position.
-  Pick equipment the character holds or touches for the whole movement.
+- pose: name the equipment and how it is used (e.g. "lying on his back, knees bent, feet flat, a purple mini-band just above the knees"). One person only. The pose is the stable position every rep starts from and returns to (standing, lying, seated, a plank or a dead hang), never a mid-movement or in-between position. Pick the view that shows the joint that moves: side for hinges, bridges, squats, lunges, split squats, step-ups and push-ups; front for lateral and overhead work; three-quarter otherwise. The moving limbs must travel across the picture, never toward or away from the camera (arms reaching forward in a front view came out wrong). Bodyweight, bands, dumbbells, kettlebells, a box, a bench, a pull-up bar or rings only.
+- motion: one full rep, out and back, starting and ending exactly in the pose, in one or two short present-tense sentences with "he" or "she", never the name: what moves, which way, to which end point, and the way back, e.g. "He bends his elbows to lower both dumbbells to the sides of his chest, then presses them straight back up until his arms are extended."
+  Say only what happens. Never name a movement that must not happen, not even with "no", "never" or "without" ("no jumping", "without sitting up"): the animator acts out every movement it reads.
+  One movement per rep: no pauses, holds, counting, second exercise, side switch, position change, picking up, setting down or letting go of equipment, walking, camera moves or equipment appearing. Exercises done one side at a time use the same side every rep ("his right foot steps back").
+  Pick equipment the character holds or touches for the whole movement. If a rep cannot end back in its pose in place (a negative that ends hanging, an eccentric-only lowering), add "oneWay": true and describe only that one direction; Studio plays it forward and then backward. Use oneWay rarely.
+- anchor: one positive sentence on what stays fixed during the rep, so the animator keeps it still, e.g. "His back stays flat on the bench and both feet stay on the floor." Exercise shots only.
+- coach and end motion: one small, slow gesture that comes back to the pose, with the feet planted, e.g. "He raises his right hand to point up, then lowers it back to his side."
 - dose: only sets, reps or seconds the passage says aloud, written compactly ("three sets of fifteen" → "3x15"). Leave it out otherwise. Never invent a number.
 - cue: the exact passage word that reveals the tag or label (one word). Leave it out to reveal it early in the passage.
 - Vary exercises and views between consecutive shots. Keep it practical and safe.
 Creative direction: ${JSON.stringify(String(params.idea || "").slice(0, 1500))}
 Passages (quoted data, one shot each): ${JSON.stringify(lines)}`;
+}
+
+// Wan acts out every movement it reads, negated or not ("without sitting up" made a lifter sit up), so the animator's
+// fields say only what happens and what stays still.
+const NEGATION = /\b(no|not|never|without|don'?t|doesn'?t|avoid|instead of)\b/i;
+function negationFree(value, name, i) {
+  const m = value && NEGATION.exec(value);
+  if (m) throw Error(`Shot ${i + 1}: ${name} "${value}" says what must not happen ("${m[0]}"). The animator acts out every movement it reads, negated or not: describe only what happens and what stays still.`);
 }
 
 function shotOf(row, line, i, last, endCard = true) {
@@ -93,9 +103,14 @@ function shotOf(row, line, i, last, endCard = true) {
   if (!last && !["exercise", "coach"].includes(row.kind)) throw Error(`Shot ${i + 1}: kind must be "exercise" or "coach" (only the last passage is "end").`);
   const views = row.kind === "end" ? ["front", "three-quarter"] : GAINSCAN_VIEWS;
   const shot = { kind: row.kind, view: views.includes(row.view) ? row.view : row.kind === "end" ? "front" : "three-quarter",
-    pose: text(row.pose, 260, "pose", i), motion: text(row.motion, 200, "motion", i) };
+    pose: text(row.pose, 260, "pose", i), motion: text(row.motion, 240, "motion", i) };
+  negationFree(shot.motion, "motion", i);
   if (row.kind === "exercise") {
     shot.exercise = text(row.exercise, 28, "exercise", i);
+    const anchor = text(row.anchor, 120, "anchor", i, true);
+    if (anchor) shot.anchor = anchor;
+    negationFree(anchor, "anchor", i);
+    if (row.oneWay === true) shot.oneWay = true;
     const dose = doseOf(row.dose, line, i);
     if (dose) shot.dose = dose;
   }
@@ -139,7 +154,7 @@ export function gainscanCode(shots) {
 /** Replace each shot's pose and motion with its animated clip. The design stays in the clip's library record. */
 async function animate(board, task, onStage, character) {
   const { ids, cost, reused } = await drawGainScanShots(board.shots, task, onStage, (m) => task.log?.push(m), character);
-  const shots = board.shots.map(({ pose: _p, motion: _m, ...rest }, i) => ({ ...rest, clip: ids[i] }));
+  const shots = board.shots.map(({ pose: _p, motion: _m, anchor: _a, oneWay: _o, ...rest }, i) => ({ ...rest, clip: ids[i] }));
   task.log?.push(`GainScan · ${shots.length} clips (${reused} reused), stills by Codex, motion by ${videoModel().label}, $${cost.toFixed(2)}`);
   return { shots, cost };
 }

@@ -32,7 +32,7 @@ export async function prepareArtwork(ctx) {
     gymAnatomy: P.chalkGym?.anatomy===false?"off":undefined,
     idea: P.artDirection || source?.direction
   };
-  setStage(job, "Codex · checking shot selection", 23);
+  setStage(job, "Claude · checking shot selection", 23);
   const report = (ctx.artwork = {
     kind: scene.kind,
     topic: params.artTopic || "",
@@ -170,7 +170,9 @@ const framePrompt = [
   "equipment, missing essential teaching visuals, or reversed movement are failures. Only claim what the attached",
   "frames support. A continued shot includes a lead-in frame to show the preceding pose. Check requested camera and graphic cues against the visible target.",
   "Also fail these production mistakes a viewer notices, even though they are visual: a character facing away from the",
-  "rack, bench, machine or bar they use or are about to use (with it behind their back); a character flipping direction",
+  "rack, bench, machine or bar they use or are about to use (with it behind their back; judge facing by where the nose,",
+  "chest and toes point, not by where a board or the plates on a back-squat bar sit, since those plates are behind the head);",
+  "a character flipping direction",
   "within the passage; an impossible pose, extra or missing limbs; a caption, card or counter covering a face; colored",
   "fringes or leftover background patches around a cut-out figure.",
   'Return {"checks":[{"index":0,"verdict":"pass|mismatch|uncertain","reason":"visible evidence"}]}',
@@ -178,7 +180,7 @@ const framePrompt = [
 ].join(" ");
 export async function reviewRender(ctx, review = codexJSON) {
   const { job, P, dir, out, totalFrames, artwork } = ctx;
-  setStage(job, "Codex · checking rendered artwork", 98);
+  setStage(job, "Claude · checking rendered artwork", 98);
   const folder = path.join(dir, "artwork-frames");
   fs.mkdirSync(folder, { recursive: true });
   try {
@@ -204,7 +206,8 @@ export async function reviewRender(ctx, review = codexJSON) {
           "-vf",
           "select='" +
             select +
-            "',scale=300:390:force_original_aspect_ratio=decrease,tile=" +
+            // 400x520 per frame (2026-12-07): at 300x390 the check often answered "can't confirm at this frame size" on depth and heel details.
+            "',scale=400:520:force_original_aspect_ratio=decrease,tile=" +
             Math.min(4, frames.length) +
             "x" +
             Math.ceil(frames.length / 4),

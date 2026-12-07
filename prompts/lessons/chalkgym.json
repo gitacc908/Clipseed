@@ -1,0 +1,90 @@
+{
+  "style": "chalkgym",
+  "about": "Rules learned from reels the final frame check rejected. Studio adds and counts them; edit or delete freely.",
+  "lessons": [
+    {
+      "rule": "Use log for set progressions. Pair every rep count with its load, use loadLabels for spoken loads and marks for each row, and retain all rows through the finish.",
+      "stage": "storyboard",
+      "count": 26,
+      "first": "2026-12-07T08:44:43.430Z",
+      "last": "2026-12-07T10:59:16.082Z"
+    },
+    {
+      "rule": "When a passage names the session types of a week (upper, lower, full body), use calendar with labels, one per training day, and marks on the words that name them. When it gives sessions per muscle group as numbers, use compare with labeled groups and session counts.",
+      "stage": "storyboard",
+      "count": 20,
+      "first": "2026-12-07T10:59:16.082Z",
+      "last": "2026-12-07T13:54:24.137Z"
+    },
+    {
+      "rule": "For rack and log beats, don't script commands for the coach to rack or unrack equipment, walk, handle plates, or pick up equipment.",
+      "stage": "narration",
+      "count": 9,
+      "first": "2026-12-07T08:44:43.430Z",
+      "last": "2026-12-07T08:44:55.066Z"
+    },
+    {
+      "rule": "In log, label the starting load explicitly and reveal an optional intermediate set on its spoken cue, between the two loads it separates.",
+      "stage": "storyboard",
+      "count": 6,
+      "first": "2026-12-07T08:45:07.328Z",
+      "last": "2026-12-07T08:58:43.050Z"
+    },
+    {
+      "rule": "When an illustration card shows form faults or limits, request at most two figures facing the same way, each differing by one bold, exaggerated feature, never subtle multi-panel pose strips.",
+      "stage": "storyboard",
+      "count": 3,
+      "first": "2026-12-07T14:09:02.687Z",
+      "last": "2026-12-07T14:20:09.732Z"
+    },
+    {
+      "rule": "In muscles scenes, always set exercise to the drawn movement the passage discusses, so the coach does it beside the map, especially when the words mention depth, bottom or stretch.",
+      "stage": "storyboard",
+      "count": 3,
+      "first": "2026-12-07T13:47:17.210Z",
+      "last": "2026-12-07T13:49:56.711Z"
+    },
+    {
+      "rule": "When a passage moves to the next level or height, the log must add a row whose loadLabel names that level, with example reps, marked on the spoken cue.",
+      "stage": "storyboard",
+      "count": 3,
+      "first": "2026-12-07T10:19:26.705Z",
+      "last": "2026-12-07T10:19:26.705Z"
+    },
+    {
+      "rule": "In rack scenes, set reps to a short count the passage's spoken time can fully show. Put a full set's rep total on a log row, not the rolling counter.",
+      "stage": "storyboard",
+      "count": 2,
+      "first": "2026-12-07T14:29:11.991Z",
+      "last": "2026-12-07T14:35:29.558Z"
+    },
+    {
+      "rule": "For an illustration card about a form fault, request a card that shows only the fault the passage names, first and on its cue. Never reuse a multi-fault card that reveals other faults first.",
+      "stage": "storyboard",
+      "count": 2,
+      "first": "2026-12-07T14:29:11.991Z",
+      "last": "2026-12-07T14:29:11.991Z"
+    },
+    {
+      "rule": "For form-fault illustration cards, request side-profile figures whose silhouette itself shows the fault (a visible gap or curve), never front or three-quarter views that rely on labels or arrows.",
+      "stage": "storyboard",
+      "count": 1,
+      "first": "2026-12-07T14:35:29.558Z",
+      "last": "2026-12-07T14:35:29.558Z"
+    },
+    {
+      "rule": "For illustration-card beats, don't script a follow-up action (try again, repeat the rep) after the fix; a static card cannot show a separate attempt.",
+      "stage": "narration",
+      "count": 1,
+      "first": "2026-12-07T14:35:29.558Z",
+      "last": "2026-12-07T14:35:29.558Z"
+    },
+    {
+      "rule": "When a rack passage names a required depth or position, set phase to the movement pose showing it, cued on that word, instead of a repeating rep cycle.",
+      "stage": "storyboard",
+      "count": 1,
+      "first": "2026-12-07T14:35:29.558Z",
+      "last": "2026-12-07T14:35:29.558Z"
+    }
+  ]
+}

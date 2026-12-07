@@ -204,7 +204,7 @@ test("replacing a passage preserves all source audio packets and frame boundarie
 test("the writer can choose a meaning-based approval and retime it to new spoken words",()=>{
   const phrase="Stop the dumbbell at a right angle and pause.";
   const rule={style:"chalkgym",character:"coach",shot:curl,phrase:half,when:"A partial dumbbell curl holds at horizontal.",revision:"approved-hold"};
-  const plain={view:"rack",title:"Keep the rack",exercise:"squat",reps:[0,3]};
+  const plain={view:"rack",title:"Keep the rack",exercise:"standing-dumbbell-curl",reps:[0,3]};
   const params={...gym,text:phrase+"\n\nStand up."};
   const answer=JSON.stringify({scenes:[{variantId:rule.revision,title:"Pause halfway",cue:"Stop"},plain]});
   const result=parseGymBoard(answer,params,[rule]);

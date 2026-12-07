@@ -27,7 +27,7 @@ Keep the reel short. Every paragraph becomes one paid clip, so up to six paragra
 ## Storyboard fields
 
 - `title` (first shot only, ≤ 28 characters): the hook shown at the top of the first shot. The last word is drawn in lime.
-- `kind: "exercise"`: `exercise` (≤ 28), `view` (side, front or three-quarter), `pose` (the start position for the illustrator), `motion` (one full rep for the animator), optional `dose` (≤ 12, like 3x12, 3x10/side or 30s) and optional `cue` (the passage word that reveals the tag).
+- `kind: "exercise"`: `exercise` (≤ 28), `view` (side, front or three-quarter), `pose` (the start position for the illustrator), `motion` (one full rep for the animator), `anchor` (what stays still through the rep), optional `oneWay`, optional `dose` (≤ 12, like 3x12, 3x10/side or 30s) and optional `cue` (the passage word that reveals the tag).
 - `kind: "coach"`: SCAN demonstrates or gestures for a hook, tip or mistake. Optional `label` (≤ 24), `view`, `pose`, `motion`, `cue`.
 - `kind: "end"` (always the last passage): `headline` (≤ 26), `cta` (≤ 22), `view` (front or three-quarter), `pose`, `motion`. SCAN stands confidently: arms crossed, a nod, pointing up, or holding a phone with a blank glowing screen.
 
@@ -35,9 +35,25 @@ Studio replaces `pose` and `motion` with the clip id once the clip exists. The d
 
 ### Pose and motion
 
-The pose names the equipment and how it is used, for example "lying on his back, knees bent, feet flat, a purple mini-band just above the knees". Use one person only. Pick the view that shows the moving joint. Side suits hinges, bridges, squats and push-ups; front suits lateral and overhead work; three-quarter suits everything else. Equipment is limited to bodyweight, bands, dumbbells, kettlebells, a box, a bench, a pull-up bar or rings.
+The pose names the equipment and how it is used, for example "lying on his back, knees bent, feet flat, a purple mini-band just above the knees". Use one person only. The pose is the stable position every rep starts from and returns to (standing, lying, seated, a plank or a dead hang), never a mid-movement position. Pick the view that shows the moving joint. Side suits hinges, bridges, squats, lunges, split squats, step-ups and push-ups; front suits lateral and overhead work; three-quarter suits everything else. The moving limbs must travel across the picture, never toward or away from the camera: arms reaching forward in a front view came out as hands raised to the head. Equipment is limited to bodyweight, bands, dumbbells, kettlebells, a box, a bench, a pull-up bar or rings.
 
-The motion describes one slow, controlled rep from the start position and back: what lifts, how far, and where it pauses. Never ask for camera moves, walking out of frame or equipment appearing. The clip must end where it started so it loops.
+The motion describes one full rep, out and back, starting and ending in the pose, in one or two short present-tense sentences with "he" or "she": what moves, which way, to which end point, and the way back. The anchor is one positive sentence on what stays fixed ("His back stays flat on the bench and both feet stay on the floor."). Say only what happens: the parser rejects "no", "not", "never" and "without" in a motion or anchor, because Wan acts out every movement it reads, negated or not. One movement per rep: no pauses, holds, counts, side switches, position changes or handling of equipment. A one-sided exercise uses the same side every rep. Only a movement that cannot end back in its pose in place (a negative that ends hanging) is `oneWay`: its motion covers one direction and the clip plays forward and then backward.
+
+## Animation rules (Wan 2.2)
+
+These come from local tests on SCAN, POPPY and BIT clips and from Wan's own prompt guide (image-to-video prompt = motion + camera).
+
+1. Say only what happens. A prompt that listed "sit up, sit down, lie down" as forbidden made BIT sit up off the bench and POPPY sit on the floor. Things to keep out go in the negative prompt, and the positive prompt states what stays fixed.
+2. Lead with the action. The still already shows the character, set and style, so the prompt names the character briefly ("The faceless grey athlete performs slow, controlled … reps"), then the rep, the anchor and "Fixed camera, static shot", and describes the look last.
+3. Exercises repeat. Wan animates steady, continuous reps well and cannot stop: a half rep finished within a second and Wan invented the next move. Exercise clips therefore ask for slow reps over 5 seconds and loop where the body is back in its pose.
+4. One action per clip. Sequences such as grip, lift, set down and step back come out scrambled.
+5. Every clip except a `oneWay` one ends on its first frame, which keeps the set from drifting. Wan's frames sit slightly darker or lighter than the exact still, so Studio cuts the loop between two generated frames that match in position and direction of movement.
+
+Known limit: Wan (4-step, cfg 1) cannot keep the rear leg straight in a single-leg Romanian deadlift. All four tries on 2026-12-07 bent the knee into a kick, and naming the shape ("his right leg, kept straight", "like a seesaw") bent the standing knee too. The clip check catches it, so expect re-rolls and possibly a kept best try with its problem logged.
+
+### Clip check
+
+Before a clip is registered, Studio measures its loop seam and lighting on the pixels and has Claude look at eight frames through the loop: the movement must match the motion in form a coach would accept (a limb the motion keeps straight stays straight, a flat back stays flat, a planted foot stays planted), with one character, intact limbs, unchanged equipment and look, and no text, camera move or background change. Lighting is measured only on the pixels that hold still through the loop, so the moving body never reads as a lighting change. A clip that fails is animated again with a new seed, three tries in all on ComfyUI (one on MuAPI, which is billed). If no try passes, the best one is kept and its problems are logged. The clip record keeps the check (tries, problems, loop frames, seam, light drift and the share of the picture that holds still).
 
 ### Numbers
 
@@ -49,11 +65,11 @@ A dose shows only sets, reps or seconds that the passage says aloud, written com
 - The exercise name appears in a lime block and the dose types in underneath in a wide lime face, on the cue word or early in the passage.
 - Lime scan brackets sit in the corners. A vertical GAINSCAN watermark runs along the edge away from SCAN's head.
 - Word captions sit low and move above SCAN when his head is near the bottom.
-- The end card frames the clip in a lime-edged card over its own blurred copy. The GainScan mark sits in the corner of the card, with the headline and a lime CTA pill below.
+- The end card frames the clip in a lime-edged card over its own blurred copy, with a lime scan line running down the card. The GainScan mark sits in the corner of the card, with the headline and a lime CTA pill below.
 
 ## Faces stay clear
 
-SCAN is faceless, but his head counts as his face. He moves through each clip, and standing up out of a squat lifts his head well above where the still shows it. So Studio has Codex locate the head on four frames spread through every clip and records the box that covers all of them. The title, tags, labels, captions and watermark are placed around it for the whole time they are on screen. Never position overlays by hand over the figure.
+SCAN is faceless, but his head counts as his face. He moves through each clip, and standing up out of a squat lifts his head well above where the still shows it. So Studio has Codex locate the head on four frames spread through every clip and records the box that covers all of them. The title, tags, labels, captions and watermark are placed around it for the whole time they are on screen. Effects that cross the whole frame (each look's cut transition and the end card's scan line) are masked out of that box and fade back in across its padding, so they pass behind the head; on the end card the box follows the card's scale and push-in. Never position overlays by hand over the figure.
 
 ## Video provider
 

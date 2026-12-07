@@ -16,7 +16,7 @@ import type { BaseProps } from "../src/types";
 import { ChalkGym, type GymShot } from "../src/chalkgym";
 
 const shots: GymShot[] = [
-  {view:"rack", title:"What changed?", exercise:"squat", effect:"anatomy", reps:[0,2]},
+  {view:"rack", title:"What changed?", exercise:"back-squat", reps:[0,2]},
   {view:"log", title:"Training log", values:[6,7,8], labels:["Session","Load","Reps"]},
   {view:"load", title:"A small increase", plates:2, detail:"Load both sides"},
   {view:"graph", title:"Double progression", values:[6,7,8,6,7,8]},
@@ -24,7 +24,7 @@ const shots: GymShot[] = [
 export const Scene: FC<BaseProps> = props => <ChalkGym {...props} shots={shots}/>;
 ```
 
-The rack and training log use a planted-foot, side-on puppet. A completed ascent advances the counter. Choose squat, calf-raise, hold, or a movement in the selected library. Optional effects include anatomy, stack, ghost, stall and reject. The load scene magnifies the sliding plate. The graph draws a numerical progression. Supply a real source for a paper scene, a headcount for cohort, the first and last weeks for calendar, and two labels and values for compare or results. Results can use a schematic caliper (scan) or barbell (strength). The phone ending features a scroll, tap, saved state and fade. Cite studies supplied by the author. Keep fictional session histories explicitly illustrative.
+The coach appears only through drawn movements from the selected library (or newly requested ones); there is no built-in puppet. A completed ascent advances the counter. Optional effects include anatomy, stack, ghost, stall and reject. The load scene magnifies the sliding plate. The graph draws a numerical progression. Supply a real source for a paper scene, a headcount for cohort, the first and last weeks for calendar, and two labels and values for compare or results. Results can use a schematic caliper (scan) or barbell (strength). The phone ending features a scroll, tap, saved state and fade. Cite studies supplied by the author. Keep fictional session histories explicitly illustrative.
 
 Use the Studio storyboard and render workflow for requests from chat and from the UI. The writer must request each required missing movement through the signed-in Codex art provider. The studio records them under public/chalkgym/moves, keyed to its coach identity. Reuse a registered movement when it already depicts the exercise. For a marked anatomical target or a multi-object teaching diagram, choose the illustration view and set exercise to the corresponding illustration or sequence asset ID. Its visible subject and markings must match the spoken passage. Keep movement strips neutral. A text detail cannot draw an arrow on a generated athlete. The camera and native muscle overlay controls belong to the style. The opening shot supplies the title when a timed intro is enabled.
 

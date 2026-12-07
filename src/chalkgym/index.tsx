@@ -6,25 +6,25 @@ import { alignWords, cue } from "../kit/core/captions";
 import { useActive, useClock, useUnits } from "../kit/core/hooks";
 import { sfx, shotMark } from "../kit/sfx";
 import { RigDefs, gymFile, Actor, Rack } from "./Puppet";
-import { GraphBoard, LoadBoard, LogBoard, Label, Lines, Score, Reject, gold, type Words } from "./Graphics";
+import { GraphBoard, LoadBoard, LogBoard, MusclesBoard, Label, Lines, Score, Reject, gold, type Words } from "./Graphics";
 import { Compare, Cohort, Paper, Phone } from "./Evidence";
 import { ShotEntrance } from "../motion-lab/LayerEntrance";
 import { curlMotion, returnToStart, phaseMotion, artNames, legPose, repMotion, clamp, priorRows, ramp, motionAtMarks, supportsJointedCurl, type GymShot } from "./timeline";
 export type { GymShot } from "./timeline";
 
 const strings:Record<string,string[]>={
-  en:["Reps","Session","Load","Last time","Week","lifters","Saved","Save lesson","Rep range"],
-  ja:["回","セッション","負荷","前回","週","人","保存済み","レッスンを保存","回数の目安"],
-  ru:["Повторы","Занятие","Вес","Прошлый раз","Неделя","участников","Сохранено","Сохранить","Диапазон"],
-  es:["Reps","Sesión","Carga","Anterior","Semana","participantes","Guardado","Guardar lección","Repeticiones"],
-  pt:["Reps","Sessão","Carga","Anterior","Semana","participantes","Salvo","Salvar aula","Repetições"],
-  zh:["次","训练","负重","上次","周","人","已保存","保存课程","次数范围"],
-  ko:["회","세션","중량","지난번","주","명","저장됨","수업 저장","반복 범위"],
+  en:["Reps","Session","Load","Last time","Week","lifters","Saved","Save lesson","Rep range","Front","Back"],
+  ja:["回","セッション","負荷","前回","週","人","保存済み","レッスンを保存","回数の目安","前","後ろ"],
+  ru:["Повторы","Занятие","Вес","Прошлый раз","Неделя","участников","Сохранено","Сохранить","Диапазон","Спереди","Сзади"],
+  es:["Reps","Sesión","Carga","Anterior","Semana","participantes","Guardado","Guardar lección","Repeticiones","Frente","Espalda"],
+  pt:["Reps","Sessão","Carga","Anterior","Semana","participantes","Salvo","Salvar aula","Repetições","Frente","Costas"],
+  zh:["次","训练","负重","上次","周","人","已保存","保存课程","次数范围","正面","背面"],
+  ko:["회","세션","중량","지난번","주","명","저장됨","수업 저장","반복 범위","앞","뒤"],
 };
 function wordsFor(locale:string|undefined,text:string):Words {
   const fallback=/[ぁ-ヿ]/u.test(text)?"ja":/[А-Яа-я]/u.test(text)?"ru":/[\u4e00-\u9fff]/u.test(text)?"zh":"en";
-  const [reps,session,load,last,week,people,saved,save,range]=strings[locale?.slice(0,2)??""]??strings[fallback];
-  return {reps,session,load,last,week,people,saved,save,range};
+  const [reps,session,load,last,week,people,saved,save,range,front,back]=strings[locale?.slice(0,2)??""]??strings[fallback];
+  return {reps,session,load,last,week,people,saved,save,range,front,back};
 }
 const Speech:FC<{seg:Segment;t:number}>=({seg,t})=>{
   const cjk=hasUnspacedWords(seg.text), timed=alignWords(seg);
@@ -70,7 +70,8 @@ function shotTiming(shot:GymShot, seg:Segment|undefined, prior:number) {
   const range=shot.reps??[0,Math.max(1,Math.min(4,Math.round(duration/1.9)))];
   const steps=shot.view==="log"?(shot.values?.length??0)-prior:range[1]-range[0];
   const marks=shot.marks?.map(spokenTime)??[];
-  const aligned=steps>0 && marks.length===steps && marks.every((t,i)=>t>0 && t<1 && (!i || t>marks[i-1]));
+  // A muscle map's marks time its muscles, not the coach's reps.
+  const aligned=shot.view!=="muscles" && shot.view!=="calendar" && steps>0 && marks.length===steps && marks.every((t,i)=>t>0 && t<1 && (!i || t>marks[i-1]));
   const lockout=(i:number)=>aligned ? marks[i] : revealStart+(1-revealStart)*(i+.87)/steps;
   return {duration,revealStart,range,steps,prior,marks,aligned,lockout};
 }
@@ -120,20 +121,27 @@ export const ChalkGym:FC<BaseProps & {shots:GymShot[]; inspectPhase?:number}>=pr
   const sinceLockout=rep.completed?Math.max(0,(progress-(held?arrival:curl||returning?curlEnd:lockout(rep.completed-1)))*duration):0;
   const rowDraw=rep.completed?ramp(sinceLockout,0,.22):1;
   const visible=prior+rep.completed;
-  const unit=shot.unit??words.reps;
   const previous=shot.view==="log"&&visible>=2?series[visible-2]:undefined;
   const reps=shot.view==="log"?(series[visible-1]??0):range[0]+rep.completed;
+  // The counter names what the log's value column counts (a log of sets says "Sets", not "Reps": the final check read
+  // set counts as reps, 2026-12-07), in the singular for one in English.
+  const counted=shot.unit??(shot.view==="log"?shot.labels?.[2]:undefined)??words.reps;
+  const unit=reps===1&&words.reps==="Reps"&&/[a-z]s$/i.test(counted)&&!/ss$/i.test(counted)?counted.slice(0,-1):counted;
   const stacked=shot.effect==="stack";
   const plateCount=stacked?Math.min(5,1+rep.completed):shot.plates??(shot.view==="log"?shot.loads?.[Math.max(0,visible-1)]:shot.loads?.at(-1))??1;
   const movingPlate=shot.view==="load"?Math.max(0,plateCount-(reveal<.73?1:0)):plateCount;
   const anatomy=!shot.neutral && !!(config?.anatomy??true) && (shot.effect==="anatomy" || (!shot.effect&&["log","compare","results"].includes(shot.view)));
   if(shot.exercise && !["squat","calf-raise","hold"].includes(shot.exercise) && !move)throw new Error("Missing gym exercise: "+shot.exercise);
-  const hasBoard=["log","load","graph"].includes(shot.view);
+  const hasBoard=["log","load","graph","muscles"].includes(shot.view);
+  // Each highlighted muscle (or labeled calendar day) appears on its spoken mark, in order, or one after another from the
+  // reveal without marks.
+  const lit=(shot.view==="muscles"?shot.highlight:shot.view==="calendar"?shot.labels:undefined)??[], spoken=marks.length===lit.length && marks.every((t,i)=>t>0 && t<1 && (!i || t>marks[i-1]));
+  const muscleShown=lit.map((_,i)=>{const t=spoken?marks[i]:revealStart+(1-revealStart)*(.04+i*.13); return ramp(progress,t-.01,t+.05);});
   const lifting=shot.view==="rack"||hasBoard;
   // Stage coordinates never change. The same camera moves the floor, shoes, rack and board.
   const previousView=props.shots[index-1]?.view;
   const from=framing(previousView), to=framing(shot.view);
-  const previousLifting=previousView && ["rack","log","load","graph"].includes(previousView);
+  const previousLifting=previousView && ["rack","log","load","graph","muscles"].includes(previousView);
   const panSeconds=aligned ? Math.min(.55,marks[0]*duration*.90) : .55;
   const travel=calm || !lifting || !previousLifting ? 1 : ramp(local,0,panSeconds);
   const zoom=from.scale+(to.scale-from.scale)*travel;
@@ -175,13 +183,15 @@ export const ChalkGym:FC<BaseProps & {shots:GymShot[]; inspectPhase?:number}>=pr
         {lifting&&<>
           <path d="M-110 784 H815 L828 798 H-123Z" fill="#222128" stroke="#797064" strokeWidth="1.5"/>
           {shot.rackVisible!==false&&<g data-motion-layer="rack"><Rack x={2*x-302} floor={floor} scale={actorScale} flip/></g>}
-          <g data-motion-layer="actor">{(shot.effect==="ghost" || (shot.effect==="stall" && reveal>.25 && reveal<.9))&&<Actor {...actorProps} ghost x={x+8} depth={shot.effect==="stall"?depth*.71:repMotion(clamp(reveal-.09),steps).depth}/>}
-          <Actor {...actorProps}/></g>
+          {/* A scene without a drawn movement shows the reference coach standing (Actor), never the jointed puppet. */}
+          {<g data-motion-layer="actor">{(shot.effect==="ghost" || (shot.effect==="stall" && reveal>.25 && reveal<.9))&&<Actor {...actorProps} ghost x={x+8} depth={shot.effect==="stall"?depth*.71:repMotion(clamp(reveal-.09),steps).depth}/>}
+          <Actor {...actorProps}/></g>}
           {shot.view==="rack"&&anatomy&&!move&&shot.detail&&<g opacity={ramp(reveal,.05,.26)}><path d={`M${jointX} ${jointY} L70 701 H-35`} stroke="#f3e0b8" strokeWidth="1.2" fill="none"/><circle cx={jointX} cy={jointY} r="3.4" fill={gold}/><Lines x={-35} y={726} text={shot.detail} width={167} size={17} lineHeight={21} maxLines={2}/></g>}
           {hasBoard&&<g data-motion-layer="board" transform="translate(371 326) scale(1.045)" opacity={previousView==="rack" && !calm?ramp(local,0,.18):1}>
             {shot.view==="log"&&<><LogBoard shot={shot} rows={visible} draw={rowDraw} words={words}/>{shot.effect==="reject"&&<Reject p={reveal}/>}</>}
             {shot.view==="load"&&<LoadBoard shot={shot} p={reveal}/>}
             {shot.view==="graph"&&<GraphBoard shot={shot} p={reveal} words={words}/>}
+            {shot.view==="muscles"&&<MusclesBoard shot={shot} shown={muscleShown} words={words}/>}
           </g>}
           {shot.view==="load"&&<path d="M235 427 L421 562" stroke="#f1e0be" strokeWidth="1.2" strokeDasharray="4 5" opacity={ramp(reveal,0,.18)}/>}
         </>}
@@ -194,7 +204,7 @@ export const ChalkGym:FC<BaseProps & {shots:GymShot[]; inspectPhase?:number}>=pr
           </svg>
           <Label x={360} y={898} text={shot.title} middle width={610}/>
         </>}{shot.view==="paper"&&<Paper shot={shot} p={reveal}/>}
-        {(shot.view==="cohort"||shot.view==="calendar")&&<Cohort shot={shot} p={reveal} words={words} calendar={shot.view==="calendar"}/>}
+        {(shot.view==="cohort"||shot.view==="calendar")&&<Cohort shot={shot} p={reveal} words={words} calendar={shot.view==="calendar"} shown={muscleShown}/>}
         {(shot.view==="compare"||shot.view==="results")&&<Compare shot={shot} p={reveal} anatomy={anatomy} words={words} move={move}/>}
         {shot.view==="phone"&&<Phone shot={shot} p={reveal} words={words}/>}</g>
       </g>

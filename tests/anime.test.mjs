@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { PUBLIC, PYTHON } from "../server/config.js";
 import { animePack, listAnimePacks } from "../server/anime.js";
 import { animePrompt, parseAnimeBoard } from "../server/board/anime.js";
@@ -143,8 +144,31 @@ test("a new movement strip that fails its drawing check is redrawn with the reas
   assert.doesNotMatch(prompts[0], /rejected/);
   assert.match(prompts[1], /rejected.*faces away from the rack/);
   assert.equal(animeMoves(id)["rest-at-rack"].frames, 3);
-  verdicts = [["bad"], ["bad"], ["still facing away"]];
+  verdicts = [["bad"], ["bad"], ["bad"], ["bad"], ["still facing away"]];
   await assert.rejects(ensureAnimeMove(id, { id: "never-right", description: "Never right" }, {}, () => {}, generate, "anime", false, { reviewStrip }),
-    /failed its drawing check 3 times: still facing away/);
+    /failed its drawing check 5 times: still facing away/);
   assert.equal(animeMoves(id)["never-right"], undefined);
+});
+
+test("a diagram sequence is cut in the gaps between its panels, never through a wider panel", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "clipseed-seq-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const sheet = fileURLToPath(new URL("../scripts/anime-sheet.py", import.meta.url));
+  // Panel 1 holds one figure; panels 2 and 3 hold two and run past the exact thirds (at 300 and 600).
+  execFileSync(PYTHON, ["-c", "from PIL import Image, ImageDraw; import sys; im=Image.new('RGBA',(900,300)); d=ImageDraw.Draw(im); " +
+    "[d.rectangle(b, fill='#ef5533') for b in [(40,40,200,280),(240,40,320,280),(360,40,500,280),(570,40,640,280),(680,40,860,280)]]; im.save(sys.argv[1])",
+    path.join(dir, "sheet.png")]);
+  const size = JSON.parse(execFileSync(PYTHON, [sheet, "sequence", path.join(dir, "sheet.png"), dir], { encoding: "utf8" }));
+  const [w, h] = size.size;
+  assert.equal(h, 300);
+  // Each cell's art stays inside it, with clear edges on both sides.
+  const edges = JSON.parse(execFileSync(PYTHON, ["-c", "import json, sys, numpy as np; from PIL import Image; " +
+    "a = np.asarray(Image.open(sys.argv[1]).getchannel('A')) > 55; w = int(sys.argv[2]); " +
+    "print(json.dumps([[int(a[:, i*w:i*w+2].sum()), int(a[:, (i+1)*w-2:(i+1)*w].sum()), int(a[:, i*w:(i+1)*w].any(0).sum())] for i in range(3)]))",
+    path.join(dir, "strip.webp"), String(w)], { encoding: "utf8" }));
+  for (const [left, right, filled] of edges) { assert.equal(left, 0); assert.equal(right, 0); assert.ok(filled > 100); }
+  // With no gap near a third, the drawing is refused so it can be redrawn.
+  execFileSync(PYTHON, ["-c", "from PIL import Image, ImageDraw; import sys; im=Image.new('RGBA',(900,300)); d=ImageDraw.Draw(im); d.rectangle((20,40,880,280), fill='#ef5533'); im.save(sys.argv[1])",
+    path.join(dir, "joined.png")]);
+  assert.throws(() => execFileSync(PYTHON, [sheet, "sequence", path.join(dir, "joined.png"), dir], { stdio: "pipe" }), /crosses a panel border/);
 });
