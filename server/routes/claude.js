@@ -5,33 +5,47 @@ import express from "express";
 import { fail } from "../util.js";
 import { claudeStatus, startLogin, sendLoginCode, cancelLogin, claudeLogout, loginView, setApiKey, setModelChoice, setDeepseekKey } from "../claude.js";
 import { setGeminiKey } from "../gemini.js";
-import { writes, startWrite, startAuto, startPlot, cancelWrite, writeView } from "../writer.js";
+import { writes, startWrite, startAuto, startPlot, cancelWrite, writeView, runningTasks } from "../writer.js";
+import { MAX_PARALLEL_TASKS } from "../config.js";
 import { startBatch, resumeBatch, stopBatch, skipImages, previewSplit, listBatches, batchView, deleteBatch } from "../batch.js";
 import { prepareScriptVoice, voiceStatus } from "../ttsscript.js";
 
 const router = express.Router();
 export default router;
 
-// Follow the parent production across its renders, revisions and language editions.
-router.get("/api/production/active", (_req, res) => {
-  res.set("Cache-Control", "no-store");
+/**
+ * Every production running now, oldest first: AI productions (each followed across its renders, revisions and language
+ * editions) and renders started on their own. A render that belongs to a production is listed only under it.
+ */
+export function productions() {
+  const list = [], owned = new Set();
   for (const task of writes.values()) {
     if (task.status !== "running") continue;
+    if (task.jobId) owned.add(task.jobId);
     if (task.kind === "voice" && task.preparingBatch) {
-      return res.json({ kind: "batch", status: "submitting", voiceRequestId: task.voiceRequestId, voiceId: task.id, previewContext: task.previewContext });
-    }
-    if (["auto", "write", "batch", "languages"].includes(task.kind)) {
-      return res.json({ kind: task.kind === "auto" ? "writer" : task.kind, id: task.id, status: "running",
-        previewContext: task.previewContext || { theme: task.params?.theme ?? task.request?.theme, cast: task.params?.animeCharacter ?? task.request?.animeCharacter }
-      });
+      list.push({ kind: "batch", status: "submitting", voiceRequestId: task.voiceRequestId, voiceId: task.id, previewContext: task.previewContext, started: task.started });
+    } else if (["auto", "write", "batch", "languages"].includes(task.kind)) {
+      list.push({ kind: task.kind === "auto" ? "writer" : task.kind, id: task.id, status: "running", started: task.started,
+        previewContext: task.previewContext || { theme: task.params?.theme ?? task.request?.theme, cast: task.params?.animeCharacter ?? task.request?.animeCharacter } });
     }
   }
   for (const job of jobs.values()) {
-    if (job.status === "running" || job.status === "queued") {
-      return res.json({ kind: "render", id: job.id, jobId: job.id, status: "running", previewContext: { theme: job.params?.theme, cast: job.params?.anime?.character?.id ?? job.params?.animeCharacter } });
-    }
+    if (job.status !== "running" && job.status !== "queued") continue;
+    if (owned.has(job.id) || (job.owner && writes.get(job.owner)?.status === "running")) continue;
+    list.push({ kind: "render", id: job.id, jobId: job.id, status: "running", started: Number.parseInt(job.id.slice(0, -4), 36) || 0,
+      previewContext: { theme: job.params?.theme, cast: job.params?.anime?.character?.id ?? job.params?.animeCharacter } });
   }
-  res.json(null);
+  return list.sort((a, b) => (a.started || 0) - (b.started || 0));
+}
+
+router.get("/api/productions", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ productions: productions(), limit: MAX_PARALLEL_TASKS, running: runningTasks().length });
+});
+// Older windows follow one production: the oldest one still running.
+router.get("/api/production/active", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json(productions()[0] ?? null);
 });
 
 router.get("/api/claude/status", async (req, res) => res.json(await claudeStatus()));

@@ -1,4 +1,4 @@
-# GainScan Reel
+# GainScan Variation 0
 
 A vertical 9:16 workout reel for the GainScan app (AI body scans, workout log and progress photos). One recurring character, SCAN, performs every exercise in one dark gym lit by neon-lime strips. SCAN is a faceless, satin graphite-grey athletic figure with a plain, smooth featureless head: nothing on the head or body glows. He wears a black tank with the lime double-chevron mark, black shorts with a lime stripe, lime-edged black wristbands, white socks and black trainers with lime soles. The look follows the app's own design: near-black, neon lime #C8FF00, condensed caps with a forward lean, and scan brackets.
 
@@ -58,3 +58,7 @@ SCAN is faceless, but his head counts as his face. He moves through each clip, a
 ## Video provider
 
 `VIDEO_PROVIDER=muapi` is the default and runs Wan 2.2 through MuAPI. It needs `MUAPI_API_KEY`, and each clip costs about $0.45 at 720p. `VIDEO_PROVIDER=comfyui` runs the same model locally through ComfyUI (`COMFYUI_URL`, default `http://127.0.0.1:8188`). It uses an API-format workflow at `config/comfyui/wan22-i2v.json` whose `{{IMAGE}}`, `{{PROMPT}}`, `{{NEGATIVE}}`, `{{FRAMES}}`, `{{SEED}}`, `{{WIDTH}}` and `{{HEIGHT}}` placeholders Studio fills per clip. Clips are cached per provider and model, so switching providers draws new clips only for new designs. Stills are always drawn with Codex.
+
+## Variations
+
+GainScan Variation 0 (style `gainscan`) is one of ten variations that share this pipeline, so one account can post many GainScan reels without every reel looking the same. Variations 1–9 (styles `gainscan1`…`gainscan9`, listed in `server/gainscan-looks.js`) each have their own recurring character, set, art medium, palette and typography: a chrome robot coach, a claymation athlete, an anime trainer, an 80s aerobics instructor, a pixel-art lifter, a flat editorial illustration, a gorilla coach mascot, a pop-art comic hero and a hologram athlete. A variation's character lives in `prompts/packs/gainscan-<character>.json` with its reference sheet and set image in `public/gainscan/<character>/`. Its overlays are a look in `src/gainscan/looks.tsx`, keyed by style ID. The storyboard, narration rules, clip library and face-safe placement are the same for every variation. Unlike SCAN, the other characters have faces: Codex locates each character's head, face and hair through every clip, and titles, tags, captions, decorations and the end card's wordmark stay clear of it.

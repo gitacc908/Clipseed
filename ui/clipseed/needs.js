@@ -1,5 +1,5 @@
 // "This style needs setup": what the chosen style uses on this machine (server/requirements.js) and what is missing,
-// e.g. Wan 2.2 for GainScan Reel when the MuAPI key is absent or local ComfyUI is not running.
+// e.g. Wan 2.2 for GainScan Variation 0 when the MuAPI key is absent or local ComfyUI is not running.
 // Shown when a style is picked, and before a render starts (with "Make anyway" for a check that is wrong).
 import { api, byId } from './common.js';
 

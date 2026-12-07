@@ -1,0 +1,12 @@
+{
+  "style": "gainscan",
+  "character": "poppy",
+  "name": "POPPY",
+  "master": "sheet",
+  "hero": "hero",
+  "styleNote": "POPPY is a cheerful claymation woman athlete made of plasticine with visible fingerprints and soft rounded shapes: brown hair in a high ponytail with a mint scrunchie, big expressive eyes, rosy cheeks, a big smile, a sage-green crop sports top, teal leggings, mint-and-white trainers.",
+  "set": "A tiny pastel claymation home gym: peach walls, a mint yoga mat, a small wooden shelf with pastel dumbbells and potted plants, a rolled mat and a water bottle, soft studio light, handmade stop-motion feel, no people other than POPPY, no text or logos.",
+  "render": "Claymation stop-motion style, plasticine with fingerprints, soft studio light",
+  "motion": "A cheerful claymation woman with a brown ponytail, green top and teal leggings.",
+  "head": "POPPY's face and head with her ponytail"
+}

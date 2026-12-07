@@ -10,6 +10,7 @@ import { chatterboxPython } from "./chatterbox.js";
 import { coachPack } from "./coach-pack.js";
 import { videoStatus } from "./video-provider.js";
 import { STYLES } from "./styles.js";
+import { GAINSCAN_LOOKS } from "./gainscan-looks.js";
 
 const WRITERS = { codex: "Codex", sonnet: "Claude Sonnet", opus: "Claude Opus", local: "Ollama", deepseek: "DeepSeek", gemini: "Gemini", grok: "Grok" };
 
@@ -60,7 +61,8 @@ export const NEEDS = {
   gymcomic: { gymcomicPack: "draws the coach Goro", muapi: "paints new manga panels", codex: "checks the panels" },
   stickstory: { muapi: "paints every frame and voices the narrator Daniel", codex: "keeps captions clear of faces" },
   chronicle: { chronicleArt: "draws the diorama sets and cast", codex: "checks the cast's eyes" },
-  gainscan: { codex: "draws SCAN's first frame of every shot", video: "animates each still into a looping clip" },
+  ...Object.fromEntries(GAINSCAN_LOOKS.map(({ id, character }) => [id, {
+    codex: `draws ${character === "scan" ? "SCAN" : character.toUpperCase()}'s first frame of every shot`, video: "animates each still into a looping clip" }])),
 };
 
 const cache = new Map();

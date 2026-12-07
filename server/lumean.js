@@ -100,14 +100,15 @@ export async function lumeanVoices({ search = "", lang = "ru", gender = "", page
 }
 
 /** Шаблон озвучки с этим голосом (быстрый старт, шаг 2): модель eleven_multilingual_v2, настройки по умолчанию. */
-export async function createLumeanTemplate(voiceId, name) {
+// settings — голос под стиль (server/style-voices.js): stability и speed; title — имя шаблона целиком.
+export async function createLumeanTemplate(voiceId, name, settings = {}, title = "") {
   const t = await api("POST", "/templates", {
     service_key: "elevenlabs",
-    name: `Студия · ${String(name || voiceId).slice(0, 60)}`,
+    name: title || `Студия · ${String(name || voiceId).slice(0, 60)}`,
     config: {
       tts_settings: {
         mode: "mode_v1", model_id: "eleven_multilingual_v2", voice_id: voiceId, advanced_voice_settings: true,
-        voice_settings: { stability: 0.5, similarity_boost: 0.75, use_speaker_boost: true, speed: 1.0 },
+        voice_settings: { stability: settings.stability ?? 0.5, similarity_boost: 0.75, use_speaker_boost: true, speed: settings.speed ?? 1.0 },
       },
     },
   });

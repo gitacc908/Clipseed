@@ -123,3 +123,28 @@ test("Codex art cache atomically registers sheets, shares concurrent requests an
   await build("other-movement");
   assert.equal(animeMoves(id)["other-movement"].frames,3);
 });
+
+test("a new movement strip that fails its drawing check is redrawn with the reasons, and gives up after three tries", async t => {
+  const { ensureAnimeMove, animeMoves } = await import("../server/anime-moves.js");
+  const { randomUUID } = await import("node:crypto");
+  const id = "test-" + randomUUID();
+  const dir = path.join(PUBLIC, "anime", id);
+  fs.mkdirSync(dir);
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.copyFileSync(path.join(PUBLIC, "anime", "ren", "point.webp"), path.join(dir, "point.webp"));
+  const png = path.join(dir, "sheet.png");
+  execFileSync(PYTHON, ["-c", "from PIL import Image, ImageDraw; import sys; im=Image.new('RGBA',(540,180)); d=ImageDraw.Draw(im); [d.rectangle((x+32,10,x+110,172), fill='#ef5533') for x in [0,180,360]]; im.save(sys.argv[1])", png]);
+  const prompts = [];
+  const generate = async ({ user }) => { prompts.push(user); return { image: png }; };
+  let verdicts = [["faces away from the rack behind him"], []];
+  const reviewStrip = async ({ strip, reference }) => { assert.ok(fs.existsSync(strip) && fs.existsSync(reference)); return verdicts.shift(); };
+  await ensureAnimeMove(id, { id: "rest-at-rack", description: "Rests at the rack" }, {}, () => {}, generate, "anime", false, { reviewStrip });
+  assert.equal(prompts.length, 2);
+  assert.doesNotMatch(prompts[0], /rejected/);
+  assert.match(prompts[1], /rejected.*faces away from the rack/);
+  assert.equal(animeMoves(id)["rest-at-rack"].frames, 3);
+  verdicts = [["bad"], ["bad"], ["still facing away"]];
+  await assert.rejects(ensureAnimeMove(id, { id: "never-right", description: "Never right" }, {}, () => {}, generate, "anime", false, { reviewStrip }),
+    /failed its drawing check 3 times: still facing away/);
+  assert.equal(animeMoves(id)["never-right"], undefined);
+});

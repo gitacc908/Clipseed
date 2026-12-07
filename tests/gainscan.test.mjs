@@ -31,7 +31,7 @@ const board = {
   ],
 };
 
-test("GainScan Reel is a public 9:16 style with SCAN's sheet, gym reference and guide", () => {
+test("GainScan Variation 0 is a public 9:16 style with SCAN's sheet, gym reference and guide", () => {
   assert.equal(requestStyle("gainscan").format, "9:16");
   const character = gainscanCharacter();
   assert.equal(character.name, "SCAN");
@@ -124,4 +124,34 @@ test("every public style declares what it needs on this machine", () => {
 test("SCAN's head box covers every sampled frame of the clip", () => {
   assert.deepEqual(unionBox([[0.42, 0.21, 0.57, 0.32], null, [0.43, 0.11, 0.58, 0.22]]), [0.42, 0.11, 0.58, 0.32]);
   assert.equal(unionBox([null, null]), null);
+});
+
+test("every GainScan variation has its own character, set, prompt, needs and look", async () => {
+  const { GAINSCAN_LOOKS, gainscanLook, isGainScan } = await import("../server/gainscan-looks.js");
+  const { agentGuide } = await import("../server/guide.js");
+  const looks = fs.readFileSync(path.join("src", "gainscan", "looks.tsx"), "utf8");
+  assert.equal(GAINSCAN_LOOKS.length, 10);
+  assert.equal(new Set(GAINSCAN_LOOKS.map((l) => l.character)).size, 10, "one character per variation");
+  for (const look of GAINSCAN_LOOKS) {
+    assert.ok(isGainScan(look.id) && gainscanLook(look.id) === look);
+    assert.equal(requestStyle(look.id).format, "9:16");
+    assert.equal(STYLES.find((s) => s.id === look.id).label, look.label);
+    const character = gainscanCharacter(look.character);
+    assert.ok(fs.existsSync(character.sheet) && fs.existsSync(character.hero), look.id);
+    assert.ok(character.render && character.motion && character.head, look.id);
+    const prompt = gainscanPrompt({ theme: look.id, text });
+    assert.ok(prompt.includes(`"${look.label}"`) && prompt.includes(character.name) && prompt.includes(look.overlay), look.id);
+    assert.ok(agentGuide(look.id).startsWith("# " + look.label));
+    assert.ok(NEEDS[look.id]?.codex && NEEDS[look.id]?.video, look.id);
+    assert.match(looks, new RegExp(`\\b${look.id}: \\w+`), look.id);
+  }
+  assert.equal(gainscanLook("chalkgym").id, "gainscan");
+  assert.ok(!isGainScan("gainscan10") && !isGainScan("chalkgym"));
+});
+
+test("Variation 0 keeps SCAN's storyboard prompt", () => {
+  const prompt = gainscanPrompt({ theme: "gainscan", text });
+  assert.match(prompt, /^You are directing "GainScan Variation 0"/);
+  assert.match(prompt, /All shots take place in one gym: /);
+  assert.match(prompt, /Studio adds a lime sets × reps tag, the exercise name and captions/);
 });

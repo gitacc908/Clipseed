@@ -207,10 +207,13 @@ export function listBatches() {
   });
 }
 
+/** Is anything working on this batch right now: its own run, a part edit or a join? Other productions may run alongside. */
+export const batchBusy = (id) => [...writes.values()].some((t) => t.status === "running" && (t.id === id || t.batchId === id));
+
 /** Убрать ролик из списков, сохранив JSON, резервную копию и собранные видео. */
 export function deleteBatch(id) {
   if (!/^w[a-z0-9]+$/.test(String(id))) throw new Error("Неверный номер ролика");
-  if (writes.get(id)?.status === "running") throw new Error("Этот ролик сейчас собирается — сначала остановите его");
+  if (batchBusy(id)) throw new Error("Этот ролик сейчас собирается — сначала остановите его");
   hideBatch(id);
   writes.delete(id);
 }
@@ -245,6 +248,7 @@ const needsWriting = part => !part.code && !(part.video && fs.existsSync(path.jo
 
 /** Продолжить пакет с диска: написанные части не пишутся заново, собранные не собираются. */
 export function resumeBatch(id) {
+  if (batchBusy(id)) throw new Error("Этот ролик сейчас собирается — дождитесь конца его задачи");
   const saved = loadBatch(id);
   if (saved.parts.some(needsWriting)) {
     requestStyle(saved.params.theme, saved.params.niche);

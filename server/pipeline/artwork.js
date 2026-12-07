@@ -169,6 +169,10 @@ const framePrompt = [
   "cannot demonstrate a required action or identify a precise region. Unrelated anatomy highlights, wrong",
   "equipment, missing essential teaching visuals, or reversed movement are failures. Only claim what the attached",
   "frames support. A continued shot includes a lead-in frame to show the preceding pose. Check requested camera and graphic cues against the visible target.",
+  "Also fail these production mistakes a viewer notices, even though they are visual: a character facing away from the",
+  "rack, bench, machine or bar they use or are about to use (with it behind their back); a character flipping direction",
+  "within the passage; an impossible pose, extra or missing limbs; a caption, card or counter covering a face; colored",
+  "fringes or leftover background patches around a cut-out figure.",
   'Return {"checks":[{"index":0,"verdict":"pass|mismatch|uncertain","reason":"visible evidence"}]}',
   "in attachment order."
 ].join(" ");

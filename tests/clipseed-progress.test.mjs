@@ -157,3 +157,70 @@ test('An idle browser discovers a server-side writer and follows its child rende
   assert.equal(await page.evaluate(() => localStorage.getItem('clipseed.generated-scene.v1')), null);
   assert.deepEqual(errors, []);
 });
+
+test('Two videos run side by side: Make stays available, the list switches focus, finished rows can be cleared', { skip: !origin }, async t => {
+  const browser = await puppeteer.launch({ executablePath: process.env.PULT_CHROME || '/opt/google/chrome/chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  let started = 0;
+  const states = {
+    p1: { status: 'running', stage: 'Hook audition · drafting' },
+    p2: { status: 'running', stage: 'Storyboard · writing the three shots' },
+  };
+  await page.setRequestInterception(true);
+  page.on('request', req => {
+    const path = new URL(req.url()).pathname;
+    let data;
+    if (path === '/api/claude/auto') data = { id: 'p' + ++started };
+    if (path.startsWith('/api/claude/write/')) data = states[path.split('/').at(-1)];
+    if (path === '/api/productions') data = { productions: [], limit: 2, running: started };
+    if (path === '/api/jobs/job-1') data = { status: 'done', videoUrl: '/renders/first.mp4' };
+    return data ? req.respond({ contentType: 'application/json', body: JSON.stringify(data) }) : req.continue();
+  });
+  const text = selector => page.$eval(selector, el => el.textContent);
+  await page.goto(origin);
+  await page.waitForSelector('.style-tile');
+  await page.type('#brief', 'First video about squats');
+  await page.click('#make');
+  await page.waitForFunction(() => document.querySelector('#activityTitle').textContent === 'Writing narration');
+  await page.waitForFunction(() => document.querySelector('#make span').textContent === 'Make another video');
+  assert.equal(await page.$eval('#make', el => el.disabled), false);
+  assert.equal(await page.$eval('#productionList', el => el.hidden), true, 'one production needs no list');
+
+  await page.$eval('#brief', el => {
+    el.value = '';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.type('#brief', 'Second video about deadlifts');
+  await page.click('#make');
+  await page.waitForFunction(() => document.querySelectorAll('#productionRows li').length === 2);
+  assert.equal(started, 2);
+  assert.equal(await text('#productionRows li.focused strong'), 'Second video about deadlifts');
+  await page.waitForFunction(() => document.querySelector('#activityTitle').textContent === 'Planning scenes');
+  // The limit here is two: Studio is full until one finishes.
+  await page.waitForFunction(() => document.querySelector('#make').disabled);
+  assert.equal(await text('#make span'), 'Studio is busy');
+  assert.equal(await text('#productionCount'), '2 running · Studio is full');
+
+  const rows = await page.$$('#productionRows .production-open');
+  await rows[1].click(); // newest first: the second row is the first video
+  await page.waitForFunction(() => document.querySelector('#productionRows li.focused strong').textContent === 'First video about squats');
+  assert.equal(await text('#activityTitle'), 'Writing narration');
+
+  states.p1 = { status: 'done', jobId: 'job-1' };
+  await page.waitForFunction(() => document.querySelector('#activityTitle').textContent === 'Export ready');
+  await page.waitForFunction(() => !document.querySelector('#make').disabled);
+  assert.equal(await text('#make span'), 'Make another video');
+  // The second video is unaffected and still running.
+  assert.match(await text('#productionRows li:first-child small'), /Planning scenes/);
+  assert.equal(await page.$$eval('#productionRows .production-stop', els => els.length), 1);
+
+  await page.click('#productionRows .production-clear');
+  await page.waitForFunction(() => document.querySelector('#productionList').hidden);
+  assert.equal(await text('#activityTitle'), 'Planning scenes', 'focus moves to the video still running');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('clipseed.tasks.v2')));
+  assert.deepEqual(saved.tasks.map(task => task.id), ['p2']);
+  assert.deepEqual(errors, []);
+});

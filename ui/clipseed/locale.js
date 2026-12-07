@@ -158,6 +158,13 @@ const terms = {
   'New draft': 'Черновик',
   'Make video': 'Создать видео',
   'Making video…': 'Создаём видео…',
+  'Make another video': 'Создать ещё видео',
+  'Studio is busy': 'Студия занята',
+  'Sending…': 'Отправляем…',
+  Productions: 'Ролики в работе',
+  'Studio is full': 'Студия загружена',
+  'Waiting for the renderer': 'Ждёт очереди рендера',
+  'next in line': 'следующий',
   '9:16 Reel': '9:16 Рилс',
   '16:9 Wide': '16:9 Видео',
   '1:1 Square': '1:1 Квадрат',
@@ -260,6 +267,10 @@ const dynamic = (s) => {
   if (a) return a[1] + ' стиля';
   const v = s.match(/^(\d+) videos?$/);
   if (v) return v[1] + ' видео';
+  const running = s.match(/^(\d+) (running|recent)$/);
+  if (running) return (running[2] === 'running' ? 'В работе: ' : 'Недавние: ') + running[1];
+  const position = s.match(/^position (\d+)$/);
+  if (position) return 'место ' + position[1];
   const e = s.match(/^(\d+) editions$/);
   if (e) return 'Версий: ' + e[1];
   const count = s.match(/^(Parts ready|Editions ready|Frames|Render|Assembly) (\d+(?:\/\d+|%))$/);
@@ -270,7 +281,7 @@ const dynamic = (s) => {
 };
 if (russian) {
   const excluded =
-    'script,style,textarea,#projectName,#lastCut,#exportList,#recent,#renderError,#voiceFile,#compositionLine';
+    'script,style,textarea,#projectName,#lastCut,#exportList,#recent,#renderError,#voiceFile,#compositionLine,.production-open strong';
   function translateText(node) {
     if (!node.parentElement || node.parentElement.closest(excluded)) return;
     const value = node.nodeValue,

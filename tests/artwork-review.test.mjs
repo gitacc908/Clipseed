@@ -399,3 +399,12 @@ test("Gym can finish a counted movement from the prior hold with the same regist
   assert.deepEqual(returnToStart(.799,.8,3,"middle"),{depth:.5,completed:0});
   assert.deepEqual(returnToStart(.8,.8,3,"middle"),{depth:0,completed:1});
 });
+test("a Gym storyboard keeps the studio scenes: no illustration opener and at most two illustration cards", () => {
+  const params = {theme:"chalkgym", text:"One.\n\nTwo.\n\nThree.\n\nFour."};
+  const assets = ["a","b","c"].map(id => ({id:`card-${id}`, kind:"illustration", description:"A teaching diagram."}));
+  const card = (id) => ({view:"illustration", title:"Card", exercise:`card-${id}`});
+  const log = {view:"log", title:"Log", values:[6,7,8]};
+  assert.throws(() => parseGymBoard(JSON.stringify({assets, scenes:[card("a"), log, log, log]}), params, []), /Open with a studio scene/);
+  assert.throws(() => parseGymBoard(JSON.stringify({assets, scenes:[log, card("a"), card("b"), card("c")]}), params, []), /at most 2 illustration/);
+  assert.doesNotThrow(() => parseGymBoard(JSON.stringify({assets:assets.slice(0,2), scenes:[log, card("a"), log, card("b")]}), params, []));
+});

@@ -68,8 +68,13 @@ export const LoadBoard:FC<{shot:GymShot;p:number}>=({shot,p})=><BoardFrame>
     <g opacity={1-ramp(p,.25,.76)}><path d="M150 147 h-48 l9 -8 m-9 8 9 8" fill="none" stroke={gold} strokeWidth="2.5"/></g>
   </svg><Lines x={151} y={369} width={250} size={23} maxLines={2} middle text={shot.detail??""} chalk/>
 </BoardFrame>;
-export const Score:FC<{value:number;previous?:number;title:string;unit:string;lastLabel:string;phase:number;dots?:number;ticked:boolean}>=({value,previous,title,unit,lastLabel,phase,dots,ticked})=>{
+// count=false keeps the panel and its title but drops the number: a rest or held pose has nothing to count, and a
+// big "0 Reps" under a resting lifter reads as a mistake.
+export const Score:FC<{value:number;previous?:number;title:string;unit:string;lastLabel:string;phase:number;dots?:number;ticked:boolean;count?:boolean}>=({value,previous,title,unit,lastLabel,phase,dots,ticked,count=true})=>{
   const settle=ticked ? 1-ramp(phase,0,.15) : 0;
+  if(!count)return <g data-motion-layer="counter" data-count={value}><rect x="-4" y="807" width="728" height="190" fill="url(#cg-rubber)" stroke="#49444a" strokeWidth="2"/>
+    <Label x={360} y={912} middle text={title} size={38} width={620} fill={cream}/>
+  </g>;
   return <g data-motion-layer="counter" data-count={value}><rect x="-4" y="807" width="728" height="190" fill="url(#cg-rubber)" stroke="#49444a" strokeWidth="2"/>
     <Label x={330} y={842} middle text={title} size={18} width={420} fill="#d4d0bf"/>
     <Label x={328} y={947+5*settle} text={value} size={104} middle fill={settle>.1?gold:cream}/>

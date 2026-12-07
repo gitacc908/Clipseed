@@ -1,6 +1,6 @@
 import { byId } from './common.js';
 import { showExport } from './player.js';
-import { currentTask, generatedScene, sceneKey, start, taskBusy } from './tasks.js';
+import { generatedScene, sceneKey, start, studioFull, taskForScene } from './tasks.js';
 
 export function sceneFor(draft, p) {
   const generated = generatedScene(p);
@@ -16,16 +16,18 @@ export function bindSceneEditor({ payload, getDraft, persist }) {
   let key, scene, status, dirty;
 
   function paint() {
-    const task = currentTask();
-    const rendering = task?.editedScene === key;
+    // Other productions may run meanwhile: this dialog follows the render of its own scene.
+    const task = taskForScene(key);
+    const rendering = Boolean(task);
+    const busy = rendering && (task.launching || task.status === 'running');
     const renderStatus = rendering ? task.error || task.detail : '';
-    byId('sceneStatus').textContent = (taskBusy() && renderStatus) || status || renderStatus || '';
+    byId('sceneStatus').textContent = (busy && renderStatus) || status || renderStatus || '';
     const log = rendering && task.log;
     byId('sceneLogBox').hidden = !log;
     if (log && byId('sceneLog').textContent !== log) byId('sceneLog').textContent = log;
     if (rendering && task.status === 'error' && log) byId('sceneLogBox').open = true;
     byId('sceneWatch').hidden = !(rendering && task.result);
-    byId('sceneRender').disabled = taskBusy() || !code.value.trim() || !narration.value.trim();
+    byId('sceneRender').disabled = busy || studioFull() || !code.value.trim() || !narration.value.trim();
     byId('sceneSave').disabled = !dirty;
   }
 
@@ -85,7 +87,7 @@ export function bindSceneEditor({ payload, getDraft, persist }) {
     start({ ...p, text: narration.value, code: code.value, fromTopic: false }, key);
   };
   byId('sceneWatch').onclick = () => {
-    const result = currentTask()?.result;
+    const result = taskForScene(key)?.result;
     if (result) {
       dialog.close();
       showExport(result);

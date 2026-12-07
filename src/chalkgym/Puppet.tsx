@@ -31,7 +31,7 @@ export const Plates:FC<{count:number; radius?:number; dial?:number; insertion?:n
   </g>)}
   <circle cx={Math.max(0,count-1)*2.8+(1-insertion)*12} cy={-Math.max(0,count-1)*1.2} r="4.6" fill="#b4ac9b" stroke="#373438" strokeWidth="1.5"/>
 </g>;
-export const Rack:FC<{x:number;floor:number;scale?:number}>=({x,floor,scale=1})=><g transform={`translate(${x},${floor}) scale(${scale})`}>
+export const Rack:FC<{x:number;floor:number;scale?:number;flip?:boolean}>=({x,floor,scale=1,flip=false})=><g transform={`translate(${x},${floor}) scale(${flip?-scale:scale},${scale})`}>
   <path d="M-119 -3 H91 L101 3 H-120Z" fill="#17171b" stroke="#555057" strokeWidth="2"/>
   <path d="M5 -48 L-24 -4 H7Z" fill="#34333b"/>
   <rect x="3" y="-433" width="16" height="431" rx="2" fill="url(#cg-steel)" stroke="#17171b" strokeWidth="2"/>

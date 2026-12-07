@@ -61,3 +61,6 @@ Thumbs.db
 /feedback/
 /updates-disabled.flag
 /Clipseed-update.tar.gz
+
+# Voice API keys (Lumean, ElevenLabs): each machine its own, never in git
+voice-keys.json

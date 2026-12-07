@@ -4,6 +4,7 @@ import os from "os";
 import path from "path";
 import { fileURLToPath } from "url";
 import { runtimeEnvironment } from "../scripts/python-runtime.mjs";
+import { GAINSCAN_LOOKS } from "./gainscan-looks.js";
 
 // ───────────────────────── НАСТРОЙКИ ─────────────────────────
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -31,9 +32,12 @@ export const RENDERER = process.env.RENDERER === "remotion" ? "remotion" : "pult
 export const PULT_CHROME_BUILD = "157.0.8080.0";
 export const MAX_SECONDS = 600; // максимум длительности одного видео
 // Long-form styles may run longer (Chronicle: up to 20 minutes for YouTube).
-export const MAX_SECONDS_BY_THEME = { chronicle: 1200, gainscan: 90 };
+export const MAX_SECONDS_BY_THEME = { chronicle: 1200, ...Object.fromEntries(GAINSCAN_LOOKS.map(({ id }) => [id, 90])) };
 export const maxSeconds = (theme) => MAX_SECONDS_BY_THEME[theme] ?? MAX_SECONDS;
 export const MAX_RENDER_MIN = 90; // таймаут рендера
+// How many productions (AI writing, batches, language editions) may run at once. Renders still take turns in the render
+// queue and GPU voices in their own queue, so extra productions write their scenes while an earlier video renders.
+export const MAX_PARALLEL_TASKS = Math.max(1, Math.floor(Number(process.env.CLIPSEED_PARALLEL_TASKS)) || 3);
 export const LEAD = 0.3; // пауза перед голосом, сек
 export const INTRO_DEFAULT = 3; // заставка с заголовком (режим ИИ), сек
 export const TAIL = 0.7; // пауза после голоса, сек
@@ -80,7 +84,13 @@ const demoRenders = (() => { try { const d = JSON.parse(fs.readFileSync(path.joi
 export const RENDERS = process.env.STUDIO_RENDERS || !demoRenders ? outDir("STUDIO_RENDERS", "renders") : (fs.mkdirSync(demoRenders, { recursive: true }), demoRenders);
 export const SHOTS = outDir("STUDIO_SHOTS", "screenshots");
 export const MUSIC = mk("music");
-export const DEFAULT_MUSIC_BY_THEME = { anime: "Rep Pocket - groove sketch.mp3", chronicle: "Chronicle - storybook journey.mp3", gainscan: "Rep Pocket - Drums and Bass.mp3" };
+// Each GainScan variation has its own soundtrack, made to its vibe ("GainScan <n> - <CHARACTER>.mp3" in music/);
+// a variation without one falls back to the shared gym track.
+function gainscanTrack(id, character) {
+  const own = `GainScan ${id.replace("gainscan", "") || "0"} - ${character.toUpperCase()}.mp3`;
+  return fs.existsSync(path.join(MUSIC, own)) ? own : "Rep Pocket - Drums and Bass.mp3";
+}
+export const DEFAULT_MUSIC_BY_THEME = { anime: "Rep Pocket - groove sketch.mp3", chronicle: "Chronicle - storybook journey.mp3", chalkgym: "Chalkboard Gym - dusty boom bap.mp3", ...Object.fromEntries(GAINSCAN_LOOKS.map(({ id, character }) => [id, gainscanTrack(id, character)])) };
 export const JOBS = outDir("STUDIO_JOBS", ".jobs");
 export const PREVIEW = path.join(JOBS, "preview");
 fs.mkdirSync(PREVIEW, { recursive: true });

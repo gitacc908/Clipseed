@@ -65,7 +65,7 @@ export function compositionViews(task) {
       : '/motion-lab/public/chalkgym/coach-neutral.webp';
     views.push({ url, line, label: 'Character reference' });
   }
-  const coach = { gymmotion: 'gymmotion/dex/point.webp', gymcomic: 'gymcomic/goro/crossed.webp', stickstory: 'stickstory/tally/hero.webp', gainscan: 'gainscan/scan/sheet.png' }[theme];
+  const coach = { gymmotion: 'gymmotion/dex/point.webp', gymcomic: 'gymcomic/goro/crossed.webp', stickstory: 'stickstory/tally/hero.webp', gainscan: 'gainscan/scan/sheet.png', gainscan1: 'gainscan/kilo/sheet.png', gainscan2: 'gainscan/poppy/sheet.png', gainscan3: 'gainscan/aiko/sheet.png', gainscan4: 'gainscan/ricky/sheet.png', gainscan5: 'gainscan/bit/sheet.png', gainscan6: 'gainscan/maya/sheet.png', gainscan7: 'gainscan/bruno/sheet.png', gainscan8: 'gainscan/dash/sheet.png', gainscan9: 'gainscan/nova/sheet.png' }[theme];
   if (coach) views.push({ url: '/motion-lab/public/' + coach, line, label: 'Character reference' });
   if (theme) views.push({ url: '/examples/' + encodeURIComponent(theme) + '.jpg', line, label: 'Style reference' });
   views.push({ line, label: 'Awaiting scene artwork' });

@@ -15,12 +15,12 @@
     "width": "{{WIDTH}}", "height": "{{HEIGHT}}", "length": "{{FRAMES}}", "batch_size": 1 } },
   "13": { "class_type": "KSamplerAdvanced", "inputs": {
     "model": ["5", 0], "positive": ["12", 0], "negative": ["12", 1], "latent_image": ["12", 2],
-    "add_noise": "enable", "noise_seed": "{{SEED}}", "steps": 4, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple",
-    "start_at_step": 0, "end_at_step": 2, "return_with_leftover_noise": "enable" } },
+    "add_noise": "enable", "noise_seed": "{{SEED}}", "steps": 8, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple",
+    "start_at_step": 0, "end_at_step": 4, "return_with_leftover_noise": "enable" } },
   "14": { "class_type": "KSamplerAdvanced", "inputs": {
     "model": ["6", 0], "positive": ["12", 0], "negative": ["12", 1], "latent_image": ["13", 0],
-    "add_noise": "disable", "noise_seed": "{{SEED}}", "steps": 4, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple",
-    "start_at_step": 2, "end_at_step": 10000, "return_with_leftover_noise": "disable" } },
+    "add_noise": "disable", "noise_seed": "{{SEED}}", "steps": 8, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple",
+    "start_at_step": 4, "end_at_step": 10000, "return_with_leftover_noise": "disable" } },
   "15": { "class_type": "VAEDecode", "inputs": { "samples": ["14", 0], "vae": ["8", 0] } },
   "16": { "class_type": "CreateVideo", "inputs": { "images": ["15", 0], "fps": 16 } },
   "17": { "class_type": "SaveVideo", "inputs": { "video": ["16", 0], "filename_prefix": "clipseed/gainscan", "format": "mp4", "codec": "h264" } }

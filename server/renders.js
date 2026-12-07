@@ -3,9 +3,10 @@ import { spawn } from "child_process";
 import fs from "fs";
 import path from "path";
 import { RENDERS } from "./config.js";
+import { GAINSCAN_LOOKS } from "./gainscan-looks.js";
 
 // Префиксы имён по стилю; номера резервирует render-output с учётом готовых файлов, сведений и прежних попыток.
-export const RENDER_PREFIX = { paper: "paper_cut", tactical: "tactic_map", stickman: "stickman", flat: "what_if", stock: "chronicle", lesson: "lesson", anime: "anime", chalkgym: "chalkgym", secondlook: "secondlook", gymmotion: "gymmotion", gymcomic: "gymcomic", stickstory: "stickstory", chronicle: "storybook", gainscan: "gainscan" };
+export const RENDER_PREFIX = { paper: "paper_cut", tactical: "tactic_map", stickman: "stickman", flat: "what_if", stock: "chronicle", lesson: "lesson", anime: "anime", chalkgym: "chalkgym", secondlook: "secondlook", gymmotion: "gymmotion", gymcomic: "gymcomic", stickstory: "stickstory", chronicle: "storybook", ...Object.fromEntries(GAINSCAN_LOOKS.map(({ id }) => [id, "gainscan"])) };
 
 // сведения о сборках (стиль, паузы до и после голоса) — рядом с самими видео; по ним склейка укорачивает паузы на стыках
 export const RENDER_META = path.join(RENDERS, ".meta");

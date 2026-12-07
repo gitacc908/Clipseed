@@ -15,7 +15,7 @@ test('Studio restores a draft that used a retired style', {skip:!url, timeout:30
       sessionStorage.setItem('draft-seeded', '1');
     });
     await page.goto(url, {waitUntil:'networkidle2'});
-    assert.deepEqual(await page.$$eval('#styles .tile', tiles => tiles.map(tile => tile.dataset.id)), ['chalkgym', 'anime', 'secondlook', 'gymmotion', 'gymcomic', 'stickstory', 'chronicle', 'gainscan']);
+    assert.deepEqual(await page.$$eval('#styles .tile', tiles => tiles.map(tile => tile.dataset.id)), ['chalkgym', 'anime', 'secondlook', 'gymmotion', 'gymcomic', 'stickstory', 'chronicle', 'gainscan', ...Array.from({ length: 9 }, (_, i) => `gainscan${i + 1}`)]);
     assert.equal(await page.$eval('#theme', input => input.value), 'chalkgym');
     assert.equal(await page.$eval('#format', input => input.value), '9:16');
     assert.equal(await page.$eval('#text', input => input.value), 'Keep this script.');

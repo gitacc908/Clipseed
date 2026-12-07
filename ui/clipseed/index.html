@@ -237,6 +237,13 @@
 
           </div>
           <div class="stage-view stage-panel" id="renderView" hidden>
+            <section id="productionList" class="production-list" aria-labelledby="productionHeading" hidden>
+              <div class="production-heading">
+                <h3 id="productionHeading">Productions</h3>
+                <span id="productionCount"></span>
+              </div>
+              <ul id="productionRows"></ul>
+            </section>
             <div class="panel-heading">
               <h2 id="activityTitle" aria-live="polite">Render status</h2>
               <span class="badge" id="renderStatus">Idle</span>
@@ -435,6 +442,7 @@
         </select></label
       ><label id="edgeField" hidden>Edge voice<select id="edgeVoice"></select></label
       ><label id="chatterField">Chatterbox language<select id="voiceLanguage"></select></label
+      ><label id="lumeanField" hidden>Lumean voice<select id="lumeanTemplate"></select></label
       ><label>Music track<select id="musicTrack"></select></label>
       <div class="dialog-actions">
         <a href="/studio/?panel=audio" data-tool="audio" aria-haspopup="dialog">All voice providers <i data-icon="upRight"></i></a

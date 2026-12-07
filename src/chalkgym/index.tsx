@@ -59,6 +59,10 @@ const Speech:FC<{seg:Segment;t:number}>=({seg,t})=>{
     </div></foreignObject>;
 };
 
+// A rack shot counting nothing is a rest or a held pose. Its panel shows only the title, unless the next shot
+// carries on the same exercise and starts counting (a hold before the finishing rep keeps its 0).
+const restShot=(shot:GymShot,next?:GymShot)=>shot.view==="rack" && shot.reps?.[1]===0 &&
+  !(next?.view==="rack" && next.exercise===shot.exercise && (next.reps?.[1]??1)>0);
 function shotTiming(shot:GymShot, seg:Segment|undefined, prior:number) {
   const duration=Math.max(.1,(seg?.end??1)-(seg?.start??0));
   const spokenTime=(word:string)=>seg ? clamp((cue(seg,hasUnspacedWords(word)?word:word.trim().split(/\s+/)[0])-seg.start)/duration) : 0;
@@ -136,6 +140,8 @@ export const ChalkGym:FC<BaseProps & {shots:GymShot[]; inspectPhase?:number}>=pr
   const pan=from.x+(to.x-from.x)*travel;
   const cameraTransform=`translate(${pan} ${785*(1-zoom)}) scale(${zoom})`;
   const x=205, floor=785, actorScale=1.06;
+  // The coach faces left, so the rack stands in front of him with its hooks toward him, as after a walk-out. Behind his
+  // back it read as walking away from the bar (flagged by viewers and by the rendered-artwork check, 2026-12-07).
   const continued=shot.view==="rack" || shot.view==="log" ? rackToLogDepth(clock.t,shot.view==="rack"?index+1:index,props.shots,props.segments,timings) : undefined;
   const depth=["load","graph"].includes(shot.view)?0:continued??rep.depth;
   const insertion=stacked && rep.completed>0 ? ramp(sinceLockout,0,.22) : shot.view==="load" && reveal>=.73 ? ramp(reveal,.73,.87) : 1;
@@ -168,7 +174,7 @@ export const ChalkGym:FC<BaseProps & {shots:GymShot[]; inspectPhase?:number}>=pr
       <g transform={cameraTransform}>
         {lifting&&<>
           <path d="M-110 784 H815 L828 798 H-123Z" fill="#222128" stroke="#797064" strokeWidth="1.5"/>
-          {shot.rackVisible!==false&&<g data-motion-layer="rack"><Rack x={302} floor={floor} scale={actorScale}/></g>}
+          {shot.rackVisible!==false&&<g data-motion-layer="rack"><Rack x={2*x-302} floor={floor} scale={actorScale} flip/></g>}
           <g data-motion-layer="actor">{(shot.effect==="ghost" || (shot.effect==="stall" && reveal>.25 && reveal<.9))&&<Actor {...actorProps} ghost x={x+8} depth={shot.effect==="stall"?depth*.71:repMotion(clamp(reveal-.09),steps).depth}/>}
           <Actor {...actorProps}/></g>
           {shot.view==="rack"&&anatomy&&!move&&shot.detail&&<g opacity={ramp(reveal,.05,.26)}><path d={`M${jointX} ${jointY} L70 701 H-35`} stroke="#f3e0b8" strokeWidth="1.2" fill="none"/><circle cx={jointX} cy={jointY} r="3.4" fill={gold}/><Lines x={-35} y={726} text={shot.detail} width={167} size={17} lineHeight={21} maxLines={2}/></g>}
@@ -192,7 +198,7 @@ export const ChalkGym:FC<BaseProps & {shots:GymShot[]; inspectPhase?:number}>=pr
         {(shot.view==="compare"||shot.view==="results")&&<Compare shot={shot} p={reveal} anatomy={anatomy} words={words} move={move}/>}
         {shot.view==="phone"&&<Phone shot={shot} p={reveal} words={words}/>}</g>
       </g>
-      {(shot.view==="rack"||shot.view==="log")&&<Score value={reps} previous={previous} ticked={rep.completed>0} title={shot.view==="log"?words.session+" "+Math.max(1,visible):shot.title} unit={unit} lastLabel={words.last} phase={sinceLockout} dots={shot.view==="rack" && !stacked?range[1]:undefined}/>}
+      {(shot.view==="rack"||shot.view==="log")&&<Score value={reps} previous={previous} ticked={rep.completed>0} title={shot.view==="log"?(shot.labels?.[0]??words.session)+" "+Math.max(1,visible):shot.title} unit={unit} lastLabel={words.last} phase={sinceLockout} dots={shot.view==="rack" && !stacked?range[1]:undefined} count={!restShot(shot,props.shots[index+1])}/>}
       {shot.view==="log" && previous!=null && reps>previous && <Label x={394} y={883} text={"+"+(reps-previous)} size={28} fill={gold} opacity={.75}/>}
       {shot.view==="load"&&<Label x={360} y={910} text={shot.title} middle width={620} size={36}/>}
       {shot.view==="graph"&&shot.detail&&<Lines x={360} y={941} text={shot.detail} middle width={601} size={24} maxLines={2}/>}

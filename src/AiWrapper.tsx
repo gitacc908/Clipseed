@@ -11,6 +11,7 @@ import { LessonIntro } from "./lesson";
 import { NicheNote } from "./kit/niche";
 import { DemoMark } from "./kit/demo-mark";
 import type { BaseProps } from "./types";
+import { isGainScanTheme } from "./gainscan/family";
 
 // Оборачивает сцену, написанную ИИ: голос и музыку добавляем мы, ИИ про аудио думать не должен.
 export const AiWrapper: FC<BaseProps> = (props) => {
@@ -28,7 +29,7 @@ export const AiWrapper: FC<BaseProps> = (props) => {
             : props.intro && props.theme === "flat" ? <FlatIntro title={props.title} subtitle={sub} dur={props.intro} />
             : props.intro && props.theme === "lesson" ? <LessonIntro title={props.title} subtitle={props.subtitle} chapter={props.chapter} dur={props.intro} />
             : props.intro && props.theme === "stock" ? <StockIntro title={props.title} subtitle={props.subtitle} chapter={props.chapter} dur={props.intro} />
-            : props.intro && props.theme !== "anime" && props.theme !== "chalkgym" && props.theme !== "gymmotion" && props.theme !== "gymcomic" && props.theme !== "stickstory" && props.theme !== "chronicle" && props.theme !== "gainscan" ? <IntroCard title={props.title} subtitle={sub} dur={props.intro} theme={props.theme} bg={props.introBg} characters={props.introCast ?? props.characters} /> : null}
+            : props.intro && props.theme !== "anime" && props.theme !== "chalkgym" && props.theme !== "gymmotion" && props.theme !== "gymcomic" && props.theme !== "stickstory" && props.theme !== "chronicle" && !isGainScanTheme(props.theme) ? <IntroCard title={props.title} subtitle={sub} dur={props.intro} theme={props.theme} bg={props.introBg} characters={props.introCast ?? props.characters} /> : null}
           {/* то, что ниша добавляет сама (пометка «Not financial advice» в конце) */}
           <NicheNote niche={props.niche} end={props.durationInSeconds} />
         </DefaultNicheCtx.Provider>

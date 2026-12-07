@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { GAINSCAN_LOOKS } from "./gainscan-looks.js";
 
 // Studio displays this catalog in order and uses its first style for new drafts.
 export const STYLES = [
@@ -57,14 +58,9 @@ export const STYLES = [
     format: "16:9",
     // Narrated by the local Chatterbox storyteller (server/chatterbox.js SPEAKERS.chronicle).
   },
-  {
-    id: "gainscan",
-    label: "GainScan Reel",
-    name: "GainScan-рил",
-    text: "Тренировочный рил для приложения GainScan: безликий атлет SCAN в тёмном зале с лаймовым неоном, живые клипы упражнений, подходы×повторы и финальный призыв.",
-    format: "9:16",
-    // SCAN's stills are drawn by Codex and animated by Wan 2.2 (server/gainscan-art.js, server/video-provider.js).
-  },
+  // The GainScan family (server/gainscan-looks.js): one workout-reel pipeline, a recurring character and look per variation.
+  // Stills are drawn by Codex and animated by Wan 2.2 (server/gainscan-art.js, server/video-provider.js).
+  ...GAINSCAN_LOOKS.map(({ id, label, text }) => ({ id, label, name: label, text, format: "9:16" })),
 ];
 
 // Existing Blender scripts use this theme/niche pair for anatomical shots and GainScan workouts.

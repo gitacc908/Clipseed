@@ -1,4 +1,4 @@
-// Image-to-video for styles that animate their stills (GainScan Reel).
+// Image-to-video for styles that animate their stills (GainScan Variation 0).
 // One switch chooses where Wan 2.2 runs:
 //   VIDEO_PROVIDER=muapi   (default) Wan 2.2 14B image-to-video through MuAPI (wan2.2-image-to-video).
 //   VIDEO_PROVIDER=comfyui the same model on this machine through a ComfyUI server (COMFYUI_URL, default
@@ -7,7 +7,7 @@
 // Both return MP4 bytes. Callers cache clips by their inputs, so a provider is only asked once per design.
 import fs from "node:fs";
 import path from "node:path";
-import { randomInt } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 import { ROOT } from "./config.js";
 import { muapiImage, muapiKey, muapiUpload } from "./muapi.js";
 import { throwIfStopped } from "./operation.js";
@@ -49,7 +49,7 @@ export async function videoStatus(provider = videoProvider()) {
 export async function animateStill({ image, prompt, seconds = 5, loop = true }, task = {}) {
   const { provider, model } = videoModel();
   throwIfStopped(task);
-  if (provider === "comfyui") return { ...(await comfyAnimate({ image, prompt, seconds }, task)), provider, model };
+  if (provider === "comfyui") return { ...(await comfyAnimate({ image, prompt, seconds, loop }, task)), provider, model };
   const url = await muapiUpload(image);
   const body = {
     prompt, image_url: url, aspect_ratio: "9:16", duration: seconds,
@@ -87,25 +87,57 @@ async function comfy(pathname, init = {}) {
   return res;
 }
 
-async function comfyAnimate({ image, prompt, seconds }, task) {
-  const form = new FormData();
-  form.append("image", new Blob([fs.readFileSync(image)], { type: "image/png" }), "clipseed-" + path.basename(image));
+/** ComfyUI's queue: { running, pending } prompt ids. */
+async function comfyQueue() {
+  const q = await (await comfy("/queue")).json();
+  const ids = (list) => (Array.isArray(list) ? list : []).map((entry) => entry?.[1]).filter(Boolean);
+  return { running: ids(q.queue_running), pending: ids(q.queue_pending) };
+}
+async function comfyPending(id) {
+  try { return (await comfyQueue()).pending.includes(id); } catch { return false; }
+}
+/**
+ * Stop one prompt without touching the others: several productions can share ComfyUI, and a bare /interrupt stops
+ * whichever clip happens to be running. A queued prompt is deleted; a running one is interrupted only if it is ours.
+ */
+export async function stopComfyPrompt(id) {
+  const json = { method: "POST", headers: { "Content-Type": "application/json" } };
+  const { running, pending } = await comfyQueue();
+  if (pending.includes(id)) await comfy("/queue", { ...json, body: JSON.stringify({ delete: [id] }) });
+  if (running.includes(id)) await comfy("/interrupt", { ...json, body: JSON.stringify({ prompt_id: id }) });
+}
+
+async function comfyAnimate({ image, prompt, seconds, loop = true }, task) {
+  // Name the upload by content: clips are queued together and ComfyUI reads the file when the prompt runs,
+  // so a shared name (every still is still.png) let a later upload replace an earlier clip's start frame.
+  const bytes = fs.readFileSync(image), form = new FormData();
+  form.append("image", new Blob([bytes], { type: "image/png" }), `clipseed-${createHash("sha256").update(bytes).digest("hex").slice(0, 32)}.png`);
   form.append("overwrite", "true");
   const uploaded = await (await comfy("/upload/image", { method: "POST", body: form })).json();
   const workflow = fillWorkflow(JSON.parse(fs.readFileSync(comfyWorkflow(), "utf8")), {
     IMAGE: uploaded.name, PROMPT: prompt, NEGATIVE, FRAMES: Math.round(seconds * 16) + 1, SEED: randomInt(2 ** 31), WIDTH: 720, HEIGHT: 1280,
   });
+  // Without loop the clip is free to end wherever the movement ends: drop the end frame from first/last-frame nodes.
+  if (!loop) for (const node of Object.values(workflow)) if (node?.inputs && "end_image" in node.inputs) delete node.inputs.end_image;
   const { prompt_id: id } = await (await comfy("/prompt", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ prompt: workflow, client_id: "clipseed" }) })).json();
   if (!id) throw Error("ComfyUI did not accept the workflow.");
-  task.child = { abort: () => { fetch(comfyUrl() + "/interrupt", { method: "POST" }).catch(() => {}); } };
+  // A reel animates several clips at once and task.child holds only one, so every clip also clears itself from
+  // ComfyUI when the task stops: a cancelled reel must not leave queued clips in front of another production's.
+  const child = { abort: () => { stopComfyPrompt(id).catch(() => {}); } };
+  task.child = child;
   try {
-    // A local 14B clip can take a while on a 16 GB card: wait up to 90 minutes.
-    for (let i = 0; i < 1080; i++) {
+    // A local 14B clip can take a while on a 16 GB card: wait up to 90 minutes of its own work.
+    // Time spent waiting in ComfyUI's queue behind other clips (another production's) does not count.
+    for (let i = 0; i < 1080;) {
       await new Promise((r) => setTimeout(r, 5000));
       throwIfStopped(task);
       const history = (await (await comfy("/history/" + id)).json())[id];
-      if (!history) continue;
+      if (!history) {
+        if (!(await comfyPending(id))) i++;
+        continue;
+      }
+      i++;
       if (history.status?.status_str === "error") throw Error("ComfyUI workflow failed: " + JSON.stringify(history.status.messages ?? []).slice(-400));
       const files = Object.values(history.outputs ?? {}).flatMap((o) => Object.values(o).flat()).filter((f) => f && typeof f === "object" && /\.(mp4|webm|mov)$/i.test(f.filename ?? ""));
       if (!history.status?.completed && !files.length) continue;
@@ -114,5 +146,8 @@ async function comfyAnimate({ image, prompt, seconds }, task) {
       return { bytes: Buffer.from(await (await comfy("/view?" + q)).arrayBuffer()), cost: 0 };
     }
     throw Error("ComfyUI did not finish the clip in 90 minutes.");
-  } finally { task.child = null; }
+  } catch (e) {
+    child.abort();
+    throw e;
+  } finally { if (task.child === child) task.child = null; }
 }

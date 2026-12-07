@@ -1,0 +1,9 @@
+{
+  "description": "Rack movement strip for a chalkgym miniature in fixed side view. Match the studio squat lifter and rack. The loaded bar rests on both hooks in all poses. Start: lifter is already leaning forward with both palms on the knees. Middle: hold that pose with feet planted, knees soft and head slightly lowered. End: maintain the same posture through another breath. Leave room above the rack for the renderer timer and keep the framing identical for the opening and the later beep. No text or digits.",
+  "kind": "movement",
+  "size": [
+    461,
+    566
+  ],
+  "frames": 3
+}

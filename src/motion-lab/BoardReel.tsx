@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import { LabHeader, t } from "./chrome";
 import type { BaseProps } from "../types";
+import { GAINSCAN_TITLES, type GainScanStyle } from "../gainscan/family";
 
 // Gym Motion and Gym Comic reels: a read-only view of the render beside its storyboard.
 export type BoardSource = {
-  style: "gymmotion" | "gymcomic" | "stickstory" | "chronicle" | "gainscan";
+  style: "gymmotion" | "gymcomic" | "stickstory" | "chronicle" | GainScanStyle;
   jobId: string;
   name: string;
   originalUrl: string;
@@ -12,7 +13,7 @@ export type BoardSource = {
   props: BaseProps;
 };
 
-const titles = { gymmotion: "Gym Motion", gymcomic: "Gym Comic", stickstory: "Stick Story", chronicle: "Chronicle", gainscan: "GainScan Reel" };
+const titles: Record<string, string> = { gymmotion: "Gym Motion", gymcomic: "Gym Comic", stickstory: "Stick Story", chronicle: "Chronicle", ...GAINSCAN_TITLES };
 
 function summary(shot: Record<string, unknown>) {
   const frames = Array.isArray(shot.frames) ? (shot.frames as { framing?: string; cue?: string }[]) : null;

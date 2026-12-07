@@ -1,6 +1,7 @@
-// GainScan Reel artwork: every shot is a short looping clip of the style's recurring character, SCAN, in one gym.
-// 1. Codex draws the shot's first frame from SCAN's reference sheet and the gym set (always Codex image generation).
-// 2. Codex locates SCAN's head on frames through the finished clip, so labels never cover it as he moves.
+// GainScan artwork: every shot is a short looping clip of the variation's recurring character (SCAN in Variation 0,
+// server/gainscan-looks.js for the others) in that character's one set.
+// 1. Codex draws the shot's first frame from the character's reference sheet and set image (always Codex image generation).
+// 2. Codex locates the character's head on frames through the finished clip, so labels never cover the face as it moves.
 // 3. The video provider (server/video-provider.js: Wan 2.2 through MuAPI now, local ComfyUI later) animates the still
 //    into a clip that ends where it started, so it loops for as long as the narration needs.
 // Stills and clips are registered in assets/gainscan/library/{stills,clips}/<id>/, keyed by their design, and reused.
@@ -29,7 +30,8 @@ export function gainscanCharacter(id = GAINSCAN_CHARACTER) {
   const sheet = path.join(PUBLIC, "gainscan", id, spec.master + ".png");
   const hero = path.join(PUBLIC, "gainscan", id, spec.hero + ".png");
   if (!fs.existsSync(sheet)) throw Error(`The GainScan character "${id}" has no reference sheet (public/gainscan/${id}/${spec.master}.png).`);
-  return { id, name: spec.name, note: spec.styleNote, set: spec.set, sheet, hero: fs.existsSync(hero) ? hero : null };
+  return { id, name: spec.name, note: spec.styleNote, set: spec.set, sheet, hero: fs.existsSync(hero) ? hero : null,
+    render: spec.render || "Photoreal 3D render", motion: spec.motion || `${spec.name}.`, head: spec.head || `${spec.name}'s head and face` };
 }
 
 const VIEW = {
@@ -37,31 +39,53 @@ const VIEW = {
   front: "Front view facing the camera, camera at chest height.",
   "three-quarter": "Three-quarter view, camera at chest height.",
 };
-const LAYOUT = "Vertical portrait image. The left and right 8% of the width will be cropped away, so keep SCAN and all equipment he uses inside the central 84% of the width. Show the whole body and the equipment, with SCAN between 24% and 90% of the frame height. Keep the top 20% of the frame a calm dark wall with no important detail, for a title. Static camera, sharp focus on SCAN. No text anywhere: no letters, numbers, logos other than the small chest chevron, signs, screens with writing or watermarks.";
+const LAYOUT = (c) => c.id === "scan"
+  ? "Vertical portrait image. The left and right 8% of the width will be cropped away, so keep SCAN and all equipment he uses inside the central 84% of the width. Show the whole body and the equipment, with SCAN between 24% and 90% of the frame height. Keep the top 20% of the frame a calm dark wall with no important detail, for a title. Static camera, sharp focus on SCAN. No text anywhere: no letters, numbers, logos other than the small chest chevron, signs, screens with writing or watermarks."
+  : `Vertical portrait image. The left and right 8% of the width will be cropped away, so keep ${c.name} and all equipment used inside the central 84% of the width. Show the whole body and the equipment, with ${c.name} between 24% and 90% of the frame height. Keep the top 20% of the frame a calm, plain background with no important detail, for a title. Static camera, sharp focus on ${c.name}, face clearly visible. No text anywhere: no letters, numbers, logos, signs, speech bubbles, screens with writing or watermarks.`;
 
 /** The design that decides a still. Changing any of it draws a new still. */
 const stillDesign = (character, shot) => ({ v: VERSION, character: character.id, note: character.note, set: character.set,
   kind: shot.kind, exercise: shot.exercise ?? "", view: shot.view, pose: shot.pose });
-const clipDesign = (stillId, shot) => ({ v: VERSION, still: stillId, motion: shot.motion, ...videoModel() });
+// Exercise clips are not asked to end on their first frame: Wan animates the movement alone and the clip is played
+// forward then backward, which loops seamlessly. Forcing a return to the start squeezed odd moves into 5 seconds
+// (climbing back onto the box, legs kicking forward). Coach and end clips are small gestures and still loop natively.
+const loops = (shot) => shot.kind !== "exercise";
+// Exercise clips animate one direction only, so 3 seconds (49 frames) is enough. At 5 seconds Wan finished the half
+// rep early and filled the rest with invented moves (sitting up off the bench, rolling onto the back).
+const clipSeconds = (shot) => loops(shot) ? 5 : 3;
+const clipDesign = (stillId, shot) => ({ v: VERSION, still: stillId, motion: shot.motion, prompt: MOTION_PROMPT_VERSION, seconds: clipSeconds(shot), ...(loops(shot) ? {} : { loop: "pingpong" }), ...videoModel() });
 
 function stillPrompt(character, shot) {
   return [
     `Image 1 is the character reference sheet of ${character.name}. Draw exactly this character, same proportions, materials and outfit. ${character.note}`,
-    character.hero ? `Image 2 shows the gym where every shot takes place. Keep the same room, equipment style, palette and light. ${character.set}` : `Setting: ${character.set}`,
-    "Photoreal 3D render, a single frame from a premium fitness reel.",
+    character.hero ? `Image 2 shows the ${character.id === "scan" ? "gym" : "set"} where every shot takes place. Keep the same room, equipment style, palette and light. ${character.set}` : `Setting: ${character.set}`,
+    `${character.render}, a single frame from a premium fitness reel.`,
     shot.kind === "exercise" ? `Exercise: ${shot.exercise}. Show the START position of the movement, ready to begin the first rep.` : "",
     VIEW[shot.view],
     "Pose: " + shot.pose,
-    LAYOUT,
+    LAYOUT(character),
     "Use the image generation tool exactly once and return the generated PNG path.",
   ].filter(Boolean).join("\n");
 }
 
-const motionPrompt = (character, shot) =>
-  `A faceless grey athletic figure with a plain smooth head, black tank and shorts, black wristbands. ${shot.motion} ` +
-  "Smooth, controlled, realistic body mechanics; the figure keeps the same body, outfit and smooth faceless head throughout. " +
-  "Static locked-off camera, no camera movement, no cuts, no zoom. The gym, equipment and neon-lime lights stay still. " +
-  "The movement ends back in the starting position.";
+// Wan follows one concrete, ordered description best. With the local distilled preset (cfg 1) the negative prompt has
+// no effect, so everything that must not happen is said here. Wan fills all 81 frames: a short movement with no pacing
+// gets padded with invented actions (a squat turning into a lunge, a bench press sitting up), so the prompt spreads the
+// one movement over the whole clip and rules out the usual inventions. Exercise clips show one direction only and are
+// played back in reverse for the return; coach and end clips are small gestures that come back to the pose.
+const MOTION_PROMPT_VERSION = 2;
+const motionPrompt = (character, shot) => {
+  const who = character.id === "scan" ? "the figure keeps the same body, outfit and smooth faceless head" : "the character keeps the same face, body, outfit and art style";
+  return [
+    `${character.motion} ${shot.motion}`,
+    loops(shot)
+      ? "One small, calm gesture at a relaxed speed, then the body settles back into the starting pose. The feet stay planted: no walking, stepping, jumping, kicking or dancing."
+      : "This is the only movement in the clip. It starts at once and moves slowly and steadily over the whole clip, at an even speed, reaching the end position at the last frame. Nothing else happens: no second repetition, no returning to the start, no switching sides, no extra steps, kicks, jumps, waves or gestures, and the body does not sit up, stand up, kneel or lie down unless the movement says so.",
+    "Realistic joints and body weight. Equipment stays rigid, keeps its exact shape and size, and stays in the same hands or on the same surface; nothing appears or disappears.",
+    `Exactly one character in the whole frame, with two arms and two legs; no other people, limbs or body parts. Throughout, ${who}.`,
+    "Static locked-off camera, no camera movement, no cuts, no zoom. The background, equipment, lights and colors stay completely still and unchanged, with no flicker.",
+  ].join(" ");
+};
 
 /** A tiny limiter so a reel never runs more than `n` jobs of one kind at once. */
 function limiter(n) {
@@ -105,24 +129,30 @@ async function drawStill(character, shot, task, note) {
   throw Error(`GainScan still failed (${shot.exercise || shot.kind}): ${failure.message}`);
 }
 
+// Wan returns 16 fps. Repeating frames to reach 30 fps stutters, so the in-between frames are interpolated instead,
+// and the clip plays 1.25× faster: a whole slow rep in 5 seconds read as sluggish on screen.
+export const CLIP_SPEED = 1.25, CLIP_MOTION_VERSION = 1;
+export const CLIP_MOTION = `setpts=PTS/${CLIP_SPEED},minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1`;
+
 async function makeClip(character, shot, stillId, task, note) {
   const design = clipDesign(stillId, shot), id = hash(design), dest = library("clips", id);
   if (fs.existsSync(path.join(dest, "clip.json"))) return { id, cost: 0, reused: true };
   fs.mkdirSync(library("clips"), { recursive: true });
   throwIfStopped(task);
   // A submitted video job is billable, so a failed clip is not retried automatically.
-  const out = await animateStill({ image: library("stills", stillId, "still.png"), prompt: motionPrompt(character, shot), seconds: 5, loop: true }, task);
+  const out = await animateStill({ image: library("stills", stillId, "still.png"), prompt: motionPrompt(character, shot), seconds: clipSeconds(shot), loop: loops(shot) }, task);
   const tmp = fs.mkdtempSync(library("clips", ".build-"));
   try {
     fs.writeFileSync(path.join(tmp, "raw.mp4"), out.bytes);
     await exec("ffmpeg", ["-v", "error", "-y", "-i", path.join(tmp, "raw.mp4"), "-an",
-      "-vf", "scale=720:1280:force_original_aspect_ratio=increase:flags=lanczos,crop=720:1280,fps=30,setsar=1",
+      "-filter_complex", "[0:v]scale=720:1280:force_original_aspect_ratio=increase:flags=lanczos,crop=720:1280,setsar=1," + CLIP_MOTION +
+        (loops(shot) ? "" : ",split[f][b];[b]reverse,trim=start_frame=1[r];[f][r]concat=n=2:v=1:a=0"),
       "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", path.join(tmp, "clip.mp4")]);
     fs.rmSync(path.join(tmp, "raw.mp4"));
     const { stdout } = await exec("ffprobe", ["-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", path.join(tmp, "clip.mp4")]);
     const frames = parseInt(stdout, 10);
     if (!(frames > 30)) throw Error("The animated clip is too short.");
-    fs.writeFileSync(path.join(tmp, "clip.json"), JSON.stringify({ design, still: stillId, frames, fps: 30, provider: out.provider, model: out.model, cost: out.cost }, null, 2));
+    fs.writeFileSync(path.join(tmp, "clip.json"), JSON.stringify({ design, still: stillId, frames, fps: 30, smooth: CLIP_MOTION_VERSION, loop: loops(shot) ? "native" : "pingpong", provider: out.provider, model: out.model, cost: out.cost }, null, 2));
     commit(tmp, dest);
   } catch (e) { fs.rmSync(tmp, { recursive: true, force: true }); throw e; }
   note(`GainScan · animated ${shot.exercise || shot.kind} with ${videoModel().label}${Number.isFinite(out.cost) ? ` ($${out.cost.toFixed(2)})` : ""}`);
@@ -133,8 +163,8 @@ async function makeClip(character, shot, stillId, task, note) {
  * Draw and animate every shot of a board. Returns { ids, cost, reused }, where ids[i] is shot i's clip id.
  * Stills run two at a time (Codex), clips three at a time (the provider).
  */
-export async function drawGainScanShots(shots, task, onStage = () => {}, note = () => {}) {
-  const character = gainscanCharacter();
+export async function drawGainScanShots(shots, task, onStage = () => {}, note = () => {}, characterId = GAINSCAN_CHARACTER) {
+  const character = gainscanCharacter(characterId);
   const stills = limiter(2), clips = limiter(3);
   let drawn = 0, animated = 0, cost = 0, reused = 0;
   const ids = await Promise.all(shots.map(async (shot) => {
@@ -147,7 +177,7 @@ export async function drawGainScanShots(shots, task, onStage = () => {}, note = 
     if (clip.reused) reused++;
     return clip.id;
   }));
-  await locateHeads(ids, task, onStage);
+  await locateHeads(ids, task, onStage, character);
   return { ids, cost, reused };
 }
 
@@ -164,7 +194,7 @@ export function registeredClip(id) {
 // clip (standing up out of a squat lifts his head well above where the still has it), so Codex locates the head on
 // frames spread through the clip and the clip records the box that covers all of them.
 const validBox = (b) => Array.isArray(b) && b.length === 4 && b.every((v) => Number.isFinite(v) && v >= 0 && v <= 1) && b[2] > b[0] && b[3] > b[1];
-const HEAD_PROMPT = 'Each attached image is one frame of a fitness reel, in order. Locate the head of the grey faceless figure (the smooth, plain featureless head), including a head that is partly cut off. Return {"images":[{"head":[left,top,right,bottom]}]} with one entry per image in the same order; coordinates are fractions of that full image from 0 to 1, bounding the whole head. Use null when no head is visible.';
+const HEAD_PROMPT = (character) => `Each attached image is one frame of a fitness reel, in order. Locate the head of ${character.head}, including a head that is partly cut off. Return {"images":[{"head":[left,top,right,bottom]}]} with one entry per image in the same order; coordinates are fractions of that full image from 0 to 1, bounding the whole head${character.id === "scan" ? "" : " with the face and hair"}. Use null when no head is visible.`;
 const SAMPLES = [0.02, 0.3, 0.55, 0.8];
 
 /** The union of boxes, or null when none is visible. */
@@ -186,22 +216,22 @@ async function clipFrames(id, dir) {
   return files;
 }
 
-export async function locateHeads(clipIds, task, onStage = () => {}) {
+export async function locateHeads(clipIds, task, onStage = () => {}, character = gainscanCharacter()) {
   const todo = [...new Set(clipIds)].filter((id) => !Object.hasOwn(registeredClip(id), "head"));
   const per = SAMPLES.length, clipsPerAsk = Math.max(1, Math.floor(8 / per));
   for (let i = 0; i < todo.length; i += clipsPerAsk) {
     throwIfStopped(task);
     const batch = todo.slice(i, i + clipsPerAsk);
-    onStage(`GainScan · locating SCAN ${Math.min(i + clipsPerAsk, todo.length)}/${todo.length}`);
+    onStage(`GainScan · locating ${character.name} ${Math.min(i + clipsPerAsk, todo.length)}/${todo.length}`);
     const tmp = fs.mkdtempSync(library("clips", ".heads-"));
     try {
       const images = (await Promise.all(batch.map((id) => clipFrames(id, tmp)))).flat();
       let answer;
       for (let attempt = 0; attempt < 2 && !answer; attempt++) {
-        const check = await codexJSON(HEAD_PROMPT, { images: images.length }, task, images).catch((e) => ({ error: e.message }));
+        const check = await codexJSON(HEAD_PROMPT(character), { images: images.length }, task, images).catch((e) => ({ error: e.message }));
         if (Array.isArray(check.images) && check.images.length === images.length && check.images.every((im) => im?.head === null || validBox(im?.head))) answer = check.images;
       }
-      if (!answer) throw Error("GainScan: could not locate SCAN's head in the clips.");
+      if (!answer) throw Error(`GainScan: could not locate ${character.name}'s head in the clips.`);
       batch.forEach((id, k) => {
         const file = library("clips", id, "clip.json");
         const manifest = registeredClip(id);
@@ -213,7 +243,7 @@ export async function locateHeads(clipIds, task, onStage = () => {}) {
   }
 }
 
-/** Render props: each clip's file, length and SCAN's head box. */
+/** Render props: each clip's file, length and the character's head box. */
 export function gainscanAssets(shots) {
   const ids = [...new Set(shots.map((s) => s.clip))];
   return Object.fromEntries(ids.map((id) => {

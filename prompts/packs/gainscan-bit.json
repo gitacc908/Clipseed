@@ -1,0 +1,12 @@
+{
+  "style": "gainscan",
+  "character": "bit",
+  "name": "BIT",
+  "master": "sheet",
+  "hero": "hero",
+  "styleNote": "BIT is a muscular 16-bit pixel-art lifter: spiky dark green hair, a red headband, a determined face, a dark green singlet with a purple belt, yellow skin tone shading typical of arcade sprites, green-and-yellow sneakers.",
+  "set": "A pixel-art arcade gym: purple tiled floor, pixel barbell plates, a dumbbell rack, dark purple background, crisp limited arcade palette of green, purple and yellow, no people other than BIT, no text or logos.",
+  "render": "Crisp 16-bit pixel art with a limited arcade palette",
+  "motion": "A 16-bit pixel-art muscular lifter with a red headband and green singlet.",
+  "head": "BIT's pixel-art face and headband"
+}

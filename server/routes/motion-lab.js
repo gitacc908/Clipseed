@@ -65,7 +65,7 @@ router.get("/motion-lab/public/chronicle/:kind(sets|cast)/:id([a-f0-9]{24})/:fil
   const file = chronicleLibraryFile(req.params.kind, req.params.id, req.params.file);
   if (file) res.sendFile(file); else res.sendStatus(404);
 });
-// GainScan Reel: stills and clips come from the artwork library; SCAN's reference sheet from public/.
+// GainScan Variation 0: stills and clips come from the artwork library; SCAN's reference sheet from public/.
 router.get("/motion-lab/public/gainscan-library/:kind(stills|clips)/:id([a-f0-9]{32})/:file(still\\.png|clip\\.mp4)", (req, res) => {
   const file = gainscanLibraryFile(req.params.kind, req.params.id, req.params.file);
   if (file) res.sendFile(file); else res.sendStatus(404);

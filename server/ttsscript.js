@@ -8,7 +8,7 @@ import { GAP, VOICE_UPLOADS, DEFAULT_VOICE, SILENT_SLOWER, MAX_RENDER_MIN } from
 import { lumeanText } from "./lumean.js";
 import { voiceApi } from "./voiceapi.js";
 import { run, audioDuration, killAll, waitForRuns } from "./proc.js";
-import { newTask } from "./writer.js";
+import { newTask, writes } from "./writer.js";
 import { throwIfStopped } from "./operation.js";
 import { synthParagraphs, ttsCacheFile } from "./tts.js";
 import { scriptParas, headingOf } from "./batch.js";
@@ -41,6 +41,11 @@ const clampNum = (v, lo, hi) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.
 export const voiceStatus = { line: "", at: 0 };
 export async function prepareScriptVoice(params, script, next, { forBatch = false } = {}) {
   const { voiceRequestId, ...input } = params;
+  // Several productions may run at once, but the same request sent twice (a double click, a retried POST) must not
+  // synthesize and pay for the narration twice.
+  const requestId = String(voiceRequestId || "").slice(0, 80);
+  if (requestId && [...writes.values()].some((t) => t.kind === "voice" && t.status === "running" && t.voiceRequestId === requestId))
+    throw new Error("Студия уже выполняет эту озвучку — дождитесь конца или отмените её");
   const { task } = newTask("voice", () => {
     input.theme = requestStyle(input.theme, input.niche).id;
     if (!scriptParas(script).filter((p) => !headingOf(p)).length) throw new Error("В сценарии нет абзацев для озвучки");

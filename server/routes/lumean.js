@@ -1,6 +1,7 @@
 // Озвучка Lumean из окна студии (шаг «Звук»): ключ API и список голосов (шаблонов озвучки из кабинета Lumean).
 import express from "express";
 import { lumeanKey, saveLumeanKey, lumeanTemplates, lumeanVoices, createLumeanTemplate } from "../lumean.js";
+import { styleTemplates, STYLE_VOICES } from "../style-voices.js";
 
 const router = express.Router();
 export default router;
@@ -8,7 +9,13 @@ export default router;
 // есть ли ключ и какие голоса доступны (ошибки — понятным текстом: нет прав у ключа, неверный ключ)
 router.get("/api/lumean/templates", async (req, res) => {
   if (!lumeanKey()) return res.json({ key: false, templates: [] });
-  try { res.json({ key: true, templates: await lumeanTemplates() }); }
+  try {
+    let templates = await lumeanTemplates();
+    // the voice picked for each style (server/style-voices.js), created in the key's account on first use
+    const byStyle = await styleTemplates(templates);
+    if (Object.values(byStyle).some((id) => !templates.some((t) => t.id === id))) templates = await lumeanTemplates();
+    res.json({ key: true, templates, byStyle, voices: STYLE_VOICES });
+  }
   catch (e) { res.json({ key: true, templates: [], error: e.message }); }
 });
 

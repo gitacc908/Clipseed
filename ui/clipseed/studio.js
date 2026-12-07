@@ -6,7 +6,7 @@ import { bindStylePicker } from './style-picker.js';
 import { bindNeedsDialog, checkStyleNeeds } from './needs.js';
 import { bindTools } from './tools.js';
 import { bindSceneEditor, sceneFor } from './scene-editor.js';
-import { resetTask, restoreTask, routeFor, sceneKey, start } from './tasks.js';
+import { currentTask, resetTask, restoreTask, routeFor, sceneKey, start } from './tasks.js';
 const draftKey = 'clipseed.draft.v1';
 function fresh() {
   return {
@@ -48,7 +48,16 @@ function fresh() {
     effectsLevel: 2,
   };
 }
-let options;
+let options,
+  lumeanTemplates = [],
+  lumeanByStyle = {},
+  lumeanVoices = {};
+/** The narrator's name: the voice picked for a style (without its tagline), else the template's name. */
+function lumeanVoiceName() {
+  const style = Object.keys(lumeanByStyle).find((s) => lumeanByStyle[s] === draft.lumeanTemplate);
+  if (style && lumeanVoices[style]) return lumeanVoices[style].name.split(' - ')[0];
+  return lumeanTemplates.find((t) => t.id === draft.lumeanTemplate)?.name || 'Lumean';
+}
 let draft = { ...fresh(), ...read(draftKey, {}) },
   syncStylePicker,
   samplePlayer,
@@ -73,6 +82,7 @@ const fields = [
   'voiceMode',
   'edgeVoice',
   'voiceLanguage',
+  'lumeanTemplate',
   'sourceLanguage',
   'musicTrack',
   'musicLevel',
@@ -106,7 +116,7 @@ function payload() {
     idea: draft.mode === 'manual' ? draft.cueText : '',
     plot: draft.plot,
     plotMode: draft.plotMode,
-    format: ['secondlook', 'gymmotion', 'gymcomic', 'stickstory', 'gainscan'].includes(draft.theme) ? '9:16' : draft.theme === 'chronicle' ? '16:9' : draft.format,
+    format: ['secondlook', 'gymmotion', 'gymcomic', 'stickstory'].includes(draft.theme) || /^gainscan\d?$/.test(draft.theme) ? '9:16' : draft.theme === 'chronicle' ? '16:9' : draft.format,
     quality: draft.quality,
     fps: Number(draft.fps),
     durationMode: draft.durationMode,
@@ -170,7 +180,7 @@ function sync() {
       chatterbox: selectedName(),
       tts: draft.edgeVoice.split('-').at(-1).replace('Neural', ''),
       file: draft.voiceFileName,
-      lumean: 'Lumean',
+      lumean: lumeanVoiceName(),
       eleven: 'ElevenLabs',
       silent: 'No narration',
     }[draft.voiceMode] || 'Narrator';
@@ -178,7 +188,7 @@ function sync() {
     chatterbox: languages.of(draft.voiceLanguage) + ' · Chatterbox',
     tts: 'Edge TTS',
     file: 'Uploaded narration',
-    lumean: 'Full Studio voice template',
+    lumean: 'Lumean · ElevenLabs voice',
     eleven: 'Full Studio voice',
     silent: 'Music and sound effects only',
   }[draft.voiceMode];
@@ -188,12 +198,14 @@ function sync() {
     : draft.voiceMode === 'chatterbox'
       ? '/examples/' + draft.theme + '.jpg'
       : '/clipseed/icon.png';
-  byId('lumeanOption').hidden = !draft.lumeanTemplate;
+  byId('lumeanOption').hidden = !draft.lumeanTemplate && !lumeanTemplates.length;
+  byId('lumeanField').hidden = draft.voiceMode !== 'lumean';
   byId('elevenOption').hidden = !draft.elevenVoice;
   byId('fileOption').disabled = !draft.voiceAudio;
   byId('sample').disabled = !['chatterbox', 'tts'].includes(draft.voiceMode);
   byId('edgeField').hidden = draft.voiceMode !== 'tts';
   byId('chatterField').hidden = draft.voiceMode !== 'chatterbox';
+  byId('lumeanTemplate').value = draft.lumeanTemplate;
   byId('secondsField').hidden = draft.durationMode !== 'manual';
   if (options) byId('durationSeconds').max = options.maxSecondsByTheme?.[draft.theme] ?? options.maxSeconds;
   byId('format').disabled = story;
@@ -242,6 +254,7 @@ function chooseStyle(style) {
       draft.musicTrack === null)
   )
     draft.musicTrack = options.defaultMusicByTheme[style] || '';
+  if (previous !== style) styleVoice(previous);
   if (draft.input === 'premise' && style !== 'secondlook') draft.input = 'topic';
   if (draft.input === 'topic' && style === 'secondlook') draft.input = 'premise';
   stylePreview(style, true);
@@ -285,7 +298,7 @@ function initOptions() {
 }
 function toStudio() {
   const p = payload();
-  const task = read('clipseed.task.v1', null);
+  const task = currentTask();
   const scene = sceneFor(draft, p);
   const text = scene?.text || (p.fromTopic ? '' : p.text);
   save('motion-studio', {
@@ -537,6 +550,9 @@ for (const id of fields) {
     draft[id] = el.value;
     if (id === 'sourceLanguage' && voiceLangs.includes(el.value)) draft.voiceLanguage = el.value;
     if (id === 'edgeVoice') draft.customVoice = '';
+    if (id === 'voiceMode' || id === 'lumeanTemplate') draft.voicePicked = true;
+    if (id === 'voiceMode' && el.value === 'lumean' && !draft.lumeanTemplate)
+      draft.lumeanTemplate = lumeanByStyle[draft.theme] || lumeanTemplates[0]?.id || '';
     if (id === 'plot' && el.value) draft.plotMode = 'auto';
     if (id === 'voiceMode' && !['chatterbox', 'tts', 'silent'].includes(el.value))
       draft.outputLanguages = [];
@@ -556,6 +572,7 @@ byId('newProject').onclick = () => byId('newDialog').showModal();
 byId('confirmNew').onclick = () => {
   draft = fresh();
   draft.musicTrack = options.defaultMusicByTheme[draft.theme] || '';
+  styleVoice(draft.theme);
   persist();
   sync();
   resetTask();
@@ -671,6 +688,38 @@ byId('make').onclick = async () => {
   setStep('render');
   await start(payload());
 };
+/**
+ * Each style narrates with its own Lumean voice (server/style-voices.js) unless the user picked a voice: then the choice
+ * stays, except that a style's default voice follows the style when the style changes.
+ */
+function styleVoice(previous) {
+  const voice = lumeanByStyle[draft.theme];
+  if (!voice) return;
+  const followed = draft.voiceMode === 'lumean' && (!draft.lumeanTemplate || draft.lumeanTemplate === lumeanByStyle[previous]);
+  if (!draft.voicePicked || followed) {
+    draft.voiceMode = 'lumean';
+    draft.lumeanTemplate = voice;
+    draft.outputLanguages = [];
+  }
+}
+/** Lumean voice templates (the key lives in voice-keys.json on this machine); without a key Lumean stays hidden. */
+async function loadLumean() {
+  const r = await api('/api/lumean/templates');
+  if (r.error) notify(r.error);
+  lumeanTemplates = r.templates || [];
+  lumeanByStyle = r.byStyle || {};
+  lumeanVoices = r.voices || {};
+  const select = byId('lumeanTemplate');
+  select.replaceChildren();
+  lumeanTemplates.forEach((t) => addOption('lumeanTemplate', t.id, t.name));
+  if (draft.lumeanTemplate && !lumeanTemplates.some((t) => t.id === draft.lumeanTemplate))
+    addOption('lumeanTemplate', draft.lumeanTemplate, 'Saved template');
+  styleVoice(draft.theme);
+  if (draft.voiceMode === 'lumean' && !draft.lumeanTemplate && lumeanTemplates[0])
+    draft.lumeanTemplate = lumeanTemplates[0].id;
+  persist();
+  sync();
+}
 async function init() {
   options = await api('/api/options');
   if (!options.themes.length) throw new Error('No visual styles are available.');
@@ -685,6 +734,7 @@ async function init() {
   restoreTask();
   loadExports().catch((error) => notify(error.message));
   providerStatus();
+  loadLumean().catch((error) => notify('Lumean: ' + error.message));
 }
 window.addEventListener('pageshow', (e) => {
   if (e.persisted && initialized) {

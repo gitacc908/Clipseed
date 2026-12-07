@@ -1,6 +1,7 @@
-// MuAPI jobs for styles that draw new artwork per reel (Stick Story) or animate stills (GainScan Reel, server/video-provider.js).
+// MuAPI jobs for styles that draw new artwork per reel (Stick Story) or animate stills (GainScan Variation 0, server/video-provider.js).
 // The key comes from MUAPI_API_KEY or ~/.config/muapi/credentials.env, the same as scripts/muapi_pack.py.
 // A submitted job is billable, so a submit is never retried here; callers decide whether to redraw.
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -36,7 +37,9 @@ export async function muapiUpload(file) {
   const key = file + ":" + bytes.length + ":" + fs.statSync(file).mtimeMs;
   if (!uploads.has(key)) {
     const form = new FormData();
-    form.append("file", new Blob([bytes], { type: file.endsWith(".png") ? "image/png" : "image/webp" }), path.basename(file));
+    // Named by content: many library images share a file name (scene.webp, still.png), and the name must not decide which one is used.
+    form.append("file", new Blob([bytes], { type: file.endsWith(".png") ? "image/png" : "image/webp" }),
+      createHash("sha256").update(bytes).digest("hex").slice(0, 32) + path.extname(file));
     uploads.set(key, call(BASE + "/upload_file", { method: "POST", body: form }).then((res) => {
       const url = res.url || res.file_url || res.data?.url;
       if (!url) throw Error("MuAPI upload returned no URL.");

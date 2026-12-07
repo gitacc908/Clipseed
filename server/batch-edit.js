@@ -11,8 +11,10 @@ import { normalize } from "./params.js";
 import { throwIfStopped } from "./operation.js";
 
 const revision = (b) => crypto.createHash("sha256").update(JSON.stringify({ params: b.params, parts: b.parts, final: b.final })).digest("hex");
-function idle() {
-  if ([...writes.values()].some((t) => t.status === "running")) throw new Error("Студия занята — дождитесь завершения задачи или отмените её");
+// Other productions may run in parallel; only work on this same batch (its own run, a part edit, a join) blocks changes to it.
+const batchBusy = (id) => [...writes.values()].some((t) => t.status === "running" && (t.id === id || t.batchId === id));
+function idle(id) {
+  if (batchBusy(id)) throw new Error("Этот пакет сейчас занят — дождитесь завершения его задачи или отмените её");
 }
 function editable(id) {
   const b = loadBatch(id);
@@ -63,6 +65,7 @@ export function editView(task) {
 export function startPartEdit(id, index, code, baseRevision) {
   let b, i, params;
   const { task } = newTask("part-edit", () => {
+    idle(id); // a second edit or a join of this batch would build on a revision the first one is about to change
     b = editable(id); ({ i } = partOf(b, index));
     if (baseRevision !== revision(b)) throw new Error("Пакет изменился — откройте часть заново перед сборкой");
     // Нельзя молча распознать или синтезировать голос: используем только сохранённые файлы пакета.
@@ -89,7 +92,7 @@ export function startPartEdit(id, index, code, baseRevision) {
 }
 const snapshot = (p) => ({ code: p.code, video: p.video, rounds: p.rounds, left: p.left, at: new Date().toISOString() });
 export function acceptPartEdit(id, index, taskId) {
-  idle();
+  idle(id);
   const b = editable(id), { p } = partOf(b, index), t = writes.get(taskId);
   if (!t || t.kind !== "part-edit" || t.status !== "done" || t.batchId !== id || t.index !== Number(index) || !t.preview || t.accepted)
     throw new Error("Нет готового непринятого варианта этой части");
@@ -102,7 +105,7 @@ export function acceptPartEdit(id, index, taskId) {
   return editablePart(id, index);
 }
 export function restorePart(id, index, baseRevision) {
-  idle();
+  idle(id);
   const b = editable(id), { p } = partOf(b, index), old = p.history?.at(-1);
   if (revision(b) !== baseRevision) throw new Error("Пакет изменился — откройте часть заново перед возвратом");
   if (!old) throw new Error("Предыдущей версии этой части нет");
@@ -115,6 +118,7 @@ export function restorePart(id, index, baseRevision) {
 export function startBatchJoin(id) {
   let b, baseRevision;
   const { task } = newTask("batch-join", () => {
+    idle(id);
     b = editable(id);
     b.parts.forEach((p) => videoFile(p.video));
     baseRevision = revision(b);

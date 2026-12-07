@@ -4,6 +4,8 @@ import { workoutCatalog } from "./fitness/workout.js";
 import { loadLibrary } from "./fitness.js";
 import { ROOT } from "./config.js";
 import { isFitness, requestStyle } from "./styles.js";
+import { gainscanLook, isGainScan } from "./gainscan-looks.js";
+import { gainscanCharacter } from "./gainscan-art.js";
 
 function fitnessLists() {
   const lib = loadLibrary();
@@ -20,10 +22,16 @@ function fitnessLists() {
 export function agentGuide(theme, niche) {
   const style = requestStyle(theme, niche);
   const fitness = isFitness({ theme, niche });
-  const guide = fs.readFileSync(path.join(ROOT, "prompts", "styles", (fitness ? "fitness" : style.id) + ".md"), "utf8");
+  const guide = fs.readFileSync(path.join(ROOT, "prompts", "styles", (fitness ? "fitness" : isGainScan(style.id) ? "gainscan" : style.id) + ".md"), "utf8");
   if (fitness) return guide + fitnessLists() +
     "\n\n## GainScan narrated workout lessons\nUse this format for gym instruction about a catalog exercise. Write one workout section per narration paragraph, in order. Repeat an exercise with another view to teach a different phase. Use brief, specific form cues based on the script. Use dose for sets, reps or tempo when provided. Use the moves format above for the anatomical plank mannequin.\n" +
     '{"workout":[{"exercise":"bench-press","view":"three-quarter","cue":"Keep your feet planted","dose":"3 sets of 8"}]}\nViews: three-quarter, front, side, back. The studio times each section to its paragraph and adds captions. Repetition clips loop. Setup and finish clips hold their final pose. Optional playback: once or repeat.\n' +
     workoutCatalog().map(e => e.id + " — " + e.title).join("\n");
+  if (isGainScan(style.id) && style.id !== "gainscan") {
+    const look = gainscanLook(style.id), character = gainscanCharacter(look.character);
+    return `# ${look.label}\n\nA GainScan variation: the same storyboard, art and render workflow as Variation 0 below, with its own recurring character, ` +
+      `set and look. Character: ${character.name}. ${character.note}\nSet: ${character.set}\nArt: ${character.render}. Overlays: ${look.overlay}, ` +
+      `in this variation's own palette and typography (src/gainscan/looks.tsx). The reference sheet and set image are public/gainscan/${character.id}/sheet.png and hero.png.\n\n` + guide;
+  }
   return guide;
 }

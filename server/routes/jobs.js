@@ -9,7 +9,7 @@ import { num, sign, fail, allowCors } from "../util.js";
 import { workoutCatalog, workoutThumbnail, workoutViews } from "../fitness/workout.js";
 import { stylesByWeeklyUse } from "../styles.js";
 import { clearRequirementCache, styleRequirements } from "../requirements.js";
-import { PYTHON, MAX_SECONDS, MAX_SECONDS_BY_THEME, DEFAULT_VOICE, VOICES, RENDERS, MUSIC, DEFAULT_MUSIC_BY_THEME, PREVIEW, VOICE_UPLOADS, abs, privateNiches } from "../config.js";
+import { MAX_PARALLEL_TASKS, PYTHON, MAX_SECONDS, MAX_SECONDS_BY_THEME, DEFAULT_VOICE, VOICES, RENDERS, MUSIC, DEFAULT_MUSIC_BY_THEME, PREVIEW, VOICE_UPLOADS, abs, privateNiches } from "../config.js";
 import { topicGuide } from "../topic-narration.js";
 import { agentGuide } from "../guide.js";
 import { run } from "../proc.js";
@@ -78,6 +78,7 @@ router.get("/api/options", (req, res) => {
     workoutViews,
     animeCharacters: listAnimePacks(),
     maxSeconds: MAX_SECONDS,
+    maxParallel: MAX_PARALLEL_TASKS, // productions Studio runs at once (renders still take turns)
     maxSecondsByTheme: MAX_SECONDS_BY_THEME,
     defaultVoice: DEFAULT_VOICE,
     defaultVoiceMode: DEFAULT_VOICE_MODE,

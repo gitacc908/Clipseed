@@ -7,13 +7,14 @@ import { JOBS, RENDERS } from "../config.js";
 import { RENDER_META } from "../renders.js";
 import { jobDir } from "../workspace.js";
 import { labRoot } from "./rules.js";
+import { isGainScan } from "../gainscan-looks.js";
 
-const componentName = style => ({chalkgym:"ChalkGym", anime:"AnimeExplainer", secondlook:"SecondLook", gymmotion:"GymMotion", gymcomic:"GymComic", stickstory:"StickStory", chronicle:"Chronicle", gainscan:"GainScanReel"})[style];
+const componentName = style => isGainScan(style) ? "GainScanReel" : ({chalkgym:"ChalkGym", anime:"AnimeExplainer", secondlook:"SecondLook", gymmotion:"GymMotion", gymcomic:"GymComic", stickstory:"StickStory", chronicle:"Chronicle", gainscan:"GainScanReel"})[style];
 export const hasPoseEditor = style => style === "chalkgym" || style === "anime";
 // Gym Motion and Gym Comic reels open in a read-only passage viewer.
-export const isBoardReel = style => style === "gymmotion" || style === "gymcomic" || style === "stickstory" || style === "chronicle" || style === "gainscan";
+export const isBoardReel = style => style === "gymmotion" || style === "gymcomic" || style === "stickstory" || style === "chronicle" || isGainScan(style);
 export const isStyle = style => hasPoseEditor(style) || style === "secondlook" || isBoardReel(style);
-const shotKey = style => ({anime:"pose", gymmotion:"kind", gymcomic:"layout", stickstory:"tone", chronicle:"mood", gainscan:"kind"})[style] ?? "view";
+const shotKey = style => isGainScan(style) ? "kind" : ({anime:"pose", gymmotion:"kind", gymcomic:"layout", stickstory:"tone", chronicle:"mood", gainscan:"kind"})[style] ?? "view";
 const jobId = /^[a-z0-9_-]{1,80}$/i;
 const outputName = /^[a-z0-9_-]+\.mp4$/i;
 const read = file => JSON.parse(fs.readFileSync(file,"utf8"));
@@ -65,7 +66,8 @@ export function inspectScene(code, style) {
   const bindings = new Map(), aliases = new Set(), extras = new Set(), calls = [];
   let entry;
   for (const stmt of source.statements) {
-    if (ts.isImportDeclaration(stmt) && stmt.moduleSpecifier.text?.endsWith("/src/"+style)) {
+    // Every GainScan variation imports the shared src/gainscan module, not one named after its style ID.
+    if (ts.isImportDeclaration(stmt) && stmt.moduleSpecifier.text?.endsWith("/src/"+(isGainScan(style) ? "gainscan" : style))) {
       for (const el of stmt.importClause?.namedBindings?.elements ?? [])
         if ((el.propertyName??el.name).text === component) aliases.add(el.name.text);
     }

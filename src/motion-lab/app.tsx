@@ -7,9 +7,10 @@ import {request} from "./api";
 import {StoryReel, type StorySource} from "./StoryReel";
 import {BoardReel, type BoardSource} from "./BoardReel";
 import { LabHeader, t } from "./chrome";
+import { isGainScanTheme, type GainScanStyle } from "../gainscan/family";
 
 const names:Record<Style,string>={chalkgym:"Chalkboard Gym",anime:"Anime Explainer"};
-type Reel={jobId:string;name:string;style:Style | "secondlook" | "gymmotion" | "gymcomic" | "stickstory" | "chronicle" | "gainscan"};
+type Reel={jobId:string;name:string;style:Style | "secondlook" | "gymmotion" | "gymcomic" | "stickstory" | "chronicle" | GainScanStyle};
 function preferred(entries:Example[],source:Source|null,index:number) {
   if (!source || !source.shots.length) return entries[0];
   const shot=baseShot(source,index), view=shotView(shot);
@@ -102,7 +103,7 @@ async function start() {
   const jobParam=params.get("job");
   const time=Number(params.get("t"));
   const direct=jobParam && !params.get("revision") ? await request<Source|StorySource|BoardSource>("jobs/"+encodeURIComponent(jobParam)) : null;
-  if (direct?.style==="gymmotion" || direct?.style==="gymcomic" || direct?.style==="stickstory" || direct?.style==="chronicle" || direct?.style==="gainscan") {
+  if (direct?.style==="gymmotion" || direct?.style==="gymcomic" || direct?.style==="stickstory" || direct?.style==="chronicle" || isGainScanTheme(direct?.style)) {
     const initialTime=Number.isFinite(time)?Math.max(0,Math.min(direct.props.durationInSeconds,time)):0;
     const reels=await request<Reel[]>("jobs");
     createRoot(document.getElementById("lab")!).render(<BoardReel source={direct} initialTime={initialTime} reels={reels}/>);

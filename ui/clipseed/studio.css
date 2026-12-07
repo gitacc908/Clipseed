@@ -497,9 +497,9 @@ input::placeholder {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 32%;
 }
-.style-sample video { position: absolute; inset: 0; }
+/* Tile images are composed for the tile (ui/examples/<style>.jpg); the hover clip plays whole over a dark backdrop. */
+.style-sample video { position: absolute; inset: 0; object-fit: contain; background: #111; }
 .style-caption { min-width: 0; }
 .style-caption strong {
   display: -webkit-box;
@@ -981,6 +981,101 @@ input::placeholder {
 .stage .btn {
   background: var(--card);
   border-color: var(--line);
+  color: var(--ink);
+}
+/* Several productions run at once: the list under the progress panel switches which one it shows. */
+.production-list {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.production-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.production-heading h3 {
+  font-size: 13px;
+  color: var(--ink);
+}
+#productionCount {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#productionRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.production {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.production.focused {
+  border-color: var(--line);
+  background: var(--tint);
+}
+.production-open {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+  text-align: start;
+  padding: 6px 8px;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+}
+.production-open .dot {
+  grid-row: span 2;
+}
+.production-open strong {
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.production-open small {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.production-open:focus-visible,
+.production-clear:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+  border-radius: 8px;
+}
+.stage .production-stop {
+  padding: 4px 10px;
+  font-size: 11px;
+  margin-inline-end: 6px;
+}
+.production-clear {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.production-clear:hover {
   color: var(--ink);
 }
 .badge {

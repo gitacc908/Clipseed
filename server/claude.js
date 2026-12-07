@@ -4,6 +4,7 @@ import { askGrok, grokStatus } from "./grok.js";
 // Без окна и без сохранения чата (--no-session-persistence); из инструментов — только Read (смотреть контактный лист).
 // Запуск во временной папке: туда не попадают CLAUDE.md и память проекта, Claude видит только инструкцию и задание.
 import { spawn } from "child_process";
+import { randomUUID } from "crypto";
 import fs from "fs";
 import { throwIfStopped } from "./operation.js";
 import os from "os";
@@ -110,7 +111,8 @@ function once(prompt, model, task, effort = SONNET_EFFORT, timeoutMs = 0) {
   if (model === "codex") return askCodex(splitPrompt(prompt), task, { timeoutMs });
   fs.mkdirSync(WORK, { recursive: true });
   const { system, user } = splitPrompt(prompt);
-  const sysFile = path.join(WORK, `system-${process.pid}-${Date.now()}.md`);
+  // Unique per request: parallel productions can ask in the same millisecond, and each request deletes its file when done.
+  const sysFile = path.join(WORK, `system-${process.pid}-${Date.now()}-${randomUUID()}.md`);
   fs.writeFileSync(sysFile, system, "utf8");
   const local = model === "local", ds = model === "deepseek", other = local || ds;
   if (ds && !readDsKey()) return Promise.reject(new Error("Нет ключа DeepSeek: вставьте его в панели «🤖 ИИ-аккаунт» (platform.deepseek.com → API keys)"));
