@@ -52,7 +52,7 @@ function applyVariant(item:Example,base:Shot,variant:Shot):Shot {
   if ("pose" in base && "pose" in variant) {
     if (item.layer==="figure") {
       const figure={...base,...(variant.directions?{directions:variant.directions}:{})};
-      for (const k of ["pose","asset","study","lowerOn","riseOn","playback","motionOn","motionEnd"] as const) Object.assign(figure,{[k]:variant[k]});
+      for (const k of ["pose","asset","study","lowerOn","riseOn","playback","motionOn","motionEnd","repsOn"] as const) Object.assign(figure,{[k]:variant[k]});
       return figure;
     }
     if (item.layer==="diagram") return {...base,diagram:base.diagram??variant.diagram,diagramType:variant.diagramType};

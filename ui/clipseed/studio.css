@@ -1209,6 +1209,24 @@ input::placeholder {
 .error-dot {
   background: #f18e84;
 }
+.flagged-dot {
+  background: #e8894a;
+}
+#renderFlag {
+  margin: 0;
+  border-left: 3px solid #e8894a;
+  padding: 2px 0 2px 10px;
+}
+#renderFlag.review-notes {
+  border-left-color: var(--line);
+}
+#renderFlag ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.export-card .export-flag {
+  color: light-dark(#a8551a, #f3b98d);
+}
 dialog {
   color: var(--ink);
   background: var(--card);

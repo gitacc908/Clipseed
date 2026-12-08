@@ -1,5 +1,5 @@
 import { splitText } from "../pipeline/segments.js";
-import { animeMoves, moveId, storyboardMoves } from "../anime-moves.js";
+import { animeMoves, moveId, storyboardMoves, DESIGN_ASK, DESIGN_MAX } from "../anime-moves.js";
 import { priorRows, supportsJointedCurl, muscleMap } from "../../src/chalkgym/timeline.ts";
 
 import support from "../../shared/motion-support.json" with { type: "json" };
@@ -74,7 +74,7 @@ export function parseGymBoard(answer, params, rules = approvals({...params, them
   for (const item of requested) {
     if (!moveId(item?.id)) throw new Error("Invalid exercise ID.");
     if (available.has(item.id)) throw Error("Existing exercise ID "+item.id+". Reuse it directly or request a distinct ID for a new design.");
-    const description = label(item.description,900,`Drawing description for ${item.id}`);
+    const description = label(item.description,DESIGN_MAX,`Drawing description for ${item.id} (aim for ${DESIGN_ASK} characters)`);
     if (!description) throw new Error("Choose an available exercise or describe the missing movement.");
     const kind=item.kind??"movement";
     if (!["movement","illustration","sequence"].includes(kind)) throw Error("Unknown Gym asset kind.");
@@ -129,7 +129,13 @@ export function parseGymBoard(answer, params, rules = approvals({...params, them
       shot.fromPhase=r.fromPhase;
     } else if(r.phase!=null){
       const phases=["start","middle","end"];
-      if(r.view!=="rack" || imageKind!=="movement" || !phases.includes(r.phase) || r.curl || (r.fromPhase!=null && !phases.includes(r.fromPhase)))throw Error("Choose a supported held pose for this movement.");
+      // Each slip is named: "Choose a supported held pose" three times in a row cost a reel, the writer never
+      // learning that phase belongs to rack scenes (2026-12-07).
+      if(r.view!=="rack")throw Error(`phase holds a pose in a rack scene only: remove phase${r.fromPhase!=null?" and fromPhase":""} from this ${r.view} scene, or make it a rack scene.`);
+      if(imageKind!=="movement")throw Error(`phase holds one pose of a drawn movement, and ${r.exercise??"this scene's exercise"} is ${imageKind?"a "+imageKind+" drawing":"not drawn"}: remove phase.`);
+      if(!phases.includes(r.phase))throw Error(`phase is "start", "middle" or "end", not ${JSON.stringify(r.phase)}.`);
+      if(r.curl)throw Error("A held pose does not move: remove curl from this scene, or remove phase to play the movement.");
+      if(r.fromPhase!=null && !phases.includes(r.fromPhase))throw Error(`fromPhase is "start", "middle" or "end", not ${JSON.stringify(r.fromPhase)}.`);
       shot.phase=r.phase;
       const previous=data.scenes[i-1];
       const from=r.fromPhase ?? (previous?.view==="rack" && previous.exercise===r.exercise ? previous.phase : undefined);
@@ -246,7 +252,8 @@ export function parseGymBoard(answer, params, rules = approvals({...params, them
   const kindOf=id=>cached[id] ? (cached[id].kind??(cached[id].frames===1?"illustration":"movement")) : assets.find(a=>a.id===id)?.kind;
   const lifting=shots.filter(s=>s.view!=="illustration" && s.exercise && kindOf(s.exercise)==="movement").length;
   if (shots.length>=4 && lifting<2) throw Error(`Show the coach doing the exercise in at least 2 scenes (found ${lifting}): a rack shot, or a log, load, graph or muscles scene with exercise set to a drawn movement so he lifts beside the board.`);
-  if (assets.some(a=>!shots.some(s=>s.exercise===a.id))) throw new Error("Remove unused generated movements.");
+  // A request no shot uses is dropped, not refused, as in a repair patch: refusing it costs a storyboard rewrite.
+  const used=assets.filter(a=>shots.some(s=>s.exercise===a.id));
   const code='import type { FC } from "react";\nimport type { BaseProps } from "../src/types";\nimport { ChalkGym, type GymShot } from "../src/chalkgym";\n\nconst shots: GymShot[] = '+JSON.stringify(shots,null,2)+';\n\nexport const Scene: FC<BaseProps> = (props) => <ChalkGym {...props} shots={shots} />;\n';
-  return {code,text:lines.join("\n\n"),assets,shots,matches:lines.map((_,i)=>selected[i]?.when || selected[i]?.phrase || null)};
+  return {code,text:lines.join("\n\n"),assets:used,shots,matches:lines.map((_,i)=>selected[i]?.when || selected[i]?.phrase || null)};
 }

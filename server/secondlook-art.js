@@ -7,6 +7,7 @@ import { ROOT, PYTHON } from "./config.js";
 import { askCodex } from "./codex.js";
 import { codexJSON } from "./artwork-review.js";
 import { throwIfStopped } from "./operation.js";
+import { recordCheck } from "./runlog.js";
 
 const exec = promisify(execFile);
 const library = () => path.join(ROOT, "assets", "secondlook", "library");
@@ -125,8 +126,11 @@ async function register(board, parent, task, onStage, correctionNote = "") {
         } catch (e) {
           if (!["EEXIST", "ENOTEMPTY"].includes(e.code) || !fs.existsSync(path.join(dest, "art.json"))) throw e;
         }
+        recordCheck(task, "drawing", "pass", { attempt: attempt + 1 });
         return { id, ...registeredArt(id) };
       }
+      recordCheck(task, "drawing", attempt === 1 ? "fail" : "retry", { attempt: attempt + 1, cause: parent ? "clue" : "opening",
+        reason: String(check.reason || "The target is missing or too hard to read.") });
       correction =
         "\nRedraw to fix this visual review: " +
         String(check.reason || "The target is missing or too hard to read.");

@@ -22,7 +22,7 @@ export function matchRule(rules, text) {
 export function rulePrompt(rules) {
   if (!rules.length) return "";
   return "\nMotion Lab approvals. Exact example beats use their approved shots. For a different beat you may select an approval ONLY when its narration condition applies. " +
-    "Set variantId to its ID. Supply timing for each approved direction (on/occurrence and until/untilOccurrence) on the same action and target, keeping the list order. Supply timing cues (cue, lowerOn, riseOn, motionOn, motionEnd or marks as applicable) using words actually spoken in that beat. " +
+    "Set variantId to its ID. Supply timing for each approved direction (on/occurrence and until/untilOccurrence) on the same action and target, keeping the list order. Supply timing cues (cue, lowerOn, riseOn, motionOn, motionEnd, repsOn or marks as applicable) using words actually spoken in that beat. " +
     "Use the narration language for the headline. The approved visual settings and artwork come from Studio. Other beats use the normal storyboard.\n" +
     JSON.stringify(rules.map(r => ({example:r.phrase, shot:r.shot, ...(r.when?{condition:r.when,id:r.revision}: {})})));
 }
@@ -71,7 +71,7 @@ export function selectBoard(data, lines, rules, skippedRows) {
           });
         }
         if (scene[heading]) shot[heading]=scene[heading];
-        for (const key of ["cue","lowerOn","riseOn","motionOn","motionEnd","marks"]) {
+        for (const key of ["cue","lowerOn","riseOn","motionOn","motionEnd","repsOn","marks"]) {
           if (!shot[key]) continue;
           const value=scene[key]??shot[key], words=Array.isArray(value)?value:[value];
           if (!words.length || !words.every(w=>typeof w==="string" && w.trim() && lines[index].toLowerCase().includes(w.toLowerCase())))

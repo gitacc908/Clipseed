@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import { performance } from "node:perf_hooks";
 import * as config from "./config.js";
 
-const LABELS = { voice: "Озвучка", props: "Подготовка материалов", visual: "Проект и кадры", blender: "Кадры Blender (Фитнес)", browser: "Подготовка браузера", build: "Сборка проекта", frames: "Рендер кадров", audio: "Сведение звука", checks: "Проверки и контактные листы", sheets: "Контактные листы", framecheck: "Проверка готовых кадров", publish: "Проверка и выпуск видео", typecheck: "Проверка типов", stock: "Подбор стоков", probe: "Проверка исходных частей", montage: "Склейка частей" };
+const LABELS = { voice: "Озвучка", props: "Подготовка материалов", visual: "Проект и кадры", blender: "Кадры Blender (Фитнес)", browser: "Подготовка браузера", build: "Сборка проекта", frames: "Рендер кадров", audio: "Сведение звука", checks: "Проверки и контактные листы", sheets: "Контактные листы", framecheck: "Проверка готовых кадров", "artwork selection": "Проверка подбора кадров", "artwork review": "Проверка кадров по тексту", "story frame review": "Проверка улики и финала", publish: "Проверка и выпуск видео", typecheck: "Проверка типов", stock: "Подбор стоков", probe: "Проверка исходных частей", montage: "Склейка частей" };
 const CONTEXT = new Set(["theme", "niche", "renderer", "fps", "width", "height", "videoSeconds", "frames", "parts", "voiceMode", "trim", "output"]);
 const TERMINAL = new Set(["done", "error", "cancelled", "timed_out"]);
 const FILE = /^\d{13}-[a-f0-9-]{36}\.json$/;

@@ -8,7 +8,7 @@ import { parseAnimeBoard } from "../server/board/anime.js";
 import { planBeforeWriting, writePrompt } from "../server/writer.js";
 import { normalize } from "../server/params.js";
 import { lintScene } from "../server/lint.js";
-import { legPose, repMotion, motionAtMarks, priorRows } from "../src/chalkgym/timeline.ts";
+import { legPose, repMotion, motionAtMarks, priorRows, moveFit } from "../src/chalkgym/timeline.ts";
 import { animeMoves, sheetPrompt } from "../server/anime-moves.js";
 import { parseTranslation } from "../server/multilingual.js";
 
@@ -24,6 +24,10 @@ test("gym style uses the regular writer, renderer and character-specific art cac
   assert.equal(p.artMode,"auto");assert.equal(p.format,"9:16");assert.equal(p.chalkGym.anatomy,false);assert.equal(p.chalkGym.motion,"calm");assert.equal(p.anime,undefined);
   assert.match(sheetPrompt("curl","movement","chalkgym"),/photographic paper-cutout/);
   assert.match(sheetPrompt("highlight the quads","movement","chalkgym"),/Keep all muscle highlights.*out of the athlete artwork/);
+  for (const style of ["chalkgym","anime"])
+    assert.match(sheetPrompt("back squat","movement",style),/A bar held across the body .* seen from the side it points at the camera.*Never turn such a bar to run along the body/);
+  assert.doesNotMatch(sheetPrompt("a card","illustration","chalkgym"),/A bar held across the body/);
+  assert.match(sheetPrompt("dead hang","movement","chalkgym"),/hangs from a bar .* draw that bar, with its frame when one is drawn, at one size and height in every column: it stays put, the body moves, and the feet are clearly off the floor/);
   assert.throws(()=>parse([{...row,exercise:"missing"}]),/supported exercise/);
   const art={id:"goblet-squat",description:"Three side views of one goblet squat."};
   const scenes=[{...row,exercise:art.id}];
@@ -310,7 +314,32 @@ test("an illustration shot pointed at a movement says what kind of drawing it ne
   const params = { theme: "chalkgym", text: "Look at the card." };
   assert.throws(() => parseGymBoard(JSON.stringify({ scenes: [{ view: "illustration", title: "Card", exercise: "chalk-push-up" }] }), params, []),
     /chalk-push-up is a movement drawing: point it at an illustration or sequence drawing, or request one with kind "illustration" or "sequence"/);
-  const long = "x".repeat(950);
+  const long = "x".repeat(1150);
   assert.throws(() => parseGymBoard(JSON.stringify({ assets: [{ id: "new-card", kind: "illustration", description: long }],
-    scenes: [{ view: "illustration", title: "Card", exercise: "new-card" }] }), params, []), /Drawing description for new-card over 900 characters \(950\)/);
+    scenes: [{ view: "illustration", title: "Card", exercise: "new-card" }] }), params, []), /Drawing description for new-card \(aim for 900 characters\) over 1100 characters \(1150\)/);
+});
+
+// "Choose a supported held pose for this movement." three times in a row cost a reel (2026-12-07): each slip is named.
+test("a held pose that cannot be shown says which field to change", () => {
+  const params = { theme: "chalkgym", text: "One.\n\nTwo." };
+  const log = { view: "log", title: "Log", values: [6, 7] };
+  const rack = { view: "rack", title: "Lift", exercise: "standing-dumbbell-curl" };
+  const board = (scene, assets = []) => parseGymBoard(JSON.stringify({ scenes: [scene, log], assets }), params, []);
+  assert.equal(board({ ...rack, phase: "end" }).shots[0].phase, "end");
+  assert.throws(() => board({ view: "muscles", title: "Lats", exercise: "standing-dumbbell-curl", highlight: ["biceps"], phase: "end", fromPhase: "start" }),
+    /phase holds a pose in a rack scene only: remove phase and fromPhase from this muscles scene, or make it a rack scene/);
+  assert.throws(() => board({ ...rack, phase: "top" }), /phase is "start", "middle" or "end", not "top"/);
+  assert.throws(() => board({ ...rack, phase: "end", curl: "full-rep" }), /A held pose does not move: remove curl/);
+  assert.throws(() => board({ ...rack, phase: "end", fromPhase: "bottom" }), /fromPhase is "start", "middle" or "end", not "bottom"/);
+  // A request no shot uses is dropped instead of costing a rewrite.
+  assert.deepEqual(board(rack, [{ id: "never-shown", description: "A squat nobody uses." }]).assets, []);
+});
+
+// A push-up strip (691x388) scaled to the standing height was 719 wide on a 720 stage: a headless torso (chalkgym_007).
+test("a drawn movement wider than it is tall is fitted to its lane, and a standing one keeps its height", () => {
+  const near = (fit, width, height, why) => assert.ok(Math.abs(fit.width - width) < 1e-6 && Math.abs(fit.height - height) < 1e-6, (why ?? "") + JSON.stringify(fit));
+  near(moveFit([319, 1026]), 319 * 404 / 1026, 404);
+  near(moveFit([396, 727], 300), 396 * 404 / 727, 404, "a seated machine strip still fits beside a board ");
+  near(moveFit([691, 388]), 444, 388 * 444 / 691, "a plank is about as long as the coach is tall ");
+  near(moveFit([691, 388], 300), 300, 388 * 300 / 691, "and stays clear of the board ");
 });

@@ -74,7 +74,8 @@ test("storyboards request missing artwork even with a legacy library-only prefer
   assert.equal(normalize({ ...legacy, code:parseAnimeBoard(json([row,row]), params).code }).artMode,"auto");
   assert.throws(() => parseAnimeBoard(JSON.stringify({ ...board, assets: [] }), params), /Select or request/);
   assert.throws(() => parseAnimeBoard(JSON.stringify({ ...board, assets: [design, design] }), params), /duplicated/);
-  assert.throws(() => parseAnimeBoard(JSON.stringify({ ...board, assets: [design, {...design,id:"other-row"}] }), params), /unused/);
+  // A request no shot uses is dropped, not refused (refusing it cost a storyboard rewrite).
+  assert.deepEqual(parseAnimeBoard(JSON.stringify({ ...board, assets: [design, {...design,id:"other-row"}] }), params).assets.map(a => a.id), [design.id]);
   assert.throws(() => parseAnimeBoard(JSON.stringify({ ...board, assets: [{...design,id:"../other"}] }), params), /Invalid/);
   assert.throws(() => normalize({ ...params, ...plan }), /Missing anime illustration/);
   const cached = { pose: "movement", asset: "dumbbell-romanian-deadlift", playback: "loop", heading: "Hip path", study: "hips" };
@@ -149,6 +150,46 @@ test("a new movement strip that fails its drawing check is redrawn with the reas
     /failed its drawing check 5 times: still facing away/);
   assert.equal(animeMoves(id)["never-right"], undefined);
 });
+test("a generator that returns no image is asked again, and any other generator failure stops the drawing at once", async t => {
+  const { ensureAnimeMove, animeMoves } = await import("../server/anime-moves.js");
+  const { randomUUID } = await import("node:crypto");
+  const id = "test-" + randomUUID();
+  const dir = path.join(PUBLIC, "anime", id);
+  fs.mkdirSync(dir);
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.copyFileSync(path.join(PUBLIC, "anime", "ren", "point.webp"), path.join(dir, "point.webp"));
+  const png = path.join(dir, "retry-sheet.png");
+  execFileSync(PYTHON, ["-c", "from PIL import Image, ImageDraw; import sys; im=Image.new('RGBA',(540,180)); d=ImageDraw.Draw(im); [d.rectangle((x+32,10,x+110,172), fill='#ef5533') for x in [0,180,360]]; im.save(sys.argv[1])", png]);
+  const miss = () => { throw Error("Codex image generation produced no usable sheet: ENOENT: no such file or directory, scandir '/tmp/none'"); };
+  let script = [miss, () => ({ image: png })], calls = 0;
+  const generate = async () => { calls++; return script.shift()(); };
+  const reviewStrip = async () => [];
+  await ensureAnimeMove(id, { id: "second-try", description: "Drawn on the second try" }, {}, () => {}, generate, "anime", false, { reviewStrip });
+  assert.equal(calls, 2);
+  assert.equal(animeMoves(id)["second-try"].frames, 3);
+  script = [miss, miss, miss, miss, miss, () => ({ image: png })]; calls = 0;
+  await assert.rejects(ensureAnimeMove(id, { id: "never-drawn", description: "Never drawn" }, {}, () => {}, generate, "anime", false, { reviewStrip }), /produced no usable sheet/);
+  assert.equal(calls, 5, "the misses use the same five tries as a rejected drawing");
+  script = [() => { throw Error("You have hit your usage limit."); }, () => ({ image: png })]; calls = 0;
+  await assert.rejects(ensureAnimeMove(id, { id: "limit-hit", description: "Limit hit" }, {}, () => {}, generate, "anime", false, { reviewStrip }), /usage limit/);
+  assert.equal(calls, 1);
+});
+test("the drawing check sends back what a viewer would see as broken, and only records an approximated particular", async () => {
+  const { stripVerdict } = await import("../server/anime-moves.js");
+  const graded = stripVerdict(JSON.stringify({ pass: false, problems: [
+    { severity: "defect", problem: "The bar passes through her neck." },
+    { severity: "detail", problem: "The bar sits a little behind midfoot." },
+    "Her hands do not hold the bar.", { severity: "detail", problem: " " }, { severity: "odd", problem: "x".repeat(400) }] }));
+  assert.deepEqual(graded.details, ["The bar sits a little behind midfoot."]);
+  assert.deepEqual(graded.defects.slice(0, 2), ["The bar passes through her neck.", "Her hands do not hold the bar."]);
+  assert.equal(graded.defects[2].length, 240, "an ungraded or oddly graded problem is a defect, as before");
+  // Details alone do not send a drawing back, whatever the pass flag says; a bare refusal still does.
+  assert.deepEqual(stripVerdict('{"pass":false,"problems":[{"severity":"detail","problem":"Thighs about parallel, not just below."}]}'),
+    { defects: [], details: ["Thighs about parallel, not just below."] });
+  assert.deepEqual(stripVerdict('Here it is: {"pass":true,"problems":[]}'), { defects: [], details: [] });
+  assert.deepEqual(stripVerdict('{"pass":false}'), { defects: ["failed the drawing check"], details: [] });
+  assert.throws(() => stripVerdict('{"problems":[]}'), /unreadable strip check/);
+});
 
 test("a diagram sequence is cut in the gaps between its panels, never through a wider panel", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "clipseed-seq-"));
@@ -171,4 +212,47 @@ test("a diagram sequence is cut in the gaps between its panels, never through a 
   execFileSync(PYTHON, ["-c", "from PIL import Image, ImageDraw; import sys; im=Image.new('RGBA',(900,300)); d=ImageDraw.Draw(im); d.rectangle((20,40,880,280), fill='#ef5533'); im.save(sys.argv[1])",
     path.join(dir, "joined.png")]);
   assert.throws(() => execFileSync(PYTHON, [sheet, "sequence", path.join(dir, "joined.png"), dir], { stdio: "pipe" }), /crosses a panel border/);
+});
+
+test("a card's painted backdrop is made solid where it came back see-through; a window drawn clear stays clear", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "clipseed-seal-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const sheet = fileURLToPath(new URL("../scripts/anime-sheet.py", import.meta.url));
+  // Three painted panels with a figure each. Panel 2 has a soft blotch, clear in the middle, where its colour is lost
+  // too; panel 3 has a window that is clear all the way, as drawn.
+  execFileSync(PYTHON, ["-c", [
+    "import sys, numpy as np",
+    "from PIL import Image",
+    "px = np.zeros((300, 900, 4), np.uint8)",
+    "for x in (20, 320, 620):",
+    "    px[20:280, x:x+260] = (41, 47, 60, 255)",
+    "    px[80:260, x+150:x+210] = (239, 85, 51, 255)",
+    "yy, xx = np.mgrid[:300, :900]",
+    "r = np.hypot(xx - 400, yy - 150)",
+    "px[..., 3][r < 40] = np.clip((r[r < 40] - 12) / 28 * 255, 0, 255)",
+    "px[..., :3][r < 12] = (0, 255, 0)",
+    "px[60:120, 640:700] = (255, 255, 255, 0)",
+    "Image.fromarray(px, 'RGBA').save(sys.argv[1])"
+  ].join("\n"), path.join(dir, "sheet.png")]);
+  const size = JSON.parse(execFileSync(PYTHON, [sheet, "sequence", path.join(dir, "sheet.png"), dir], { encoding: "utf8" }));
+  assert.deepEqual(size, { size: [300, 300], frames: 3 });
+  const [middle, fade, window, figure, backdrop] = JSON.parse(execFileSync(PYTHON, ["-c", "import json, sys, numpy as np; from PIL import Image; " +
+    "p = np.asarray(Image.open(sys.argv[1]).convert('RGBA')).astype(int); " +
+    "print(json.dumps([p[150, 400].tolist(), p[150, 432].tolist(), p[90, 670].tolist(), p[170, 500].tolist(), p[40, 340].tolist()]))",
+    path.join(dir, "strip.webp")], { encoding: "utf8" }));
+  const near = (pixel, colour) => colour.every((value, i) => Math.abs(pixel[i] - value) <= 14);
+  assert.equal(middle[3], 255, "the blotch is solid again");
+  assert.ok(near(middle, [41, 47, 60]), "its lost middle is painted with the backdrop around it: " + middle);
+  assert.equal(fade[3], 255, "and so is its faded edge");
+  assert.ok(near(fade, [41, 47, 60]));
+  assert.ok(window[3] <= 8, "a window that is clear all the way was drawn that way");
+  assert.ok(near(figure, [239, 85, 51]) && figure[3] === 255 && near(backdrop, [41, 47, 60]) && backdrop[3] === 255);
+  // A cut-out drawing has no backdrop: nothing is filled in.
+  execFileSync(PYTHON, ["-c", "from PIL import Image, ImageDraw; import sys; im=Image.new('RGBA',(900,300)); d=ImageDraw.Draw(im); " +
+    "[d.ellipse(b, outline='#ef5533', width=30) for b in [(60,40,240,260),(360,40,540,260),(660,40,840,260)]]; im.save(sys.argv[1])",
+    path.join(dir, "rings.png")]);
+  execFileSync(PYTHON, [sheet, "sequence", path.join(dir, "rings.png"), dir], { encoding: "utf8" });
+  const inside = JSON.parse(execFileSync(PYTHON, ["-c", "import json, sys; from PIL import Image; print(json.dumps(Image.open(sys.argv[1]).convert('RGBA').getpixel((150, 150))))",
+    path.join(dir, "strip.webp")], { encoding: "utf8" }));
+  assert.ok(inside[3] <= 8, "the inside of a drawn ring stays clear");
 });

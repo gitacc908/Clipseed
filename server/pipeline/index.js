@@ -52,6 +52,7 @@ export async function execute(job) {
   try {
     // «Фитнес»: после props кадры рендерит Blender (server/fitness.js), пульт кладёт надписи поверх
     const stages = [["voice", voiceStage], ["props", propsStage], ...await visualStages(ctx), ["audio", audioStage], ["checks", checksStage]];
+    // The two frame reviews advise: they flag the reel (job.review) and it is published either way.
     if (P.artMode==="auto") {
       const {prepareArtwork,reviewRender}=await import("./artwork.js");
       stages.splice(2,0,["artwork selection",prepareArtwork]);
@@ -68,7 +69,8 @@ export async function execute(job) {
       throwIfStopped(job);
     }
     await metrics.measure(job, "publish", async () => {
-      stageRenderText(ctx.output, path.join(RENDER_META, job.outName + ".json"), JSON.stringify(ctx.renderMeta));
+      // The frame review's verdict travels with the video, so Exports can mark a flagged reel after a restart.
+      stageRenderText(ctx.output, path.join(RENDER_META, job.outName + ".json"), JSON.stringify({ ...ctx.renderMeta, ...(job.review ? { review: job.review } : {}) }));
       if (P.theme === "chronicle") await stageYoutubeExtras(ctx).catch((e) => log(job, `⚠ YouTube extras not made: ${e.message}`));
       job.videoUrl = await publishRender(ctx.output, job, ctx.totalFrames / P.fps);
       try { if (!ctx.workoutExport) syncStudioPreview(ctx); } catch (e) { log(job, `⚠ Предпросмотр Studio не обновлён: ${e.message}`); }

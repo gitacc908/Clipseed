@@ -1,6 +1,7 @@
 import type { FC } from "react";
 import { Img, staticFile } from "remotion";
 import type { AnimeMove } from "../types";
+import type { RepBeat } from "../../shared/anime-directions";
 
 export type Playback = "start" | "end" | "down" | "up" | "loop";
 export type Study = "hips" | "angle" | "shins" | "load" | "depth" | "finish";
@@ -8,13 +9,22 @@ type Point = { x: number; y: number };
 const bound = (x: number) => Math.max(0, Math.min(1, x));
 const smooth = (x: number) => { const v = bound(x); return v*v*(3-2*v); };
 
-function phase(playback: Playback, time: number, duration: number, timing?: {start:number; end:number}) {
+// How far through its repetition a loop is, 0–1. A counted loop (beats) finishes one repetition on each spoken count
+// and holds the start pose before the first and after the last, so a count on screen always meets a finished
+// repetition. Without beats the loop repeats on its own 4.4-second clock, which no spoken word can be matched to.
+function loopCycle(time: number, beats?: RepBeat[]) {
+  if (!beats?.length) return (Math.max(0,time) % 4.4) / 4.4;
+  const beat = beats.find(beat => time < beat.at);
+  return !beat || time <= beat.from ? 0 : (time-beat.from)/(beat.at-beat.from);
+}
+
+function phase(playback: Playback, time: number, duration: number, timing?: {start:number; end:number}, beats?: RepBeat[]) {
   const u = timing ? smooth((time-timing.start)/(timing.end-timing.start)) : smooth((time - .15) / Math.min(3.1, Math.max(1, duration * .64)));
   if (playback === "start") return 0;
   if (playback === "end") return 1;
   if (playback === "down") return u;
   if (playback === "up") return 1-u;
-  const cycle = (Math.max(0,time) % 4.4) / 4.4;
+  const cycle = loopCycle(time,beats);
   return cycle < .54 ? smooth((cycle-.035)/.40) : 1-smooth((cycle-.54)/.36);
 }
 
@@ -82,11 +92,11 @@ const JointStudy: FC<{ move: AnimeMove; progress: number; accent: string }> = ({
 
 type MovementProps = {
   move: AnimeMove; character: string; inspectPhase?:number; playback?: Playback; study?: Study;
-  timing?: {start:number; end:number}; t: number; duration: number; W: number; H: number; portrait: boolean; calm: boolean; accent: string; dark: boolean;
+  timing?: {start:number; end:number}; beats?: RepBeat[]; t: number; duration: number; W: number; H: number; portrait: boolean; calm: boolean; accent: string; dark: boolean;
 };
-export function movementGeometry({move, inspectPhase, playback = "loop", study, t, duration, timing, W, H, portrait, calm}: MovementProps) {
+export function movementGeometry({move, inspectPhase, playback = "loop", study, t, duration, timing, beats, W, H, portrait, calm}: MovementProps) {
   const [w,h] = move.size;
-  const u = inspectPhase ?? phase(playback,t,duration,timing), frame = Math.round(u*(move.frames-1));
+  const u = inspectPhase ?? phase(playback,t,duration,timing,beats), frame = Math.round(u*(move.frames-1));
   const close = study === "angle" || study === "load" || study === "depth" || study === "shins";
   const top = H*(portrait ? .235 : .265), bottom = H*(portrait ? .78 : .82), paneH=bottom-top;
   const scale = Math.min(W*(portrait ? .86 : .70)/w, paneH/h*(close ? 1 : .95)) * (close ? (portrait ? 1.53 : 1.85) : 1) * (calm ? 1 : 1+.035*smooth(t/3));
@@ -97,7 +107,7 @@ export function movementGeometry({move, inspectPhase, playback = "loop", study, 
   return {w,h,u,frame,close,top,paneH,sw,sh,x,y};
 }
 export const Movement: FC<MovementProps> = props => {
-  const {move,character,study,dark,accent,t,playback="loop",W}=props;
+  const {move,character,study,dark,accent,t,playback="loop",beats,W}=props;
   const {u,frame,close,top,paneH,sw,sh,x,y}=movementGeometry(props);
   const schematic = study === "angle" && ["hip","knee","ankle","shoulder","load"].every(k => move.landmarks?.[k]?.length);
   const rule = dark ? "#797b85" : "#aa9c8e";
@@ -109,7 +119,7 @@ export const Movement: FC<MovementProps> = props => {
       {schematic ? <JointStudy move={move} progress={u} accent={accent}/> : <div style={{position:"absolute",inset:0,overflow:"hidden"}}>
         <Img src={staticFile(`anime/${character}/${move.file}`)} style={{position:"absolute",left:-frame*sw,top:0,width:sw*move.frames,height:sh,maxWidth:"none"}}/>
       </div>}
-      {study && !schematic && <Trace move={move} study={study} reverse={playback === "up" || (playback === "loop" && Math.max(0,t)%4.4 >= 4.4*.54)} progress={move.frames > 1 ? frame/(move.frames-1) : 0} accent={accent}/>}
+      {study && !schematic && <Trace move={move} study={study} reverse={playback === "up" || (playback === "loop" && loopCycle(t,beats) >= .54)} progress={move.frames > 1 ? frame/(move.frames-1) : 0} accent={accent}/>}
     </div>
   </div>;
 };

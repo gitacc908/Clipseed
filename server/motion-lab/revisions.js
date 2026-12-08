@@ -119,7 +119,7 @@ export function validatedRule(style, character, phrase, shot, drafts = false, wh
   const parse=style==="chalkgym"?parseGymBoard:parseAnimeBoard;
   const draftId=drafts ? (style==="chalkgym"?shot.exercise:shot.asset) : undefined;
   const parsed=parse(JSON.stringify({scenes:[shot]}),params,[rule],draftId).shots[0];
-  for (const key of ["cue","motionOn","motionEnd","lowerOn","riseOn","marks"]) {
+  for (const key of ["cue","motionOn","motionEnd","repsOn","lowerOn","riseOn","marks"]) {
     if (shot[key] && !parsed[key]) throw Error("The usage beat must contain the selected "+key+" words.");
   }
   return {...rule,shot:parsed};

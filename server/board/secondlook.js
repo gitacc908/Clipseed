@@ -6,6 +6,7 @@ import { artworkCheckpoint } from "../artwork-review.js";
 import { askClaude } from "../claude.js";
 import { storyArtwork, storyArtChoices } from "../secondlook-art.js";
 import { throwIfStopped } from "../operation.js";
+import { recordCheck } from "../runlog.js";
 
 const tidy = (s) => (typeof s === "string" ? s.trim().replace(/\s+/gu, " ") : "");
 const line = (s, max, name) => {
@@ -90,10 +91,12 @@ export async function writeStory(params, task, onStage = () => {}) {
       try {
         saved = { board: parseStory(answer.text, params, candidates), model: answer.model };
       } catch (e) {
+        recordCheck(task, "storyboard", attempt === 2 ? "fail" : "retry", { attempt: attempt + 1, cause: "rules", reason: e.message });
         if (attempt === 2) throw e;
         feedback = "\nCorrect the previous attempt: " + e.message;
         continue;
       }
+      recordCheck(task, "storyboard", "pass", { attempt: attempt + 1, model: answer.model });
       cache.save(saved);
       break;
     }

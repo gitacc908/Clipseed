@@ -127,7 +127,7 @@ test("same-ID conflicts and invisible overlay requests are caught by both parser
         { theme: "anime", text: "Hinge." },
         []
       ),
-    /dedicated teaching/
+    /Scene 1: highlight works on the built-in poses only/
   );
 });
 test("topic, negation, exact spoken evidence and actual catalog versions scope a cached decision", async (t) => {
@@ -434,6 +434,40 @@ test("a long check reason is kept, an incomplete check is still refused, and ove
   const params = { theme: "chalkgym", text: "One." };
   assert.throws(() => parseGymBoard(JSON.stringify({ scenes: [{ view: "log", title: "T".repeat(400), values: [1] }] }), params, []),
     /Chalkboard text over \d+ characters \(400\): “TTTT/);
+});
+
+test("the artwork plan is made with the style's learned rules, and a new rule replaces a saved plan", async (t) => {
+  cache(t);
+  const old = process.env.STUDIO_LESSONS_DIR, folder = fs.mkdtempSync(path.join(os.tmpdir(), "rp-plan-lessons-"));
+  process.env.STUDIO_LESSONS_DIR = folder;
+  t.after(() => { fs.rmSync(folder, { recursive: true, force: true }); if (old === undefined) delete process.env.STUDIO_LESSONS_DIR; else process.env.STUDIO_LESSONS_DIR = old; });
+  const seen = [];
+  const review = async (prompt, data) => { seen.push([prompt, data.knownMistakes]); return { passages: [{ ...plan }] }; };
+  const opts = { theme: "chalkgym", artTopic: "A rotating split" };
+  await planArtwork(opts, [quote], catalog, [], {}, review);
+  assert.equal(seen[0][1], undefined, "no rules yet");
+  assert.match(seen[0][0], /knownMistakes, when given, are rules learned from finished reels .* Never allow a scene type a rule says cannot show the passage; allow the one the rule names instead\./);
+  const rule = "Calendar labels repeat identically every week. When a split's days shift from week to week, use a log instead.";
+  fs.writeFileSync(path.join(folder, "chalkgym.json"), JSON.stringify({ lessons: [
+    { rule, stage: "storyboard", count: 3 }, { rule: "Don't script racking the bar.", stage: "narration", count: 9 }] }));
+  for (let i = 0; i < 2; i++) await planArtwork(opts, [quote], catalog, [], {}, review);
+  assert.equal(seen.length, 2, "planned again once with the new rule, then saved");
+  assert.deepEqual(seen[1][1], [rule], "storyboard rules only: the script is already written");
+});
+
+test("a Gym plan requires only muscles its muscle map can light", async (t) => {
+  cache(t);
+  const named = () => ({ ...plan, marks: ["lats", "teres-major", "rear-delts"], requiredMarks: ["lats", "teres-major", "rear-delts"] });
+  let prompt;
+  const [row] = await planArtwork({ theme: "chalkgym", artTopic: "pulldown" }, [quote], catalog, [], {}, async (text) => { prompt = text; return { passages: [named()] }; });
+  assert.deepEqual(row.requiredMarks, ["lats", "rear-delts"]);
+  assert.deepEqual(row.marks, ["lats", "teres-major", "rear-delts"], "it stays an allowed emphasis");
+  assert.match(prompt, /requiredMarks for the muscles the passage names that the map has: chest, front-delt, .*lats.*calves; a muscle outside that list stays in marks only/);
+  // A saved plan is filtered the same way, and other styles keep what the planner required.
+  const [again] = await planArtwork({ theme: "chalkgym", artTopic: "pulldown" }, [quote], catalog, [], {}, async () => { throw Error("planned twice"); });
+  assert.deepEqual(again.requiredMarks, ["lats", "rear-delts"]);
+  const [anime] = await planArtwork({ theme: "anime", artTopic: "pulldown" }, [quote], catalog, [], {}, async () => ({ passages: [named()] }));
+  assert.deepEqual(anime.requiredMarks, ["lats", "teres-major", "rear-delts"]);
 });
 
 test("a plan never offers artwork whose drawn markings its passage does not ask for", async (t) => {

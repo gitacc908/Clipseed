@@ -70,8 +70,12 @@ function showJob(j) {
     if (j.sourcesUrl) $("sources").href = j.sourcesUrl;
     const warns = j.warnings || [];
     $("warnings").innerHTML = "";
-    for (const w of warns) { const li = document.createElement("li"); li.textContent = w; $("warnings").appendChild(li); }
-    if (!warns.length) $("warnings").innerHTML = '<li class="ok">Автопроверка замечаний не нашла — посмотрите контактный лист глазами.</li>';
+    // The frame review flags a published video instead of failing it: its objections lead the list, as text only.
+    const review = j.review || {};
+    const flags = review.status === "flagged" ? (review.issues || []).map((r) => "🚩 Frame review" + (r.passage ? " · passage " + r.passage : r.view ? " · " + r.view : "") + ": " + r.reason)
+      : review.status === "unreviewed" ? ["⚠ Frame review did not run: " + (review.reason || "")] : [];
+    for (const w of [...flags, ...warns]) { const li = document.createElement("li"); li.textContent = w; $("warnings").appendChild(li); }
+    if (!warns.length && !flags.length) $("warnings").innerHTML = '<li class="ok">Автопроверка замечаний не нашла — посмотрите контактный лист глазами.</li>';
     lastNotes = warns;
     const sh = j.shots;
     $("shotsBox").classList.toggle("hidden", !sh);

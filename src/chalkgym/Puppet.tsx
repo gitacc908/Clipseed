@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import { staticFile } from "remotion";
 import type { AnimeMove } from "../types";
-import { legPose } from "./timeline";
+import { legPose, moveFit } from "./timeline";
 import { JointedCurl } from "./JointedCurl";
 
 const degrees=180/Math.PI;
@@ -39,10 +39,10 @@ export const Rack:FC<{x:number;floor:number;scale?:number;flip?:boolean}>=({x,fl
   <path d="M4 -303 H-12 V-314 H-8 V-307 H4 M4 -137 H-40 V-143 H4" stroke="#76727a" strokeWidth="2" fill="#28262c"/>
   <rect x="4" y="-429" width="14" height="3" fill="#d2a857"/>
 </g>;
-type ActorProps = {x:number;floor:number;scale?:number;depth:number;plates?:number;insertion?:number;anatomy?:boolean;exercise?:string;move?:AnimeMove;ghost?:boolean;jointedCurl?:boolean;legacyPuppet?:boolean};
-export const Actor:FC<ActorProps>=({x,floor,scale=1,depth,plates=1,insertion=1,anatomy=false,exercise="squat",move,ghost=false,jointedCurl=false,legacyPuppet=false})=>{
+type ActorProps = {x:number;floor:number;scale?:number;depth:number;plates?:number;insertion?:number;anatomy?:boolean;exercise?:string;move?:AnimeMove;ghost?:boolean;jointedCurl?:boolean;legacyPuppet?:boolean;lane?:number};
+export const Actor:FC<ActorProps>=({x,floor,scale=1,depth,plates=1,insertion=1,anatomy=false,exercise="squat",move,ghost=false,jointedCurl=false,legacyPuppet=false,lane})=>{
   if(move){
-    const [w,h]=move.size, height=404, width=w*height/h, frame=Math.round(depth*(move.frames-1));
+    const [w,h]=move.size, {width,height}=moveFit(move.size,lane), frame=Math.round(depth*(move.frames-1));
     if (jointedCurl) return <g transform={`translate(${x},${floor}) scale(${scale})`}>
       <svg x={-width/2} y={-height} width={width} height={height} viewBox={`0 0 ${w} ${h}`} overflow="visible">
         <JointedCurl file={gymFile(move.file)} depth={depth}/>

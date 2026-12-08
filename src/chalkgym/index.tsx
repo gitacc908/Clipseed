@@ -153,7 +153,8 @@ export const ChalkGym:FC<BaseProps & {shots:GymShot[]; inspectPhase?:number}>=pr
   const continued=shot.view==="rack" || shot.view==="log" ? rackToLogDepth(clock.t,shot.view==="rack"?index+1:index,props.shots,props.segments,timings) : undefined;
   const depth=["load","graph"].includes(shot.view)?0:continued??rep.depth;
   const insertion=stacked && rep.completed>0 ? ramp(sinceLockout,0,.22) : shot.view==="load" && reveal>=.73 ? ramp(reveal,.73,.87) : 1;
-  const actorProps={x,floor,scale:actorScale,depth:props.inspectPhase??(held||curl||returning?rep.depth:depth),insertion,exercise:shot.exercise,move,plates:movingPlate,anatomy,jointedCurl};
+  // Beside a board the coach has the left of the stage: 300 wide keeps him clear of the frame edge and of the board.
+  const actorProps={x,floor,scale:actorScale,depth:props.inspectPhase??(held||curl||returning?rep.depth:depth),insertion,exercise:shot.exercise,move,plates:movingPlate,anatomy,jointedCurl,lane:hasBoard?300:undefined};
   const pose=legPose(depth,shot.exercise==="calf-raise");
   const muscleEnd=shot.exercise==="calf-raise"?pose.ankle:pose.hip;
   const jointX=x+(muscleEnd.x+pose.knee.x)*actorScale/2,jointY=floor+(muscleEnd.y+pose.knee.y)*actorScale/2;

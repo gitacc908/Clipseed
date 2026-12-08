@@ -30,7 +30,9 @@ export function renderIndex() {
     try {
       const meta = read(path.join(RENDER_META,file)), name = file.slice(0,-5)+".mp4";
       if (isStyle(meta.theme) && outputName.test(name) && fs.existsSync(path.join(RENDERS,name)))
-        records.set(name,{name,style:meta.theme,jobId:meta.jobId,artMode:meta.artMode});
+        records.set(name,{name,style:meta.theme,jobId:meta.jobId,artMode:meta.artMode,
+          // A reel the frame review flagged, or could not check, says so on its export card.
+          ...(["flagged","unreviewed"].includes(meta.review?.status) ? {review:{status:meta.review.status,reason:meta.review.reason}} : {})});
     } catch { /* A partial legacy record cannot identify a source. */ }
   }
   if ([...records.values()].some(r => !r.jobId)) {

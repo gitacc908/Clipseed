@@ -10,6 +10,7 @@ import { promisify } from "node:util";
 import { ROOT, PUBLIC, PYTHON } from "./config.js";
 import { muapiImage, muapiUpload } from "./muapi.js";
 import { throwIfStopped } from "./operation.js";
+import { recordCheck } from "./runlog.js";
 import { codexJSON } from "./artwork-review.js";
 
 const exec = promisify(execFile);
@@ -87,10 +88,12 @@ async function draw(character, design, task, note) {
       throwIfStopped(task);
       try { fs.renameSync(tmp, dest); }
       catch (e) { if (!["EEXIST", "ENOTEMPTY"].includes(e.code) || !fs.existsSync(path.join(dest, "art.json"))) throw e; }
+      recordCheck(task, "drawing", "pass", { attempt: attempt + 1 });
       return { id, cost };
     } catch (e) {
       failure = e;
       throwIfStopped(task);
+      recordCheck(task, "drawing", attempt === 1 ? "fail" : "retry", { attempt: attempt + 1, cause: "frame", reason: e.message });
       note(`Stick Story · frame redraw after: ${String(e.message).slice(0, 160)}`);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
@@ -157,6 +160,7 @@ export async function locateFaces(ids, task, onStage = () => {}) {
       const check = await codexJSON(FACE_PROMPT, { images: batch.length }, task, images).catch((e) => ({ error: e.message }));
       if (Array.isArray(check.images) && check.images.length === batch.length &&
         check.images.every((im) => Array.isArray(im?.faces) && im.faces.every(validBox))) answer = check.images;
+      else recordCheck(task, "face locate", attempt === 1 ? "fail" : "retry", { attempt: attempt + 1, reason: check.error || "The face boxes were incomplete." });
     }
     if (!answer) throw Error("Stick Story: could not locate the faces in the painted frames.");
     batch.forEach((id, k) => {

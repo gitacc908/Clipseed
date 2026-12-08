@@ -44,6 +44,12 @@ With both desktop apps running, `node scripts/compare-studio.mjs` compares route
 
 The feature comparison records the scope and results of the checks. [Feature comparison](ui/clipseed/comparison.html)
 
+## Why a reel was retried or flagged
+
+Every check a production runs (script, storyboard, drawings, frame review, repairs) writes one line to the run log in `renders/.runs/`. `node scripts/runlog.mjs` counts them per style and stage for the last 14 days, with the commonest causes; add a number for fewer days, or `--run ID` with a writer task or render job ID to read one production in order.
+
+A finished reel whose frame review still objects is published and marked as flagged with the reason, so it can be watched before deciding to remake it. Rules a style learned from flagged reels live in [prompts/lessons](prompts/lessons/) and can be edited or deleted.
+
 ## Updating Clipseed
 
 Open **App updates** (the download icon in the compact header) to check the latest stable release from `gitacc908/Clipseed`. Review the version and notes, then choose **Install and restart**. Active jobs must finish first. Clipseed verifies the GitHub asset’s SHA-256, prepares changed dependencies locally, and checks the restarted server. A failed startup triggers rollback.

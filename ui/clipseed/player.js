@@ -119,6 +119,14 @@ function exportCard(row) {
   info.textContent =
     (styleNames[row.style] || row.style || 'MP4') + ' · ' + (row.size / 1048576).toFixed(1) + ' MB';
   label.append(title, info);
+  if (row.review) {
+    // The frame review objected to this reel (or could not run); it was published for a person to judge.
+    const flag = document.createElement('small');
+    flag.className = 'export-flag';
+    flag.textContent = row.review.status === 'flagged' ? 'Flagged by the frame review' : 'Not checked by the frame review';
+    flag.title = row.review.reason || '';
+    label.append(flag);
+  }
   button.append(img, label);
   button.onclick = () => showExport(row);
   const a = document.createElement('a');

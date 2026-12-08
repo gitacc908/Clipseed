@@ -25,6 +25,10 @@ const gymLesson = `For an open educational gym brief, choose one useful question
 // every warm-up reel on an unreadable flowchart card (seen 2026-12-07), so the writer learns what a shot can show.
 const chalkgymBeats = `Each spoken paragraph becomes one shot in a miniature gym: the coach doing or resting between reps of one movement at a rack, or a chalk board (a log of sets with their loads and reps, a graph, a calendar of weeks, two lifters compared). Give each paragraph one point that one of those shots can show. Put at most one condition ("if ...") in a paragraph; give a second outcome its own paragraph. When the lesson ends on a decision, state the check and what to do, and end on something the coach or the board can show. The coach can't load or strip plates, rack or unrack the bar, walk or pick equipment up, so don't make those the action of a paragraph. His movements are three still poses, so no shot can show how fast a rep moves: don't make speed (a slow, grinding or crawling rep, a bar that flies up) the point a paragraph must show; name what can be seen instead (depth, balance, a finished or missed rep, the load). His drawings show one standard exercise done cleanly in side view, so don't make a grip or palm angle, a bar or hand height, one side differing from the other, or him leaning on or holding the rack the point of a paragraph; a fault or a form difference fits only as words on the board. The calendar shows a week's training days and can label each day (upper, lower, full body), but it can't name the week itself (a deload week): put named weeks or phases in the log. Muscles show on the board's muscle map while the coach does the exercise beside it, so a paragraph may name up to four muscles that work.`;
 const isChalkgym = (params) => params.theme === "chalkgym";
+// Anime turns each spoken paragraph into one shot too. Five of its first nine reels failed the final check on words no
+// shot could show: a count the looping movement did not follow, and a "controlled" descent drawn as two poses (2026-12-01).
+const animeBeats = `Each spoken paragraph becomes one shot: the presenter talking or pointing, or one drawn action or object (a movement drawn as three still poses, or one still illustration), under a short headline, with an optional diagram of two or three short labels, and arrows, circles, a measured gap or a hold timer that appear on single spoken words. Give each paragraph one point such a shot can show. Movements are still poses switched on spoken words, so no shot can show how fast or how smoothly something moves: don't make speed, tempo or a slow, controlled or smooth phase the point a paragraph must show; name what can be seen instead (a position, a depth, a direction, a finished repetition, a hold on a timer). When a paragraph counts repetitions, say each count as its own word right after the repetition it counts ("Curl and lower. One. Curl and lower. Two."), and count at most a few. A shot has no tables, charts or calendars: a plan, a list or a comparison must fit two or three short labels, so give a longer list one paragraph per item.`;
+const isAnime = (params) => params.theme === "anime";
 
 export const topicGuide = `For an educational topic, first answer: what will this viewer be able to do, notice or decide after watching? Choose a moment when that knowledge makes a difference. If the author asks about a term, give it meaning by using it in that moment. Stay within their chosen topic. Audition three ways into the material, each with its next two spoken lines. For a broad topic, consider different situations or choices; for a specific one, honor the example given. Choose the opening that makes the viewer care about the outcome. Give the useful insight as soon as it makes sense. Each following beat must add evidence, change a choice, or show the result. Close when the opening promise is fulfilled. Use the author's evidence and clearly identify illustrative examples. Apply these steps privately before assigning shots. Keep supplied scripts and uploaded transcripts in their original wording.
 ${gymLesson}
@@ -107,7 +111,7 @@ const learnedWords = (params) => {
   return rules.length ? "\nEarlier reels in this style failed their final check because no scene could show these words; write around them: " + rules.join(" ") : "";
 };
 export function writerGuide(params) {
-  return (isChronicle(params) ? chronicleGuide : isStory(params) ? storyGuide : isGainScan(params) ? topicGuide + "\n" + gainscanGuide + " " + gainscanClose(params) : isChalkgym(params) ? topicGuide + "\n" + chalkgymBeats : topicGuide) + learnedWords(params);
+  return (isChronicle(params) ? chronicleGuide : isStory(params) ? storyGuide : isGainScan(params) ? topicGuide + "\n" + gainscanGuide + " " + gainscanClose(params) : isChalkgym(params) ? topicGuide + "\n" + chalkgymBeats : isAnime(params) ? topicGuide + "\n" + animeBeats : topicGuide) + learnedWords(params);
 }
 export function writingContext(params) {
   return JSON.stringify({ topic: params.text.trim(), direction: String(params.idea || "").slice(0,1500),
@@ -169,7 +173,8 @@ function readDraft(data, language, length) {
   return {language:data.language, brief:data.brief, openings:data.openings, choice:data.choice, reason:data.reason, beats};
 }
 
-async function readStage(prompt, stage, ask, parse) {
+// onRetry(stage, attempt, reason, final) reports each rejected answer to the run log.
+async function readStage(prompt, stage, ask, parse, onRetry) {
   let request = prompt;
   for (let attempt = 0; ; attempt++) {
     const reply = await ask(request, stage);
@@ -178,6 +183,7 @@ async function readStage(prompt, stage, ask, parse) {
       return parse(JSON.parse(raw.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)?.[1] ?? raw));
     } catch (error) {
       // Three tries: a missing field costs one short answer to fix, a failed reel the whole run (2026-12-07).
+      onRetry?.(stage, attempt + 1, error.message, attempt >= 2);
       if (attempt >= 2) throw Error(stage + ": " + error.message);
       request = prompt + "\nPrevious answer:\n" + reply.slice(0,10000) + "\nCorrect this error and return the complete JSON: " + error.message;
     }
@@ -291,9 +297,9 @@ async function inBatches(items, size, fn) {
   return out;
 }
 
-async function writeChronicleLong(params, ask, length) {
+async function writeChronicleLong(params, ask, length, onRetry) {
   const plan = chapterPlan(length);
-  const outline = await readStage(outlinePrompt(params, length, plan), "Chapter outline", ask, (d) => readOutline(d, narrationLanguage(params), plan));
+  const outline = await readStage(outlinePrompt(params, length, plan), "Chapter outline", ask, (d) => readOutline(d, narrationLanguage(params), plan), onRetry);
   const english = /^en(?:-|$)/i.test(outline.language);
   const chapters = await inBatches(outline.chapters, 4, (ch, i) =>
     readStage(chapterPrompt(params, outline, i, plan), `Chapter ${i + 1}/${plan.chapters}`, ask, (d) => {
@@ -302,21 +308,21 @@ async function writeChronicleLong(params, ask, length) {
       if (english && (count < plan.minWords || count > plan.maxWords))
         throw Error(`Chapter ${i + 1} has ${count} words; write ${plan.minWords}–${plan.maxWords}.`);
       return beats;
-    }));
+    }, onRetry));
   const marks = [];
   let at = 0;
   chapters.forEach((beats, i) => { marks.push({ title: outline.chapters[i].title, at }); at += beats.length; });
   let all = chapters.flat();
-  const doctor = await readStage(doctorPrompt(outline, all, marks, length), "Script doctor", ask, (d) => applyFixes(d, all, length, english));
+  const doctor = await readStage(doctorPrompt(outline, all, marks, length), "Script doctor", ask, (d) => applyFixes(d, all, length, english), onRetry);
   all = doctor.passages;
   return { text: all.join("\n\n"), scriptNotes: `${doctor.fixed} passages rewritten. ${doctor.verdict}`.trim(), sourceLanguage: outline.language, audiencePayoff: outline.question, chapters: marks };
 }
 
-export async function writeTopicNarration(params, ask) {
+export async function writeTopicNarration(params, ask, onRetry) {
   validateTopic(params);
   const length = spokenLength(params);
-  if (isChronicle(params) && length.seconds > LONG_FORM_SECONDS) return writeChronicleLong(params, ask, length);
-  const draft = await readStage(draftPrompt(params, length), "Hook audition", ask, data => readDraft(data, narrationLanguage(params), length));
+  if (isChronicle(params) && length.seconds > LONG_FORM_SECONDS) return writeChronicleLong(params, ask, length, onRetry);
+  const draft = await readStage(draftPrompt(params, length), "Hook audition", ask, data => readDraft(data, narrationLanguage(params), length), onRetry);
   const edit = await readStage(editPrompt(params, draft, length), "Spoken edit", ask, data => {
     const final = readBeats(data?.beats, length);
     const copy = final.join(" ");
@@ -329,6 +335,6 @@ export async function writeTopicNarration(params, ask) {
     if (!phrase(data.payoff)) throw Error("Explain how the ending answers the opening.");
     if (!phrase(data.evidence) || !copy.includes(normalize(data.evidence))) throw Error("Quote the words in the final spoken copy that deliver the payoff.");
     return { text: final.join("\n\n"), sourceLanguage: draft.language, audiencePayoff: normalize(data.payoff) };
-  });
+  }, onRetry);
   return edit;
 }

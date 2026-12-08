@@ -3,6 +3,7 @@
 // (built by scripts/muapi_pack.py). The writer may only use those poses.
 import { askClaude } from "../claude.js";
 import { throwIfStopped } from "../operation.js";
+import { recordCheck } from "../runlog.js";
 import { artworkCheckpoint } from "../artwork-review.js";
 import { splitText } from "../pipeline/segments.js";
 import { readBoardJSON } from "./artwork-repair.js";
@@ -240,6 +241,7 @@ export async function writeCoachBoard(params, task, onStage = () => {}, ask = as
       try {
         parsed = parseCoachAnswer(reply.text, params, { newPanels: drawing });
       } catch (e) {
+        recordCheck(task, "storyboard", attempt === 3 ? "fail" : "retry", { attempt: attempt + 1, cause: "rules", reason: e.message });
         if (attempt === 3) throw e;
         feedback = "\nYour previous answer was rejected: " + e.message + " Return the corrected complete JSON.";
         continue;
@@ -247,10 +249,14 @@ export async function writeCoachBoard(params, task, onStage = () => {}, ask = as
       // A rejected panel gets one more drawing round with the reviewer's reason; after that the board uses registered panels.
       const failed = await drawNewPanels(parsed.newPanels, task, (line) => onStage("new panels · " + line));
       throwIfStopped(task);
+      for (const panel of failed) recordCheck(task, "drawing", "retry", { cause: "panel review", reason: panel.id + ": " + panel.problem });
       if (!failed.length) {
         saved = { shots: parsed.shots, model: reply.model, cost: priced ? cost : undefined };
+        recordCheck(task, "storyboard", "pass", { attempt: attempt + 1, model: reply.model });
         break;
       }
+      recordCheck(task, "storyboard", attempt === 3 ? "fail" : "retry", { attempt: attempt + 1, cause: "drawing",
+        reason: "New panels rejected: " + failed.map((f) => f.id + " (" + f.problem + ")").join("; ") });
       if (attempt === 3) throw Error("Gym Comic: new panels could not be drawn: " + failed.map((f) => f.id).join(", "));
       const rounds = (drawRounds = (drawRounds ?? 0) + 1);
       drawing = drawing && rounds < 2;
