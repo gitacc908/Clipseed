@@ -6,6 +6,7 @@
 // Scene.tsx from the board.
 import { askClaude } from "../claude.js";
 import { throwIfStopped } from "../operation.js";
+import { recordCheck } from "../runlog.js";
 import { artworkCheckpoint } from "../artwork-review.js";
 import { splitText } from "../pipeline/segments.js";
 import { readBoardJSON } from "./artwork-repair.js";
@@ -174,8 +175,10 @@ export async function writeGainScanBoard(params, task, onStage = () => {}, ask =
       if (Number.isFinite(reply.cost)) cost += reply.cost; else priced = false;
       try {
         saved = { board: parseGainScanBoard(reply.text, params), model: reply.model, cost: priced ? cost : undefined };
+        recordCheck(task, "storyboard", "pass", { attempt: attempt + 1, model: reply.model });
         break;
       } catch (e) {
+        recordCheck(task, "storyboard", attempt === 2 ? "fail" : "retry", { attempt: attempt + 1, cause: "rules", reason: e.message });
         if (attempt === 2) throw e;
         feedback = "\nYour previous answer was rejected: " + e.message + " Return the corrected complete JSON.";
       }

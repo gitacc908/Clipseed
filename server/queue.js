@@ -8,6 +8,7 @@ import { throwIfStopped } from "./operation.js";
 import { jobs, newJob, log, etaSeconds } from "./job.js";
 import { execute } from "./pipeline/index.js";
 import { metrics } from "./metrics.js";
+import { recordCheck } from "./runlog.js";
 
 export { jobs };
 
@@ -36,6 +37,8 @@ async function pump() {
     job.progress = 100;
     fs.rmSync(ERROR_LOG, { force: true });
     log(job, `Готово за ${fmtTime((Date.now() - job.startedAt) / 1000)}`);
+    for (const warning of job.warnings ?? []) recordCheck(job, "automatic checks", "note", { reason: warning });
+    recordCheck(job, "render", "pass", { ms: Date.now() - job.startedAt });
   } catch (e) {
     killAll(job);
     await waitForRuns(job); // очередь остаётся занятой до завершения остальных процессов задачи
@@ -54,6 +57,7 @@ async function pump() {
         (tail ? "\n" + tail : "");
       fs.writeFileSync(ERROR_LOG, job.error, "utf8");
       log(job, "Ошибка: " + e.message);
+      recordCheck(job, "render", "fail", { reason: job.error, ms: Date.now() - job.startedAt });
     }
   } finally {
     job.finishedAt = Date.now();
@@ -113,6 +117,8 @@ export const view = (j) => ({
   error: j.error,
   videoUrl: j.videoUrl,
   artworkIssue: j.artworkIssue?.reason,
+  // The frame review's verdict on the published video: verified, flagged (objections) or unreviewed.
+  review: j.review,
   theme: j.params?.theme,
   sourcesUrl: j.videoUrl && j.sourcesSaved && j.outName ? `/renders/${encodeURIComponent(j.outName)}.sources.txt` : undefined, // «Хроника»: авторы и лицензии кадров
   screenshots: j.screenshots,

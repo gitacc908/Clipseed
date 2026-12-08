@@ -97,6 +97,15 @@ export function priorRows(shots:GymShot[], index:number) {
   const last=shots[index-1];
   return series.length && last?.view==="rack" && last.effect!=="stack" && last.reps?.[1]===series[0] ? 1 : 0;
 }
+/**
+ * The size a drawn movement is shown at. A standing coach is `tall` high. A strip that is wider than it is tall (a
+ * push-up, a plank, a bench press) is fitted to `lane` instead: scaled to the standing height it was twice his size,
+ * its head past the edge of the frame and its legs behind the board (chalkgym_007, 2026-12-08).
+ */
+export function moveFit(size:number[], lane=444, tall=404) {
+  const [w,h]=size, k=Math.min(tall/h,lane/w);
+  return {width:w*k,height:h*k};
+}
 export const artNames = ["room","torso","thigh","shin","shoe","plate","phone"] as const;
 export function legPose(depth:number, raise=false) {
   const d=clamp(depth), heel=raise ? d*19 : 0, q=raise ? .025 : d;

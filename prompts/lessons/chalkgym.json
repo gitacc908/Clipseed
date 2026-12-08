@@ -31,6 +31,20 @@
       "last": "2026-12-07T08:58:43.050Z"
     },
     {
+      "rule": "In rack scenes, set reps to a short count the passage's spoken time can fully show. Put a full set's rep total on a log row, not the rolling counter.",
+      "stage": "storyboard",
+      "count": 3,
+      "first": "2026-12-07T14:29:11.991Z",
+      "last": "2026-12-08T02:09:01.255Z"
+    },
+    {
+      "rule": "Calendar labels repeat identically every week. When a split's days shift from week to week, use a log instead, one row per week, with loadLabels naming that week's starting session.",
+      "stage": "storyboard",
+      "count": 3,
+      "first": "2026-12-08T00:53:09.297Z",
+      "last": "2026-12-08T00:56:29.514Z"
+    },
+    {
       "rule": "When an illustration card shows form faults or limits, request at most two figures facing the same way, each differing by one bold, exaggerated feature, never subtle multi-panel pose strips.",
       "stage": "storyboard",
       "count": 3,
@@ -52,39 +66,25 @@
       "last": "2026-12-07T10:19:26.705Z"
     },
     {
-      "rule": "In rack scenes, set reps to a short count the passage's spoken time can fully show. Put a full set's rep total on a log row, not the rolling counter.",
+      "rule": "Compare lifters always stand upright. When a passage contrasts range of motion or form, show it with a rack shot phased to that pose or one illustration card, not compare.",
       "stage": "storyboard",
       "count": 2,
-      "first": "2026-12-07T14:29:11.991Z",
-      "last": "2026-12-07T14:35:29.558Z"
-    },
-    {
-      "rule": "For an illustration card about a form fault, request a card that shows only the fault the passage names, first and on its cue. Never reuse a multi-fault card that reveals other faults first.",
-      "stage": "storyboard",
-      "count": 2,
-      "first": "2026-12-07T14:29:11.991Z",
-      "last": "2026-12-07T14:29:11.991Z"
-    },
-    {
-      "rule": "For form-fault illustration cards, request side-profile figures whose silhouette itself shows the fault (a visible gap or curve), never front or three-quarter views that rely on labels or arrows.",
-      "stage": "storyboard",
-      "count": 1,
-      "first": "2026-12-07T14:35:29.558Z",
-      "last": "2026-12-07T14:35:29.558Z"
-    },
-    {
-      "rule": "For illustration-card beats, don't script a follow-up action (try again, repeat the rep) after the fix; a static card cannot show a separate attempt.",
-      "stage": "narration",
-      "count": 1,
-      "first": "2026-12-07T14:35:29.558Z",
-      "last": "2026-12-07T14:35:29.558Z"
+      "first": "2026-12-08T02:04:43.309Z",
+      "last": "2026-12-08T02:09:01.255Z"
     },
     {
       "rule": "When a rack passage names a required depth or position, set phase to the movement pose showing it, cued on that word, instead of a repeating rep cycle.",
       "stage": "storyboard",
-      "count": 1,
+      "count": 2,
       "first": "2026-12-07T14:35:29.558Z",
-      "last": "2026-12-07T14:35:29.558Z"
+      "last": "2026-12-08T00:49:31.384Z"
+    },
+    {
+      "rule": "Illustration cards have no labels. When a passage blames one named lifter for a fault, request a single figure showing only that fault, not a two-figure card that can't show who is who.",
+      "stage": "storyboard",
+      "count": 1,
+      "first": "2026-12-08T02:09:01.255Z",
+      "last": "2026-12-08T02:09:01.255Z"
     }
   ]
 }

@@ -12,6 +12,7 @@ import { ROOT, PYTHON } from "./config.js";
 import { muapiImage, muapiUpload } from "./muapi.js";
 import { askCodex } from "./codex.js";
 import { throwIfStopped } from "./operation.js";
+import { recordCheck } from "./runlog.js";
 import { codexJSON } from "./artwork-review.js";
 import { chatterboxPython } from "./chatterbox.js";
 
@@ -79,7 +80,10 @@ async function draw({ prompt, aspect, reference }, task, note, what) {
       const out = await askCodex({ system: "", user: `${prompt}\n${SHAPE[aspect] ?? ""}${reference ? "\nThe attached image is the reference." : ""}\nUse the image generation tool exactly once and return the generated PNG path.` },
         task, { generateImage: true, imageReference: reference });
       return { bytes: fs.readFileSync(out.image), cost: 0 };
-    } catch (e) { failure = e; throwIfStopped(task); note(`Chronicle · redrawing ${what} after: ${String(e.message).slice(0, 160)}`); }
+    } catch (e) {
+      failure = e; throwIfStopped(task); note(`Chronicle · redrawing ${what} after: ${String(e.message).slice(0, 160)}`);
+      recordCheck(task, "drawing", attempt ? "fail" : "retry", { attempt: attempt + 1, cause: what, reason: e.message });
+    }
   }
   throw Error(`Chronicle artwork failed (${what}): ${failure.message}`);
 }
@@ -207,6 +211,7 @@ export async function locateChronicleEyes(castIds, task, onStage = () => {}) {
       const check = await codexJSON(EYE_PROMPT, { images: batch.length }, task, images).catch((e) => ({ error: e.message }));
       if (Array.isArray(check.images) && check.images.length === batch.length &&
         check.images.every((im) => Array.isArray(im?.eyes) && im.eyes.length <= 2 && im.eyes.every(validBox))) answer = check.images;
+      else recordCheck(task, "face locate", attempt ? "fail" : "retry", { attempt: attempt + 1, reason: check.error || "The reply did not list the eyes of each image." });
     }
     if (!answer) throw Error("Chronicle: could not find the puppets' eyes.");
     for (const [k, { id, pose }] of batch.entries()) {

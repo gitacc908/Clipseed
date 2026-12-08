@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties, type FC } from "react";
-import { directionTimeline, directionTime, pushupLowAt, sequenceBounds, type Direction } from "../../shared/anime-directions";
+import { directionTimeline, motionWindow, pushupLowAt, repBeats, sequenceBounds, type Direction } from "../../shared/anime-directions";
 import { directFrame, DirectionGraphics, type Targets } from "./Directions";
 import { Img, staticFile } from "remotion";
 import { Captions, alignWords, cue } from "../kit/core/captions";
@@ -23,6 +23,8 @@ export type AnimeShot = {
   playback?: Playback;
   motionOn?: string;
   motionEnd?: string;
+  /** Loop playback: the spoken word each repetition finishes on, in order. */
+  repsOn?: string[];
   study?: Study;
   kicker?: string;
   cue?: string;
@@ -191,10 +193,13 @@ export const AnimeExplainer: FC<BaseProps & { shots: AnimeShot[]; inspectPhase?:
     : pose === "plank" ? "high" : pose;
   const movement = pose === "movement" && shot.asset ? pack.moves?.[shot.asset] : undefined;
   if (pose === "movement" && !movement) throw new Error("Missing movement in character library: " + shot.asset);
+  // Motion words are whole spoken words taken in order, so a word the passage also says earlier ("count two beats ...
+  // one ... two") ends the movement where it was meant. A scene written before that may name a word by its prefix.
   const startCue = seg && shot.motionOn ? cue(seg, shot.motionOn) : undefined;
   const endCue = seg && shot.motionEnd ? cue(seg, shot.motionEnd) : undefined;
-  const timing = seg && startCue !== undefined && endCue !== undefined && startCue >= seg.start && endCue > startCue && endCue <= seg.end
-    ? { start: startCue-seg.start, end: endCue-seg.start } : undefined;
+  const timing = (seg && motionWindow(seg, shot.motionOn, shot.motionEnd)) ??
+    (seg && startCue !== undefined && endCue !== undefined && startCue >= seg.start && endCue > startCue && endCue <= seg.end
+      ? { start: startCue-seg.start, end: endCue-seg.start } : undefined);
   const dark = !!movement && (shot.study === "angle" || shot.study === "load");
   const horizontal = pose === "pushup" || pose === "plank";
   const floor = H * (portrait ? (diagram ? 0.53 : 0.72) : 0.79);
@@ -218,13 +223,14 @@ export const AnimeExplainer: FC<BaseProps & { shots: AnimeShot[]; inspectPhase?:
   }
   const originSeg=props.segments[motionOrigin];
   const originRow=shots[motionOrigin];
-  const motionStart=originSeg && originRow?.motionOn ? directionTime(originSeg,originRow.motionOn) : undefined;
-  const motionEnd=originSeg && originRow?.motionEnd ? directionTime(originSeg,originRow.motionEnd) : undefined;
-  const continuedTiming=motionStart!==undefined && motionEnd!==undefined && motionEnd>motionStart
-    ? {start:motionStart-originSeg.start,end:motionEnd-originSeg.start} : undefined;
+  const continuedTiming=originSeg ? motionWindow(originSeg,originRow?.motionOn,originRow?.motionEnd) : undefined;
+  // A counted loop finishes one repetition on each count word, through the passages that continue the shot.
+  const zero=originSeg ? originSeg.start : t-local;
+  const beats=movement && (shot.playback??"loop")==="loop"
+    ? repBeats(shots,props.segments,first,last).map(beat=>({from:beat.from-zero,at:beat.at-zero})) : undefined;
   const moveProps=movement ? {move:movement,character:pack.id,inspectPhase:props.inspectPhase,playback:shot.playback,study:shot.study,
-    t:originSeg?t-originSeg.start:local,duration:(originSeg?.end??1)-(originSeg?.start??0),
-    timing:motionOrigin===index?timing:continuedTiming,W:diagram&&!portrait?W*.49:W,H:diagram&&portrait?H*.70:H,portrait,calm,dark,
+    t:t-zero,duration:(originSeg?.end??1)-(originSeg?.start??0),
+    timing:motionOrigin===index?timing:continuedTiming,beats,W:diagram&&!portrait?W*.49:W,H:diagram&&portrait?H*.70:H,portrait,calm,dark,
     accent:dark?"#ffb66b":cool?"#6594ee":"#fb7445"} : undefined;
   const targets:Targets={};
   if (directed) {

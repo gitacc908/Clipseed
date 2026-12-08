@@ -20,7 +20,7 @@ function BoardPreview({result,ctx,library,onOpen}:{result:Result;ctx:Context;lib
     {result.audioUrl&&<audio src={result.audioUrl} ref={player.media as RefObject<HTMLAudioElement>} onLoadedMetadata={player.ready}/>}
     <Transport player={player} total={total} fps={props.fps}/>
     <ol>{result.shots.map((shot,i)=>{
-      const cues=["cue","marks","lowerOn","riseOn","motionOn","motionEnd"].flatMap(k=>{
+      const cues=["cue","marks","lowerOn","riseOn","motionOn","motionEnd","repsOn"].flatMap(k=>{
         const value=shot[k as keyof Shot];return value?[k+" “"+(Array.isArray(value)?value.join(", "):value)+"”"]:[];
       });
       return <li key={i}><button onClick={()=>player.seek(Math.ceil(result.segments[i].start*props.fps))}>{shotView(shot)} · {"view" in shot?shot.title:shot.heading}</button>

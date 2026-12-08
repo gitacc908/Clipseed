@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { BOARDS, coachCode, coachPack, coachPrompt, parseCoachBoard, writeCoachBoard } from "../server/board/coach.js";
 import { inspectScene } from "../server/motion-lab/moments.js";
 import { normalize } from "../server/params.js";
@@ -77,7 +80,15 @@ test("storyboards that break the style's rules are rejected with a reason the wr
   assert.equal(parseCoachBoard(motionWith(0, { accent: "deadlift" }), m)[0].accent, undefined);
 });
 
-test("the writer prompt lists only registered art and the board is cached after one correction", async () => {
+test("the writer prompt lists only registered art and the board is cached after one correction", async (t) => {
+  // The board cache is keyed by the prompt: this run's board stays out of the studio's own cache.
+  const cache = fs.mkdtempSync(path.join(os.tmpdir(), "clipseed-coach-cache-")), before = process.env.STUDIO_ARTWORK_CACHE;
+  process.env.STUDIO_ARTWORK_CACHE = cache;
+  t.after(() => {
+    if (before === undefined) delete process.env.STUDIO_ARTWORK_CACHE;
+    else process.env.STUDIO_ARTWORK_CACHE = before;
+    fs.rmSync(cache, { recursive: true, force: true });
+  });
   const prompt = coachPrompt({ theme: "gymcomic", text });
   assert.match(prompt, /Gym Comic/);
   for (const id of Object.keys(coachPack("gymcomic").poses)) assert.ok(prompt.includes(`"${id}"`), id);

@@ -1,5 +1,5 @@
 // A render may arrive as a direct Studio build, without going through the writer in this process.
-import { directionTime, evidenceCueTime } from "../../shared/anime-directions.ts";
+import { directionTime, evidenceCueTime, motionWindow, repBeats } from "../../shared/anime-directions.ts";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -12,9 +12,27 @@ import {
 } from "../artwork-review.js";
 import { inspectScene } from "../motion-lab/moments.js";
 import { throwIfStopped } from "../operation.js";
-import { setStage } from "../job.js";
+import { log, setStage } from "../job.js";
 import { run } from "../proc.js";
+import { recordCheck } from "../runlog.js";
 
+/**
+ * The artwork a passage shows, checked against its plan. A passage the storyboard let through with an objection, its
+ * turns spent, keeps what it chose: the frame review decides, and a second refusal here would cost the reel after all.
+ */
+export function passageArtwork(theme, shot, plan, catalog, anatomy) {
+  const allowed = [...plan.allowed, ...(plan.chosen || [])];
+  const verified = { ...catalog };
+  plan.chosen?.forEach((k, j) => {
+    if (plan.observedMarks?.[j] && catalog[k])
+      verified[k] = { ...catalog[k], marks: [...new Set([...catalog[k].marks, ...plan.observedMarks[j]])] };
+  });
+  try { return checkShot(theme, shot, { ...plan, allowed }, verified, anatomy); }
+  catch (e) {
+    if (!plan.doubt || !plan.chosen?.length || !plan.chosen.every((k) => catalog[k])) throw e;
+    return plan.chosen;
+  }
+}
 function persist(ctx) {
   const file = path.join(ctx.dir, "artwork-review.json");
   fs.writeFileSync(file + ".tmp", JSON.stringify(ctx.artwork, null, 2));
@@ -76,22 +94,21 @@ export async function prepareArtwork(ctx) {
       report.passages.push(passage);
       current = passage;
       passage.revision = plan.revision;
+      // The storyboard's drawing check objected and its repairs were spent: the frame review below decides.
+      if (plan.doubt) passage.doubt = plan.doubt;
       if (scene.kind === "storyboard") {
         // Allow only the specific generated candidates already qualified by the writer.
-        const allowed = [...plan.allowed, ...(plan.chosen || [])];
-        const verified = { ...catalog };
-        plan.chosen?.forEach((k, j) => {
-          if (plan.observedMarks?.[j])
-            verified[k] = { ...catalog[k], marks: [...new Set([...catalog[k].marks, ...plan.observedMarks[j]])] };
-        });
-        const chosen = checkShot(P.theme, shot, { ...plan, allowed }, verified, P.chalkGym?.anatomy);
+        const chosen = passageArtwork(P.theme, shot, plan, catalog, P.chalkGym?.anatomy);
         passage.assets = chosen.map((id) => ({ id, hash: catalog[id].hash, observed: catalog[id].visible }));
       }
     }
     persist(ctx);
+    recordCheck(job, "artwork selection", "pass");
   } catch (e) {
     report.status = "unresolved";
     report.reason = e.message;
+    if (!job.cancelled && !job.timedOut)
+      recordCheck(job, "artwork selection", "fail", { passage: current ? report.passages.indexOf(current) + 1 : undefined, reason: e.message });
     job.artworkIssue = {
       reason: e.message,
       issues: current ? [{ index: report.passages.indexOf(current), quote: current.quote, reason: e.message, revision: current.revision }] : [],
@@ -114,12 +131,21 @@ export function evidenceFrames(seg, shot, fps, total, cues = []) {
   if (shot.continueShot && first>0) frames.push(first-1);
   const boundary=(time) => Math.max(0,Math.min(total-1,Math.ceil(time*fps-1e-7)));
   if (shot.pose === "movement" && ["down","up"].includes(shot.playback) && shot.motionOn && shot.motionEnd) {
-    const start = evidenceCueTime(seg, shot.motionOn), finish = evidenceCueTime(seg, shot.motionEnd);
+    // The same window the renderer plays: the motion words in spoken order.
+    const window = motionWindow(seg, shot.motionOn, shot.motionEnd);
+    const start = window ? seg.start + window.start : evidenceCueTime(seg, shot.motionOn),
+      finish = window ? seg.start + window.end : evidenceCueTime(seg, shot.motionEnd);
     if (start !== undefined && finish !== undefined && finish > start) {
       // The middle cel can fall entirely between two samples of a short movement.
       for (const time of [start, (start + finish) / 2, finish])
         frames.push(Math.min(end, Math.max(first, Math.round(time * fps))));
     }
+  }
+  if (shot.pose === "movement" && shot.repsOn?.length) {
+    // A counted loop: the far end of each repetition, and the frame its count lands on.
+    for (const beat of repBeats([shot], [seg], 0, 0))
+      for (const time of [beat.from + (beat.at - beat.from) * 0.49, beat.at])
+        frames.push(Math.min(end, Math.max(first, Math.round(time * fps))));
   }
   for (const cue of cues) {
     const time = evidenceCueTime(seg, cue);
@@ -161,6 +187,15 @@ export function evidenceFrames(seg, shot, fps, total, cues = []) {
   }
   return [...new Set(frames)].sort((a, b) => a - b);
 }
+// The count words of a looping movement with the times the renderer lands each repetition on. A count word the passage
+// also says earlier ("Set two. One. Two.") is the later mention; a cue time takes the first, and the reviewer was given
+// "Two" before "One" and called it a timing error (anime_025, 2026-12-08).
+function counted(shot, seg) {
+  if (shot.pose !== "movement" || !shot.repsOn?.length || !seg) return shot.repsOn;
+  const beats = repBeats([shot], [seg], 0, 0);
+  return beats.length === shot.repsOn.length ? shot.repsOn.map((word, k) => ({ word, time: Math.round(beats[k].at * 100) / 100 })) : shot.repsOn;
+}
+
 const framePrompt = [
   "Independently inspect the actual encoded picture. Each attached sheet shows one passage in chronological order,",
   "left to right and then top to bottom. Compare the visible subject, exercise or mechanism, permanent markings,",
@@ -169,22 +204,44 @@ const framePrompt = [
   "cannot demonstrate a required action or identify a precise region. Unrelated anatomy highlights, wrong",
   "equipment, missing essential teaching visuals, or reversed movement are failures. Only claim what the attached",
   "frames support. A continued shot includes a lead-in frame to show the preceding pose. Check requested camera and graphic cues against the visible target.",
-  "Also fail these production mistakes a viewer notices, even though they are visual: a character facing away from the",
-  "rack, bench, machine or bar they use or are about to use (with it behind their back; judge facing by where the nose,",
-  "chest and toes point, not by where a board or the plates on a back-squat bar sit, since those plates are behind the head);",
-  "a character flipping direction",
+  // The renderer's counting rule, which the reviewer read as "off by one rep" without it (anime_018, 2026-12-07).
+  "When a passage lists countedRepetitions, each repetition of its looping movement finishes, back at the start pose, on",
+  "the listed spoken word, and a count marker appears as that repetition completes: the first repetition is performed",
+  "before the first count word and the figure rests after the last. That is correct, not a miscount.",
+  "Each count is listed with the time its word is spoken as a count: when the passage also says that word earlier,",
+  "the count is the listed time, not the earlier mention that spokenCues may give.",
+  // The medium, which the reviewer held to the standard of filmed motion: a pulldown reel was flagged twice because the
+  // bar was "never shown starting down", when the pose did change from overhead to face height on its cue (2026-12-08).
+  "A drawn movement in these styles is three still drawings (start, halfway, far end) switched on spoken words, not",
+  "filmed motion: one pose replacing another between two frames is the movement, and a pose held after its cue is",
+  "correct. Never fail a passage for missing in-between motion, speed or a gradual start; do fail it when the pose",
+  "the words need never appears.",
+  "Also fail these production mistakes a viewer notices, even though they are visual: a character flipping direction",
   "within the passage; an impossible pose, extra or missing limbs; a caption, card or counter covering a face; colored",
   "fringes or leftover background patches around a cut-out figure.",
+  // Facing is the drawing check's job, on the full-size strip. Here it was read from a head a few pixels wide and came
+  // out both ways for one drawing ("faces away from the rack", then "faces the rack the whole time"); 9 of 21 Chalkboard
+  // Gym objections were about facing, and the strips they named face their machine (2026-12-08).
+  "Which way a figure faces relative to its rack, bench, machine or bar was checked on the full-size drawing before it",
+  "was used, and frames this small have been misread both ways. When a figure seems to face away from its equipment,",
+  'or its head and legs seem to point opposite ways, answer "uncertain" and say what you see: never "mismatch" for',
+  "that alone, and never as the reason an otherwise correct passage fails.",
   'Return {"checks":[{"index":0,"verdict":"pass|mismatch|uncertain","reason":"visible evidence"}]}',
   "in attachment order."
 ].join(" ");
+/**
+ * The final frame check advises; it never costs the finished video. A mismatch flags the published reel (job.review,
+ * and job.artworkIssue so the writer can try a repair), an "uncertain" verdict is a note, and a reviewer that could
+ * not answer leaves the reel published as unreviewed.
+ */
 export async function reviewRender(ctx, review = codexJSON) {
   const { job, P, dir, out, totalFrames, artwork } = ctx;
   setStage(job, "Claude · checking rendered artwork", 98);
   const folder = path.join(dir, "artwork-frames");
   fs.mkdirSync(folder, { recursive: true });
+  const issues = [], notes = [];
+  let unfinished;
   try {
-    const issues = [];
     for (let start = 0; start < artwork.passages.length; start += 4) {
       const batch = artwork.passages.slice(start, start + 4),
         files = [];
@@ -230,6 +287,7 @@ export async function reviewRender(ctx, review = codexJSON) {
         spokenCues: (p.cues ?? []).map(word => ({ word, time: evidenceCueTime(job.segments[start + i], word) })),
         fps: P.fps,
         visualDirections: p.shot.directions,
+        countedRepetitions: counted(p.shot, job.segments[start + i]),
         continuesPreviousShot: p.shot.continueShot,
         frames: p.frames
       }));
@@ -246,23 +304,45 @@ export async function reviewRender(ctx, review = codexJSON) {
       });
       persist(ctx);
       for (const [i, p] of batch.entries()) if (p.review.verdict !== "pass") {
-        issues.push({ index: start + i, quote: p.quote, reason: p.review.reason, key: p.assets?.find(a => a.id.startsWith("asset:"))?.id,
-          revision: p.revision });
+        // "uncertain": the frames could not settle it. That is for a person to look at, not a defect to repair.
+        (p.review.verdict === "uncertain" ? notes : issues).push({ index: start + i, quote: p.quote, reason: p.review.reason,
+          key: p.assets?.find(a => a.id.startsWith("asset:"))?.id, revision: p.revision });
+      } else if (p.doubt) {
+        // The frames pass a drawing that its own check doubted before the render: the doubt stays with the reel as a note.
+        notes.push({ index: start + i, quote: p.quote, reason: "The drawing check before the render objected: " + p.doubt });
       }
     }
-    if (issues.length) {
-      const first = issues[0], reason = "Passage " + (first.index + 1) + " “" + first.quote + "”: " + first.reason;
-      job.artworkIssue = { ...first, issues, reason, shot: artwork.passages[first.index].shot, repairable: artwork.kind === "storyboard" };
-      throw Error(reason);
-    }
-    throwIfStopped(job);
-    artwork.status = "verified";
-    persist(ctx);
   } catch (e) {
-    artwork.status = "unresolved";
-    artwork.reason = e.message;
-    job.artworkIssue ??= { reason: e.message, repairable: false };
-    persist(ctx);
-    throw Error("Artwork review: " + e.message);
+    throwIfStopped(job);
+    unfinished = e.message;
   }
+  throwIfStopped(job);
+  const line = (row) => "Passage " + (row.index + 1) + " “" + row.quote + "”: " + row.reason;
+  for (const row of notes) {
+    recordCheck(job, "frame review", "note", { passage: row.index + 1, reason: row.reason });
+    log(job, "💬 Frame review could not confirm · " + line(row));
+  }
+  for (const row of issues) recordCheck(job, "frame review", "flag", { passage: row.index + 1, reason: row.reason });
+  if (unfinished) recordCheck(job, "frame review", "flag", { reason: "Not reviewed: " + unfinished });
+  if (issues.length) {
+    const first = issues[0], reason = line(first);
+    job.artworkIssue = { ...first, issues, reason, shot: artwork.passages[first.index].shot, repairable: artwork.kind === "storyboard" };
+    artwork.status = "flagged";
+    artwork.reason = reason;
+    for (const row of issues) log(job, "🚩 Frame review · " + line(row));
+  } else if (unfinished) {
+    artwork.status = "unreviewed";
+    artwork.reason = unfinished;
+    log(job, "⚠ Frame review did not finish; the video is published unreviewed: " + unfinished);
+  } else {
+    artwork.status = "verified";
+    recordCheck(job, "frame review", "pass");
+  }
+  job.review = {
+    status: artwork.status,
+    reason: artwork.reason,
+    issues: issues.map((row) => ({ passage: row.index + 1, quote: row.quote, reason: row.reason })),
+    notes: notes.map((row) => ({ passage: row.index + 1, quote: row.quote, reason: row.reason }))
+  };
+  persist(ctx);
 }

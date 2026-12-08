@@ -36,6 +36,7 @@ import { plotNote, generatePlot, ensurePlot } from "./plot.js";
 import { isGainScan } from "./gainscan-looks.js";
 import { TABLE_READS, aimNote, tableRead } from "./table-read.js";
 import { learnLessons, readLessons } from "./lessons.js";
+import { recordCheck } from "./runlog.js";
 
 export const writes = new Map();
 export const MAX_FIXES = 2;
@@ -127,15 +128,17 @@ export async function writeScene(params, task, onStage) {
     if (Number.isFinite(reply.cost)) narrationCost += reply.cost;
     else priced = false;
     return reply.text;
-  });
+  }, (stage, attempt, reason, final) => recordCheck(task, "script", final ? "fail" : "retry", { attempt, cause: stage.replace(/ \d+\/\d+$/, ""), reason }));
   const writer = scriptWriter();
   // A Claude limit, sign-in problem or failed format check falls back to the panel model rather than stopping the reel.
   const narration = prior?.narration ?? await (writer ? write(writer).catch(e => {
     throwIfStopped(task);
     task.log?.push(`Script · ${modelLabel(writer)} could not write it (${String(e.message).slice(0, 160)}); writing with ${modelLabel(getModelChoice())}`);
+    recordCheck(task, "script", "retry", { cause: "writer fallback", model: modelLabel(writer), reason: e.message });
     return write();
   }) : write());
   task.text = narration.text;
+  if (!prior) recordCheck(task, "script", "pass");
   if (narration.scriptNotes && !prior) task.log?.push("Script doctor · " + narration.scriptNotes);
   if (checkpoint && !prior) checkpoint.save({ narration });
   const approved = await ensurePlot({ ...params, plot: prior?.plot ?? params.plot, ...narration, artTopic:params.text, fromTopic: false, gymFromTopic: false, animeTopic: false }, task);
@@ -300,7 +303,12 @@ export async function writeStyleBoard(
             checkShot(params.theme, shot, plans[i], facts, params.gymAnatomy !== "off");
         } catch (e) { unmet.push({ index: i, quote: plans[i].quote, reason: e.message }); }
       }
-      if (unmet.length) throw Object.assign(Error(unmet[0].reason), { issues: unmet });
+      // With every turn spent, a board that renders and only breaks a selection rule (artwork the plan did not list, a
+      // muscle it did not name) goes ahead with the objection, as a doubted drawing does, and the frame review of the
+      // finished video decides. A reel was lost after twenty minutes over a muscle the map has no name for (2026-12-08).
+      const lastRuleTurn = attempt >= limit - 1 && ruleTries >= 2 && !fallback;
+      const ruleDoubts = new Map(lastRuleTurn ? unmet.map(row => [row.index, row.reason]) : []);
+      if (unmet.length && !lastRuleTurn) throw Object.assign(Error(unmet[0].reason), { issues: unmet });
       if (checkpoint) checkpoint.save({ board: candidate, skippedRules: [...skippedRules] });
       if (!audition && reads < TABLE_READS && !/Motion Lab/.test(model ?? "")) {
         const unread = result.shots.flatMap((shot, i) =>
@@ -358,7 +366,16 @@ export async function writeStyleBoard(
           shotIndex: i, key, shot, text: lines[i], plan: plans[i], observed: facts[key], file: files.get(key)
         }))
       );
-      const checks = placements.length ? await qualifyGenerated(placements, task).catch(e => { throw Object.assign(e, { drawn: true }); }) : [];
+      // With the repairs spent, a drawing its check still doubts stays in the reel with the objection, and the frame
+      // review of the finished video decides. One unconvincing drawing no longer costs the other shots: two reels were
+      // thrown away after 20 and 25 minutes with every other passage passing (anime, 2026-12-07).
+      const lastTurn = attempt >= limit - 1 && redrawn && !fallback;
+      const checks = placements.length ? await qualifyGenerated(placements, task, undefined, { advise: lastTurn })
+        .catch(e => { throw Object.assign(e, { drawn: true, placement: true }); }) : [];
+      const doubts = new Map();
+      checks.forEach((check, k) => { if (check.verdict !== "pass" && !doubts.has(placements[k].shotIndex)) doubts.set(placements[k].shotIndex, check.reason); });
+      if (doubts.size) task.log?.push("Artwork selection · no repairs left; the reel goes ahead and the frame review decides: " +
+        [...doubts].map(([i, reason]) => "passage " + (i + 1) + ": " + reason).join(" | "));
       const decisions = result.shots.map((shot, i) => {
         const plan = plans[i],
           index = placements.findIndex((p) => p.shotIndex === i);
@@ -367,28 +384,42 @@ export async function writeStyleBoard(
         if (index >= 0) {
           const { key } = placements[index];
           allowed.push(key);
-          verified[key] = { ...facts[key], marks: [...new Set([...facts[key].marks, ...checks[index].marks])] };
+          verified[key] = { ...facts[key], marks: [...new Set([...facts[key].marks, ...(checks[index].verdict === "pass" ? checks[index].marks : [])])] };
         }
         let chosen;
         try { chosen = checkShot(params.theme, shot, { ...plan, allowed }, verified, params.gymAnatomy !== "off"); }
-        catch (e) { throw Object.assign(e, { issues: [{index:i, key:placements[index]?.key, quote:plan.quote, reason:e.message}] }); }
+        catch (e) {
+          chosen = shotArtwork(params.theme, shot);
+          if (!lastRuleTurn || !chosen.every(key => verified[key])) throw Object.assign(e, { issues: [{index:i, key:placements[index]?.key, quote:plan.quote, reason:e.message}] });
+          ruleDoubts.set(i, e.message);
+        }
+        // An earlier doubt stays with the passage only while the doubted drawing is still the one it shows.
+        const kept = plan.doubt && plan.chosen?.length === chosen.length && chosen.every((key, j) => key === plan.chosen[j]);
         return {
           ...plan,
           chosen,
           hashes: chosen.map((k) => verified[k].hash ?? null),
           observedMarks: chosen.map((k) => verified[k].marks),
-          revision: !skippedRules.has(i) ? (exact[i]?.revision ?? candidate.scenes[i].variantId) : undefined
+          revision: !skippedRules.has(i) ? (exact[i]?.revision ?? candidate.scenes[i].variantId) : undefined,
+          doubt: doubts.get(i) ?? ruleDoubts.get(i) ?? (kept ? plan.doubt : undefined)
         };
       });
+      for (const [i, reason] of ruleDoubts) recordCheck(task, "storyboard", "note", { attempt: attempt + 1, cause: "rules", passage: i + 1, reason });
+      if (ruleDoubts.size) task.log?.push("Artwork selection · no turns left; the reel goes ahead and the frame review decides: " +
+        [...ruleDoubts].map(([i, reason]) => "passage " + (i + 1) + ": " + reason).join(" | "));
       throwIfStopped(task);
       if (!audition) for (const [id, file] of pending) publishLabMove(character, params.theme, id, file, stage);
       if (!audition) {
         result.code = rememberSelection(params, result, decisions, candidate.scenes);
         checkpoint.save({ board: candidate, decisions, skippedRules: [...skippedRules] });
       }
+      recordCheck(task, "storyboard", "pass", { attempt: attempt + 1, model });
       return { ...result, artwork: decisions, model, cost };
     } catch (error) {
       throwIfStopped(task);
+      // What stopped this attempt: the table read, a drawing or its placement check, or a storyboard rule.
+      const check = { attempt: attempt + 1, reason: error.message, passage: Number.isInteger(error.issues?.[0]?.index) ? error.issues[0].index + 1 : undefined,
+        cause: error.tableRead ? "table read" : error.placement ? "placement" : error.drawn ? "drawing" : "rules" };
       if (error.issues?.length && candidate) {
         board = candidate;
         issues = error.issues;
@@ -400,6 +431,7 @@ export async function writeStyleBoard(
       // out, the reel goes ahead with that plan and the final frame check decides.
       if (attempt >= limit - 1 && fallback) {
         task.log?.push("Table read · its fixes could not be applied; continuing with the plan that passed every check.");
+        recordCheck(task, "storyboard", "retry", check);
         board = fallback; issues = undefined; useSaved = true; reads = TABLE_READS; fallback = null; limit++;
         continue;
       }
@@ -407,8 +439,13 @@ export async function writeStyleBoard(
       if (attempt >= limit - 1 && error.drawn && !redrawn) { redrawn = true; limit++; }
       // A plan that only breaks a storyboard rule costs one text answer to fix, far less than losing the reel.
       else if (attempt >= limit - 1 && !error.drawn && !error.tableRead && ruleTries < 2) { ruleTries++; limit++; }
+      recordCheck(task, "storyboard", attempt >= limit - 1 ? "fail" : "retry", check);
       if (attempt >= limit - 1) throw error;
       feedback = "\nCorrect this attempt: " + error.message;
+      // The generator has had its tries at this design: the same subject under a new ID repeats the loss (three barbell
+      // squats in a row, fifteen drawings, anime 2026-12-07).
+      if (error.drawn && !error.placement) feedback += "\nThe image generator could not draw this after several tries. Do not request the same subject again under a new ID. " +
+        "Show these passages with artwork that already exists and on-screen labels, or request a simpler drawing without the part that failed.";
       if (!issues?.length && answer) feedback += "\nPrevious board: " + answer.slice(0, 11000);
       if (!issues?.length) exact.forEach((rule, i) => { if (rule) skippedRules.add(i); });
     }
@@ -449,7 +486,7 @@ export function fixPrompt({ theme, niche, text, code, round, error, warnings = [
 
 export const writeView = (t) => ({
   id: t.id, kind: t.kind, status: t.status, stage: t.stage, model: t.model, text: t.text, code: t.code, plot: t.plot, error: t.error,
-  artworkPreview: t.artworkPreview, jobId: t.jobId, round: t.round, left: t.left, log: t.log, seconds: Math.round(((t.ended ?? Date.now()) - t.started) / 1000),
+  artworkPreview: t.artworkPreview, jobId: t.jobId, round: t.round, left: t.left, review: t.review, log: t.log, seconds: Math.round(((t.ended ?? Date.now()) - t.started) / 1000),
 });
 
 export const runningTasks = () => [...writes.values()].filter((t) => t.status === "running");
@@ -470,11 +507,13 @@ export function newTask(kind, check) {
 }
 
 /** Запуск задачи в фоне: body(task) делает работу, ошибки и отмена — в статус задачи. */
-export function runTask(task, body) {
+export function runTask(task, body, onEnd) {
   (async () => {
+    let failure;
     try { throwIfStopped(task); await body(); throwIfStopped(task); task.narrationCheckpoint?.clear(); task.status = "done"; }
-    catch (e) { Object.assign(task, { status: task.cancelled ? "cancelled" : "error", stage: task.cancelled ? "Отменено" : "Ошибка", error: e.message }); }
+    catch (e) { failure = e; Object.assign(task, { status: task.cancelled ? "cancelled" : "error", stage: task.cancelled ? "Отменено" : "Ошибка", error: e.message }); }
     task.ended = Date.now();
+    try { onEnd?.(failure); } catch { /* The run log never changes a production's result. */ }
   })();
   return task;
 }
@@ -528,12 +567,20 @@ export function startAuto(params, { write = false, fromJob = "" } = {}) {
     }
     const r = await polish(task, params, { text, code, prev });
     if (r.job.status !== "done") throw new Error("Сборка не удалась и после правок:\n" + String(r.job.error || "").slice(0, 1500));
+    task.review = r.job.review;
     task.stage = doneStage(r);
+  }, (error) => {
+    if (task.cancelled) return recordCheck(task, "production", "note", { reason: "Stopped", ms: Date.now() - task.started });
+    const review = task.review;
+    recordCheck(task, "production", error ? "fail" : review && review.status !== "verified" ? "flag" : "pass",
+      { reason: error?.message ?? (review?.status !== "verified" ? review?.reason : undefined), ms: Date.now() - task.started });
   });
 }
 
 export const doneStage = (r) => (r.rounds ? `Готово после ${r.rounds} ${r.rounds === 1 ? "правки" : "правок"}` : "Готово") +
-  (r.left ? `, замечаний осталось: ${r.left}` : ", замечаний нет");
+  (r.left ? `, замечаний осталось: ${r.left}` : ", замечаний нет") +
+  (r.job?.review?.status === "flagged" ? " · frame review flagged it: " + String(r.job.review.reason).slice(0, 300)
+    : r.job?.review?.status === "unreviewed" ? " · frame review did not run" : "");
 
 /**
  * Сборка и до MAX_FIXES правок одной части. prev — уже готовая сборка (кнопка «Исправить»: первая правка и без замечаний),
@@ -597,18 +644,31 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
   }
   let job = prev ?? (await render("Сборка видео"));
   if (prev) codeOf.set(prev.id, code);
-  let good = job.status === "done" ? job : null, rounds = 0;
+  // The frame review flags a published render instead of failing it, so a flagged render is a result too: the best one
+  // so far is kept, and a later render replaces it unless the review objects to more passages there (a tie goes to the
+  // later render, which carries the repair).
+  let good = null, rounds = 0;
+  const keep = (j) => { if (j.status === "done" && (!good || objections(j) <= objections(good))) good = j; };
+  keep(job);
   for (let round = 1; !archived && round <= MAX_FIXES; round++) {
     // Studio builds these scenes from a validated storyboard; a code edit cannot improve them.
     if (isCoachStyle(params.theme) || params.theme === "stickstory" || params.theme === "chronicle" || isGainScan(params.theme)) break;
     if (params.theme === "secondlook") {
       if (!job.storyIssue) break;
+      recordCheck(task, "repair", "retry", { attempt: round, reason: job.storyIssue.reason });
       const shots = inspectScene(code, params.theme).shots;
-      code = storyCode(await repairStoryArt(shots, job.storyIssue, task, stage => task.stage=pre+stage));
+      try { code = storyCode(await repairStoryArt(shots, job.storyIssue, task, stage => task.stage=pre+stage)); }
+      catch (e) {
+        throwIfStopped(task);
+        if (!good) throw e;
+        task.log.push("Kept the best render after an unsuccessful revision: " + e.message);
+        recordCheck(task, "repair", "fail", { attempt: round, reason: e.message });
+        break;
+      }
       task.log.push("Second Look · revised " + job.storyIssue.view + ": " + job.storyIssue.reason);
       job = await render("Rendering revised story artwork");
       rounds = round;
-      if (job.status === "done") good = job;
+      keep(job);
       continue;
     }
     // Translated editions keep the source design. Style suggestions remain visible
@@ -616,7 +676,7 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
     if (params.outputLanguage && job.status === "done") break;
     const notes = job.status === "done" ? [...fixable(job.warnings), ...(round === 1 ? extraNotes : [])] : [];
     // кнопка «Исправить» нажата вручную — первая правка и без замечаний (по контактному листу)
-    if (job.status === "done" && !notes.length && !(prev && round === 1)) break;
+    if (job.status === "done" && !notes.length && !job.artworkIssue && !(prev && round === 1)) break;
     if (job.status === "error" && envError(job.error)) {
       if (good) break;
       throw new Error("Сборка не удалась не из-за кода — правка через ИИ тут не поможет:\n" + String(job.error).slice(0, 1500));
@@ -625,7 +685,7 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
     const artworkIssue = job.artworkIssue ?? (job.status === "done" && !extraNotes.length && job.motionIssue);
     if (artworkIssue) {
       // A rejection that cost a render becomes a rule the next reel of this style is planned around (prompts/lessons).
-      if (/Artwork review:/.test(String(job.error)) && artworkIssue.issues?.length) {
+      if (job.review?.status === "flagged" && artworkIssue === job.artworkIssue && artworkIssue.issues?.length) {
         const shots = inspectScene(code, params.theme).shots;
         let brief = "";
         try { brief = params.theme === "chalkgym" ? gymPrompt({ ...params, text, gymFromTopic: false }) : params.theme === "anime" ? animePrompt({ ...params, text }) : ""; }
@@ -647,8 +707,13 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
         },
           e => task.log.push("Lessons not saved: " + String(e.message).slice(0, 200)));
       }
+      if (!artworkIssue.repairable) {
+        if (!good) throw Error(job.error || artworkIssue.reason);
+        task.log.push("Frame review · this scene has no storyboard to repair; kept the render as it is.");
+        break;
+      }
+      recordCheck(task, "repair", "retry", { attempt: round, reason: artworkIssue.reason });
       try {
-        if (!artworkIssue.repairable) throw Error(job.error);
         const correction = await writeStyleBoard({...params, text, fromTopic:false, gymFromTopic:false, animeTopic:false},
           task, s => task.stage = pre + s, {locked:true, failedJob:{id:job.id, artworkIssue}, previousCode:code});
         code = correction.code;
@@ -656,12 +721,13 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
       } catch (e) {
         throwIfStopped(task);
         if (!good) throw e;
-        task.log.push("Retained the verified render after an unsuccessful revision: " + e.message);
+        task.log.push("Kept the best render after an unsuccessful revision: " + e.message);
+        recordCheck(task, "repair", "fail", { attempt: round, reason: e.message });
         break;
       }
       task.log.push("Re-selected artwork after frame review: "+artworkIssue.reason);
       job=await render("Rendering corrected artwork");
-      if(job.status==="done")good=job;
+      keep(job);
       continue;
     }
     // полные пути: Claude работает в своей временной папке, а STUDIO_SHOTS бывает относительным
@@ -676,8 +742,10 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
     task.log.push(`${pre}Правка ${round}: ${job.status === "error" ? "ошибка сборки" : `замечаний ${notes.length}`}` +
       (sheets.length ? (r.images ? `, листы приложены к запросу (${r.images})` : r.turns > 1 ? `, Claude открыл контактные листы (${sheets.length})` : ", контактные листы Claude НЕ открывал") : "") +
       ` (${r.model}${r.cost != null ? `, $${r.cost.toFixed(2)}` : ""})`);
+    recordCheck(task, "code fix", "retry", { attempt: round, model: r.model,
+      reason: job.status === "error" ? job.error : notes.length ? notes.length + " notes: " + notes[0] : "Fix requested by hand" });
     job = await render(`Сборка после правки ${round} из ${MAX_FIXES}`);
-    if (job.status === "done") good = job;
+    keep(job);
   }
   // последняя правка сломала сборку — остаётся последний удачный вариант
   const final = good ?? job;
@@ -686,6 +754,9 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
   Object.assign(task, { jobId: final.id, code: res.code, text, left: res.left });
   return res;
 }
+
+/** How many passages the frame review objects to in a published render; an unreviewed render sits between none and one. */
+const objections = (job) => job.review?.status === "flagged" ? Math.max(1, job.review.issues?.length ?? 0) : job.review?.status === "unreviewed" ? 0.5 : 0;
 
 /** Промежуточный ролик автосборки → в Корзину (можно вернуть), вместе с его паузами для склейки. */
 export async function recycle(videoUrl) {

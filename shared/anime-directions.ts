@@ -55,7 +55,8 @@ export function validateDirections(input: unknown, text: string, targets: string
     if (value.untilOccurrence != null && value.until == null) fail("select an end word for its occurrence.");
     if (value.until != null) {
       if (["wide","close","clear"].includes(value.kind)) fail("use the next camera or clear cue to change this action.");
-      if (word("until","untilOccurrence") <= start) fail("the end word must follow the start.");
+      if (word("until","untilOccurrence") <= start)
+        fail('the end word "'+value.until+'" must follow the start word "'+value.on+'" in this passage. Leave until out to keep the graphic to the end of the shot.');
       result.until = value.until.trim();
       if (value.untilOccurrence > 1) result.untilOccurrence = value.untilOccurrence;
     }
@@ -120,6 +121,66 @@ export function directionTime(seg: Speech, word: string, occurrence = 1): number
   if (match !== undefined) return Math.max(seg.start,Math.min(seg.end,timed[match].start));
   const count = passageWords(seg.text).length;
   return seg.start + (seg.end-seg.start)*idx/Math.max(1,count);
+}
+/**
+ * Where words spoken in this order sit in a passage: each is its first occurrence after the one before it, so a count
+ * that repeats an earlier word ("count two beats ... one ... two") lands on the later one. undefined when one is missing.
+ */
+export function orderedWords(text: string, words: string[]) {
+  const tokens = passageWords(text), found: {index:number; occurrence:number}[] = [];
+  let after = -1;
+  for (const word of words) {
+    const all = wordOccurrences(tokens, word), nth = all.findIndex(i => i > after);
+    if (nth < 0) return undefined;
+    after = all[nth];
+    found.push({index: after, occurrence: nth+1});
+  }
+  return found;
+}
+/** The times those words are spoken, or undefined when they are not all spoken in that order. */
+export function orderedTimes(seg: Speech, words: string[]): number[] | undefined {
+  const times = orderedWords(seg.text, words)?.map((found,i) => directionTime(seg, words[i], found.occurrence));
+  return times?.every((time,i) => time !== undefined && (i === 0 || time > times[i-1]!)) ? times as number[] : undefined;
+}
+/** A down or up movement's window between its two motion words, in seconds from the start of the passage. */
+export function motionWindow(seg: Speech, on?: string, end?: string) {
+  const times = on && end ? orderedTimes(seg, [on, end]) : undefined;
+  return times ? {start: times[0]-seg.start, end: times[1]-seg.start} : undefined;
+}
+
+/** A counted repetition of a looping movement: it starts at `from` and finishes, back at the start pose, at `at`. */
+export type RepBeat = {from:number; at:number};
+/** The longest a counted repetition takes when no motion word starts it. */
+export const REP_SECONDS = 3;
+/**
+ * Where a passage's count words (repsOn) sit. They follow its motion word when that is spoken before them: the motion
+ * word then starts the first repetition, and a count word the passage also says earlier is passed over.
+ */
+export function countWords(text: string, words: string[], on?: string) {
+  const led = on ? orderedWords(text, [on, ...words]) : undefined;
+  return led ? {from: led[0], counts: led.slice(1)} : {from: undefined, counts: orderedWords(text, words)};
+}
+/**
+ * The counted repetitions of a looping movement through a continued sequence: each finishes on its spoken count word.
+ * It starts on its passage's motion word, else REP_SECONDS before its count, and never before the count before it or
+ * the start of the sequence.
+ */
+export function repBeats(shots: {repsOn?:string[]; motionOn?:string}[], segments: Speech[], first: number, last: number) {
+  const beats: RepBeat[] = [];
+  let earliest=segments[first]?.start ?? 0;
+  for (let i=first;i<=last;i++) {
+    const seg=segments[i], words=shots[i]?.repsOn, on=shots[i]?.motionOn;
+    if (!seg || !words?.length) continue;
+    const {from,counts}=countWords(seg.text,words,on);
+    const times=counts?.map((found,k) => directionTime(seg,words[k],found.occurrence));
+    if (!times?.every((time,k) => time!==undefined && time>=(k ? times[k-1]! : earliest))) continue;
+    const start=from ? directionTime(seg,on!,from.occurrence) : undefined;
+    (times as number[]).forEach((at,k) => {
+      beats.push({from:Math.max(earliest, k===0 && start!==undefined ? start : at-REP_SECONDS), at});
+      earliest=at;
+    });
+  }
+  return beats;
 }
 export type TimedDirection = {cue:Direction; passage:number; index:number; at:number; end:number};
 export function directionTimeline(shots: {directions?:Direction[]}[], segments: Speech[], first:number,last:number) {

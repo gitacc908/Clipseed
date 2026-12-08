@@ -185,6 +185,13 @@ const terms = {
   'Needs input': 'Нужно действие',
   'Your next render will appear here.': 'Здесь появится ход сборки.',
   'The video is ready to play or download.': 'Готовое видео можно посмотреть и скачать.',
+  flagged: 'с замечанием',
+  'The video is saved. The frame review flagged it: check it before posting.': 'Видео сохранено. Проверка кадров отметила его: посмотрите перед публикацией.',
+  'The frame review flagged this video. It is saved; check it before posting.': 'Проверка кадров отметила это видео. Оно сохранено; посмотрите его перед публикацией.',
+  'The frame review could not run. The video is saved unchecked.': 'Проверка кадров не выполнилась. Видео сохранено без проверки.',
+  'The frame review passed, with points it could not confirm:': 'Проверка кадров пройдена; подтвердить не удалось:',
+  'See the checked frames': 'Проверенные кадры',
+  'Checking shot selection': 'Проверка подбора кадров',
   'Sending to Studio…': 'Отправляем в студию…',
   'Reconnecting to Studio…': 'Восстанавливаем связь…',
   Stop: 'Остановить',
@@ -281,7 +288,7 @@ const dynamic = (s) => {
 };
 if (russian) {
   const excluded =
-    'script,style,textarea,#projectName,#lastCut,#exportList,#recent,#renderError,#voiceFile,#compositionLine,.production-open strong';
+    'script,style,textarea,#projectName,#lastCut,#exportList,#recent,#renderError,#renderFlagList,#voiceFile,#compositionLine,.production-open strong';
   function translateText(node) {
     if (!node.parentElement || node.parentElement.closest(excluded)) return;
     const value = node.nodeValue,

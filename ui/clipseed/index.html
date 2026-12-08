@@ -263,9 +263,14 @@
             </figure>
             <ol id="activityHistory" aria-label="Recent stages" hidden></ol>
             <p id="renderError" role="alert" hidden></p>
+            <div id="renderFlag" role="status" hidden>
+              <strong id="renderFlagTitle"></strong>
+              <ul id="renderFlagList"></ul>
+            </div>
             <div class="panel-actions">
               <button class="btn" id="cancelTask" hidden>Stop</button
               ><button class="btn" id="watchResult" hidden>Play export</button
+              ><a class="btn" id="reviewEvidence" href="/motion-lab/" hidden>See the checked frames</a
               ><a class="btn" id="jobLab" href="/motion-lab/" hidden
                 >Motion Lab <i data-icon="upRight"></i
               ></a>

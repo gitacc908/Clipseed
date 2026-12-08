@@ -14,6 +14,7 @@ import { ROOT, PUBLIC } from "./config.js";
 import { askCodex } from "./codex.js";
 import { codexJSON } from "./artwork-review.js";
 import { throwIfStopped } from "./operation.js";
+import { recordCheck } from "./runlog.js";
 import { animateStill, videoModel } from "./video-provider.js";
 
 const exec = promisify(execFile);
@@ -132,11 +133,13 @@ async function drawStill(character, shot, task, note) {
       await exec("ffmpeg", ["-v", "error", "-y", "-i", out.image, "-vf", "crop='min(iw,ih*9/16)':ih,scale=864:1536:flags=lanczos", path.join(tmp, "still.png")]);
       fs.writeFileSync(path.join(tmp, "still.json"), JSON.stringify({ design, provider: "codex" }, null, 2));
       commit(tmp, dest);
+      recordCheck(task, "drawing", "pass", { attempt: attempt + 1 });
       return { id, reused: false };
     } catch (e) {
       fs.rmSync(tmp, { recursive: true, force: true });
       failure = e;
       throwIfStopped(task);
+      recordCheck(task, "drawing", attempt === 1 ? "fail" : "retry", { attempt: attempt + 1, cause: "still", reason: e.message });
       note(`GainScan · redrawing a still after: ${String(e.message).slice(0, 160)}`);
     }
   }
@@ -262,7 +265,9 @@ async function makeClip(character, shot, stillId, task, note) {
       fs.writeFileSync(raw, out.bytes);
       const check = await checkClip(character, shot, raw, tmp, task);
       if (!best || check.problems.length < best.check.problems.length) best = { raw, check, out };
-      if (!check.problems.length) break;
+      if (!check.problems.length) { recordCheck(task, "clip check", "pass", { attempt }); break; }
+      // The best take is used either way, so a rejected last take is a note, not a failure.
+      recordCheck(task, "clip check", attempt < attempts ? "retry" : "note", { attempt, reason: label + ": " + check.problems.join("; ") });
       note(`GainScan · ${label}: clip ${attempt}/${attempts} rejected: ${check.problems.join("; ").slice(0, 300)}`);
     }
     const { from, to } = best.check.cut;
@@ -355,6 +360,7 @@ export async function locateHeads(clipIds, task, onStage = () => {}, character =
       for (let attempt = 0; attempt < 2 && !answer; attempt++) {
         const check = await codexJSON(HEAD_PROMPT(character), { images: images.length }, task, images).catch((e) => ({ error: e.message }));
         if (Array.isArray(check.images) && check.images.length === images.length && check.images.every((im) => im?.head === null || validBox(im?.head))) answer = check.images;
+        else recordCheck(task, "face locate", attempt === 1 ? "fail" : "retry", { attempt: attempt + 1, reason: check.error || "The head boxes were incomplete." });
       }
       if (!answer) throw Error(`GainScan: could not locate ${character.name}'s head in the clips.`);
       batch.forEach((id, k) => {

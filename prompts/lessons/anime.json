@@ -1,0 +1,48 @@
+{
+  "style": "anime",
+  "about": "Rules learned from reels the final frame check rejected. Studio adds and counts them; edit or delete freely.",
+  "lessons": [
+    {
+      "rule": "When narration counts repetitions, show each with a looping movement with repsOn on the spoken count words; never let labels or counters alone stand for completed reps.",
+      "stage": "storyboard",
+      "count": 2,
+      "first": "2026-12-08T01:59:09.999Z",
+      "last": "2026-12-08T02:06:57.713Z"
+    },
+    {
+      "rule": "When words instruct a setup action with props, like racking equipment or placing a camera, use or request a sequence asset showing it, not an exercise movement plus labels.",
+      "stage": "storyboard",
+      "count": 2,
+      "first": "2026-12-08T01:34:27.188Z",
+      "last": "2026-12-08T01:34:27.188Z"
+    },
+    {
+      "rule": "On a counted rep loop, never use a diagram or heading that lists per-rep checks or the final tally; put any rep marker in directions on the matching repsOn words.",
+      "stage": "storyboard",
+      "count": 1,
+      "first": "2026-12-08T02:06:57.713Z",
+      "last": "2026-12-08T02:06:57.713Z"
+    },
+    {
+      "rule": "When the words say a repetition fails or stalls, use or request a movement asset whose drawings show the failure itself. Never hold a normal repetition at its far end with only labels claiming failure.",
+      "stage": "storyboard",
+      "count": 1,
+      "first": "2026-12-07T22:15:53.598Z",
+      "last": "2026-12-07T22:15:53.598Z"
+    },
+    {
+      "rule": "On movement scenes with generated art, add no circle, arrow or badge directions to mark a body part. Rely on the drawn highlight and put labels in the heading or diagram.",
+      "stage": "storyboard",
+      "count": 1,
+      "first": "2026-12-07T21:58:04.117Z",
+      "last": "2026-12-07T21:58:04.117Z"
+    },
+    {
+      "rule": "When the words explain how equipment, position or distance changes resistance, show it with a fitting registered or requested movement or sequence asset, not host or point with diagram labels.",
+      "stage": "storyboard",
+      "count": 1,
+      "first": "2026-12-07T21:58:04.117Z",
+      "last": "2026-12-07T21:58:04.117Z"
+    }
+  ]
+}

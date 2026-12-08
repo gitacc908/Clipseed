@@ -5,6 +5,7 @@
 // number, year) or a chapter title. Studio draws the sets and cast (server/chronicle-art.js) and builds Scene.tsx.
 import { askClaude } from "../claude.js";
 import { throwIfStopped } from "../operation.js";
+import { recordCheck } from "../runlog.js";
 import { artworkCheckpoint } from "../artwork-review.js";
 import { splitText } from "../pipeline/segments.js";
 import { readBoardJSON } from "./artwork-repair.js";
@@ -203,8 +204,13 @@ async function ask(prompt, parse, task, onStage, stage, askFn) {
     const reply = await askFn(prompt + feedback, task, onStage);
     throwIfStopped(task);
     if (Number.isFinite(reply.cost)) cost += reply.cost; else priced = false;
-    try { return { value: parse(reply.text, attempt === 2), model: reply.model, cost: priced ? cost : undefined }; }
+    try {
+      const value = parse(reply.text, attempt === 2);
+      recordCheck(task, "storyboard", "pass", { attempt: attempt + 1, cause: stage, model: reply.model });
+      return { value, model: reply.model, cost: priced ? cost : undefined };
+    }
     catch (e) {
+      recordCheck(task, "storyboard", attempt === 2 ? "fail" : "retry", { attempt: attempt + 1, cause: stage, model: reply.model, reason: e.message });
       if (attempt === 2) throw e;
       feedback = "\nYour previous answer was rejected: " + e.message + " Return the corrected complete JSON.";
     }

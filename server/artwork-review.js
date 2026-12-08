@@ -8,10 +8,13 @@ import { promisify } from "node:util";
 import { PUBLIC, PYTHON, ROOT } from "./config.js";
 import { askClaude, claudeModel } from "./claude.js";
 import { throwIfStopped } from "./operation.js";
+import { recordCheck } from "./runlog.js";
 import { animeMoves, storyboardMoves } from "./anime-moves.js";
 import { availableTargets, evidenceCueTime } from "../shared/anime-directions.ts";
 import { animePack } from "./anime.js";
 import { gymComposition } from "./board/chalkgym.js";
+import { muscleMap } from "../src/chalkgym/timeline.ts";
+import { lessonsFor } from "./lessons.js";
 
 const exec = promisify(execFile);
 const digest = (data) => crypto.createHash("sha256").update(data).digest("hex");
@@ -221,11 +224,13 @@ const planPrompt = [
   "Read the topic, exclusions and finished spoken script. styleRules, when given, decide which scene type shows each",
   "passage: allow only artwork that fits that scene type, never a drawing of another kind in its place, and set newArt=true",
   "when the artwork it needs is missing (for a coach scene, a clear drawn movement of the spoken exercise).",
+  "knownMistakes, when given, are rules learned from finished reels of this style that failed their final check: plan so",
+  "none can happen. Never allow a scene type a rule says cannot show the passage; allow the one the rule names instead.",
   "First infer what each passage actually teaches in",
   "context, including negations, comparisons, laterality, held versus completed phases and direction. Next",
   "shortlist only the compatible catalog keys for that passage. A Gym rack shot requires a drawn movement asset (there",
-  "is no built-in actor); the Gym muscles view marks any named muscle on a chalk body map and is the way to show which muscles",
-  "work (allow view:muscles there, with requiredMarks for the muscles the passage names); log/load/graph/muscles use a view, optionally with a movement asset for the coach beside the board (allow",
+  "is no built-in actor); the Gym muscles view lights muscles on a chalk body map and is the way to show which muscles",
+  "work (allow view:muscles there, with requiredMarks for the muscles the passage names that the map has: " + Object.keys(muscleMap).join(", ") + "; a muscle outside that list stays in marks only); log/load/graph/muscles use a view, optionally with a movement asset for the coach beside the board (allow",
   "a clear drawn movement of an exercise this reel teaches or uses as its example there even when the passage is about numbers",
   "or planning, unless the passage names another exercise or a rest), and",
   "the log can write a number and a load label on each row. Each Anime shot uses one pose or asset; a",
@@ -259,6 +264,11 @@ const planPrompt = [
   'plain English","coverage":"existing evidence","gap":"missing evidence or empty","cues":[],"references":[],"marks":[],"requiredMarks":[],"newArt":false,"allowed":["catalog key"]}]} in order.'
 ].join(" ");
 export async function planArtwork(params, lines, catalog, examples, task, review = codexJSON) {
+  // The plan decides which scenes a passage may use, so it has to know what the style's scenes turned out unable to
+  // show. Without the learned rules it allowed only the calendar for a split that rotates week by week, the writer and
+  // the table read (which have the rules) moved it to the log, and the selection check sent it back to the calendar:
+  // three renders, each flagged for the same passage (2026-12-08). A new rule also makes a saved plan stale.
+  const learned = lessonsFor(params.theme, "storyboard");
   const data = {
     style: params.theme,
     character: params.theme === "chalkgym" ? "coach" : params.animeCharacter || "ren",
@@ -267,6 +277,7 @@ export async function planArtwork(params, lines, catalog, examples, task, review
     context: params.script || "",
     muscleHighlights: params.gymAnatomy === "off" ? "disabled by Studio" : "only if relevant to the narration",
     styleRules: params.theme === "chalkgym" ? gymComposition + " A coach scene needs a drawn movement of the spoken exercise." : undefined,
+    knownMistakes: learned.length ? learned : undefined,
     lines,
     examples,
     catalog
@@ -297,6 +308,10 @@ export async function planArtwork(params, lines, catalog, examples, task, review
   // offered it picks it again and again (seen 2026-12-07: a posture line read as "back" emphasis failed a reel three times).
   const usable = (passages) => {
     for (const passage of passages) {
+      // A Gym reel shows muscles on the board's muscle map only, so a muscle the map does not have cannot be required of
+      // it: "teres major" was, no scene could light it, and a lat pulldown reel spent every storyboard turn on that one
+      // passage (2026-12-07). It stays an allowed emphasis.
+      if (params.theme === "chalkgym") passage.requiredMarks = passage.requiredMarks.filter((m) => Object.hasOwn(muscleMap, regionName(m)));
       const wanted = new Set(passage.marks.map(regionName));
       passage.allowed = passage.allowed.filter((k) => (catalog[k]?.marks ?? []).every((m) => wanted.has(regionName(m))));
       if (!passage.allowed.length) passage.newArt = true;
@@ -312,10 +327,14 @@ export async function planArtwork(params, lines, catalog, examples, task, review
     const invalidReferences = Array.isArray(passages) ? passages.flatMap((p, i) =>
       (Array.isArray(p?.references) ? p.references : []).filter(k => !validReference(k)).map(key => ({passage:i+1, key}))) : [];
     const reason = invalidReferences.length ? " Remove these invalid references: " + JSON.stringify(invalidReferences) : "";
+    recordCheck(task, "artwork plan", "retry", { attempt: 1, reason: "Malformed plan." + reason });
     ({ passages } = await review(planPrompt + " Correct the malformed plan. Return one row per line, in order. Copy quotes and cue words exactly. Only use existing clear catalog keys. In references use only asset: keys, or an empty list." + reason, data, task));
   }
-  if (!valid(passages))
+  if (!valid(passages)) {
+    recordCheck(task, "artwork plan", "fail", { attempt: 2, reason: "Malformed plan after one correction." });
     throw Error("Artwork plan did not identify the spoken evidence and eligible artwork for every passage.");
+  }
+  recordCheck(task, "artwork plan", "pass");
   for (const passage of passages) passage.cues ??= [];
   usable(passages);
   store("plans", key, passages);
@@ -343,7 +362,16 @@ const regionAliases = new Map([
   ["glute", "glutes"], ["gluteus-maximus", "glutes"], ["gluteals", "glutes"], ["hamstring", "hamstrings"], ["calf", "calves"],
   ["trapezius", "traps"], ["latissimus-dorsi", "lats"], ["lat", "lats"], ["abdominals", "abs"], ["rectus-abdominis", "abs"],
   ["adductor", "adductors"], ["inner-thigh", "adductors"], ["inner-thighs", "adductors"], ["erectors", "lower-back"],
-  ["spinal-erectors", "lower-back"], ["rhomboids", "upper-back"], ["forearm", "forearms"], ["bicep", "biceps"], ["tricep", "triceps"]
+  ["spinal-erectors", "lower-back"], ["rhomboids", "upper-back"], ["forearm", "forearms"], ["bicep", "biceps"], ["tricep", "triceps"],
+  // Parts of a muscle the map shows as one region. The plan named "lower traps", the writer could only light "traps",
+  // and the selection check called that unrelated until the reel ran out of turns (2026-12-08).
+  ["lower-traps", "traps"], ["upper-traps", "traps"], ["mid-traps", "traps"], ["middle-traps", "traps"], ["lower-trapezius", "traps"],
+  ["upper-trapezius", "traps"], ["middle-trapezius", "traps"], ["rhomboid", "upper-back"], ["erector-spinae", "lower-back"],
+  ["spinal-erector", "lower-back"], ["latissimus", "lats"], ["gastrocnemius", "calves"], ["soleus", "calves"],
+  ["rectus-femoris", "quads"], ["vastus-lateralis", "quads"], ["vastus-medialis", "quads"], ["gluteus-medius", "glutes"],
+  ["glute-medius", "glutes"], ["brachialis", "biceps"], ["oblique", "obliques"], ["external-obliques", "obliques"],
+  ["pec", "chest"], ["pec-major", "chest"], ["upper-chest", "chest"], ["lower-chest", "chest"], ["hip-adductors", "adductors"],
+  ["abdominal", "abs"], ["ab", "abs"], ["hams", "hamstrings"]
 ]);
 function regionName(name) {
   const key = name.toLowerCase().trim().replace(/[ _]+/g, "-");
@@ -354,6 +382,12 @@ export function checkNewArtwork(style, shot, requested, plan) {
     throw Error(
       "Reuse a verified candidate for “" + plan.quote + "”. Eligible choices: " + plan.allowed.join(", ")
     );
+}
+// What a Gym muscles scene may light for a passage, in the muscle map's own names: the writer was told only what was
+// wrong ("unrelated emphasis upper-back") and tried one region after another.
+function litOnly(plan) {
+  const regions = [...new Set(plan.marks.map(regionName))].filter((m) => Object.hasOwn(muscleMap, m));
+  return regions.length ? "This passage may light only: " + regions.join(", ") + "." : "This passage names no muscle the map can light: show it without a highlight.";
 }
 export function checkShot(style, shot, plan, catalog, anatomy = true) {
   const keys = shotArtwork(style, shot);
@@ -389,7 +423,7 @@ export function checkShot(style, shot, plan, catalog, anatomy = true) {
     if (!plan.marks.some((v) => regionName(v) === m))
       throw Error("Unrelated visible emphasis " + m + " for “" + plan.quote + "”." + (drawnBy.has(m)
         ? " " + drawnBy.get(m) + " has " + m + " drawn on it: choose other artwork." + (plan.allowed.length ? " Eligible choices: " + plan.allowed.join(", ") + "." : "")
-        : ""));
+        : style === "chalkgym" ? " " + litOnly(plan) : ""));
   const indicated = new Set((style==="anime" ? shot.directions??[] : [])
     .filter(d=>["arrow","circle"].includes(d.kind) && catalog[keys[0]]?.targets?.includes(d.target))
     .map(d=>regionName(d.target)));
@@ -400,7 +434,9 @@ export function checkShot(style, shot, plan, catalog, anatomy = true) {
           m +
           " for “" +
           plan.quote +
-          "”. Request a teaching illustration with the exact target."
+          "”. " + (style === "chalkgym" && anatomy
+            ? "Show this passage as a muscles scene with " + regionName(m) + " in highlight (the coach can do the exercise beside the map)."
+            : "Request a teaching illustration with the exact target.")
       );
   return keys;
 }
@@ -441,7 +477,12 @@ const animePoseOrder = {
   end: "Hold the rightmost pose.",
   loop: "Play the drawn poses left to right, then right to left, on repeat."
 };
-export async function qualifyGenerated(placements, task, review = codexJSON) {
+/**
+ * Checks each new drawing in the shot it was drawn for. A drawing that does not show its passage is sent back for
+ * repair, unless the caller only wants advice (the repairs are spent): then every verdict is returned and the caller
+ * decides, a mismatch logged as a flag and an "uncertain" as a note.
+ */
+export async function qualifyGenerated(placements, task, review = codexJSON, { advise = false } = {}) {
   const checks = new Array(placements.length);
   const missing = [];
   for (const [i, p] of placements.entries()) {
@@ -473,12 +514,21 @@ export async function qualifyGenerated(placements, task, review = codexJSON) {
       for (const [j, row] of batch.entries()) {
         const check = rows[j], plan = placements[row.i].plan;
         const marks = strings(check.marks) && check.marks.map(regionName);
+        // A Gym scene (one with a view) shows required muscles on the board's muscle map; its drawings carry no anatomy
+        // marks. So the drawing is not asked for them here: checkShot, which knows what the scene lights, decides right
+        // after. The reviewer passed such strips ("the required lats mark comes from the muscles-view overlay") and
+        // this rule failed them round after round, with a reason no writer could act on (2026-12-07).
+        const scene = placements[row.i].shot?.view != null;
         if (check.verdict === "pass" && (!marks || marks.some(m => !plan.marks.some(v => regionName(v) === m)) ||
-          plan.requiredMarks.some(m => !marks.includes(regionName(m))))) {
+          (!scene && plan.requiredMarks.some(m => !marks.includes(regionName(m)))))) {
           check.verdict = "mismatch";
           check.reason = "The visible anatomy markings do not match this passage. " + check.reason;
         }
         checks[row.i] = { ...check, index: row.i };
+        // The verdict itself is the cause: how often "uncertain" alone sends a drawing back shows in the run log.
+        const outcome = check.verdict === "pass" ? "pass" : !advise ? "retry" : check.verdict === "uncertain" ? "note" : "flag";
+        recordCheck(task, "placement", outcome, check.verdict === "pass" ? { passage: placements[row.i].shotIndex + 1 }
+          : { passage: placements[row.i].shotIndex + 1, cause: check.verdict, reason: check.reason });
         if (check.verdict === "pass") store("placements", row.key, checks[row.i]);
       }
     }
@@ -486,7 +536,7 @@ export async function qualifyGenerated(placements, task, review = codexJSON) {
   const issues = checks.flatMap((r, i) => r.verdict === "pass" ? [] : [{
     index: placements[i].shotIndex, key: placements[i].key, reason: r.reason, quote: placements[i].plan.quote
   }]);
-  if (issues.length) throw Object.assign(Error("Generated artwork for “" + issues[0].quote + "” needs repair: " + issues[0].reason), { issues });
+  if (issues.length && !advise) throw Object.assign(Error("Generated artwork for “" + issues[0].quote + "” needs repair: " + issues[0].reason), { issues });
   return checks.map((r, index) => ({ ...r, index }));
 }
 

@@ -7,7 +7,7 @@ import ts from "typescript";
 import { ROOT } from "./config.js";
 import { askClaude } from "./claude.js";
 import { inspectScene } from "./motion-lab/moments.js";
-import { validateDirections } from "../shared/anime-directions.ts";
+import { countWords, validateDirections } from "../shared/anime-directions.ts";
 import { requestedVoiceMode } from "./voiceapi.js";
 import { normalize } from "./params.js";
 import { jobs, cancel } from "./queue.js";
@@ -33,7 +33,7 @@ Keep exactly ${paragraphsOf(source.text).length} narration paragraphs, in the sa
 Translate all viewer-facing headings, labels and captions in the TSX as well as the narration and intro title/subtitle. Preserve brands, URLs and proper names where appropriate. Preserve all code comments, including machine markers РАСКАДРОВКА and ШОТЫ ДЛЯ ГЕНЕРАЦИИ, exactly as in the source. Keep asset identifiers and stock search queries unchanged.
 This is the SAME video in another language: preserve the shot order, layout, colors, animation, music, footage, images, asset paths, imports and component API. Do not replace footage, add downloads, or invent new visuals. Text embedded in supplied photos/screenshots stays as supplied.
 For Second Look preserve the three view and art IDs and the clue kind. Translate cue to an exact spoken word in the second passage, update occurrence, and localize the inscription and both choices.
-For Anime shot directions, localize on, until and graphic labels. Anchor them to words in the same translated passage, adjusting occurrence for repeated words. Preserve direction order, kind, target, graphic position and shot continuity. Translate spoken cue and marks strings to the words used in the translated narration. Preserve numerical values and the order of exercise, view, and effect identifiers. Translate literal cue() search phrases and word comparisons so they match the corresponding translated narration EXACTLY. Keep paragraph indices aligned.
+For Anime shot directions, localize on, until and graphic labels. Anchor them to words in the same translated passage, adjusting occurrence for repeated words. Preserve direction order, kind, target, graphic position and shot continuity. Translate spoken cue and marks strings to the words used in the translated narration. Translate each Anime repsOn count word to the word spoken in the same translated passage, keeping their number and order. Preserve numerical values and the order of exercise, view, and effect identifiers. Translate literal cue() search phrases and word comparisons so they match the corresponding translated narration EXACTLY. Keep paragraph indices aligned.
 Use actual segment/word timestamps (props.segments, cue, seg.end) for timing; no fixed assumptions about the original narration's duration. Do not stretch or truncate the new voice to fit the old duration.
 For longer headings use wrapping or sensible font-size adjustments within the existing boxes. Keep a sans-serif fallback with target-language glyphs.
 For Chinese use Mandarin with Simplified Chinese text; for Portuguese use Brazilian Portuguese. For Chinese/Japanese/Korean use a suitable Noto Sans CJK SC/JP/KR font fallback, allow natural line wrapping, and do not depend on spaces to find words. Preserve spaces in Korean. Never translate code identifiers, CSS values or object keys.
@@ -104,7 +104,7 @@ export function parseTranslation(answer, source) {
     throw new Error("Перевод изменил материалы или импорты сцены. Нужен перевод с теми же материалами.");
   if (source.theme==="anime") {
     const originalShots=inspectScene(source.code,"anime").shots;
-    if (originalShots.some(s=>s.directions?.length || s.continueShot)) {
+    if (originalShots.some(s=>s.directions?.length || s.continueShot || s.repsOn?.length)) {
       const localized=inspectScene(code,"anime").shots;
       if (localized.length!==originalShots.length || localized.length!==data.paragraphs.length) throw Error("Preserve the directed Anime shots.");
       originalShots.forEach((s,i)=>{
@@ -115,6 +115,9 @@ export function parseTranslation(answer, source) {
           if (s[key] && (!row[key] || !data.paragraphs[i].toLocaleLowerCase().includes(row[key].toLocaleLowerCase())))
             throw Error("Translate the Anime pose cue to the words spoken in the same passage.");
         }
+        if (s.repsOn?.length && (!Array.isArray(row.repsOn) || row.repsOn.length!==s.repsOn.length ||
+            !countWords(data.paragraphs[i],row.repsOn,row.motionOn).counts))
+          throw Error("Translate each repsOn count word to the word spoken in the same passage, in spoken order.");
         validateDirections(actual,data.paragraphs[i],["figure",...expected.map(d=>d.target).filter(Boolean)]);
         expected.forEach((d,j)=>{
           const other=actual[j];

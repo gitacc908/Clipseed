@@ -4,6 +4,7 @@ const renderStages = {
   blender: 'Rendering animation', browser: 'Preparing renderer', build: 'Building the scene',
   frames: 'Rendering frames', audio: 'Mixing audio', checks: 'Checking the video',
   sheets: 'Building contact sheets', framecheck: 'Checking frames', publish: 'Publishing video',
+  'artwork selection': 'Checking shot selection', 'artwork review': 'Checking artwork', 'story frame review': 'Checking artwork',
   typecheck: 'Checking scene code', stock: 'Preparing footage',
 };
 

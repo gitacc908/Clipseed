@@ -140,9 +140,12 @@ function paintComposition(busy) {
   frame.src = view.url;
 }
 
+/** The frame review's objections travel with a finished video: it is published, and marked for a look. */
+const flagged = (t) => t?.status === 'done' && t.review?.status === 'flagged';
+const unreviewed = (t) => t?.status === 'done' && t.review?.status === 'unreviewed';
 const statusLabel = (t) => t?.waiting ? 'Needs input' : t?.launching
   ? 'Starting'
-  : {
+  : flagged(t) ? 'Complete · flagged' : {
       running: 'In progress',
       done: 'Complete',
       error: 'Failed',
@@ -150,7 +153,7 @@ const statusLabel = (t) => t?.waiting ? 'Needs input' : t?.launching
       interrupted: 'Interrupted',
       waiting: 'Needs input',
     }[t?.status] || 'Idle';
-const dotClass = (t) => 'dot ' + (isBusy(t) ? 'active-dot' : t?.status === 'done' ? 'completed-dot' : t?.error ? 'error-dot' : '');
+const dotClass = (t) => 'dot ' + (isBusy(t) ? 'active-dot' : flagged(t) ? 'flagged-dot' : t?.status === 'done' ? 'completed-dot' : t?.error ? 'error-dot' : '');
 const canStop = (t) => !t.observed && (t.status === 'running' || Boolean(t.launching && t.voiceId));
 const taskName = (t) => {
   const text = (t.brief?.text || t.previewContext?.text || t.previewLine || '').trim().split(/\n/)[0];
@@ -165,7 +168,7 @@ function paintList() {
     ? running + ' running' + (running >= limit ? ' · Studio is full' : '')
     : tasks.length + ' recent';
   const rows = byId('productionRows');
-  const signature = JSON.stringify(tasks.map((t) => [t.localId, t === task, taskName(t), statusLabel(t), t.history?.at(-1), t.progress, canStop(t), isBusy(t), t.status, t.error]));
+  const signature = JSON.stringify(tasks.map((t) => [t.localId, t === task, taskName(t), statusLabel(t), t.history?.at(-1), t.progress, canStop(t), isBusy(t), t.status, t.error, t.review?.status]));
   if (rows.dataset.signature === signature) return;
   rows.dataset.signature = signature;
   rows.replaceChildren(...[...tasks].reverse().map((t) => {
@@ -181,7 +184,7 @@ function paintList() {
     name.dir = 'auto';
     const stage = document.createElement('small');
     const percent = isBusy(t) && Number.isFinite(t.progress) ? ' · ' + Math.round(t.progress) + '%' : '';
-    stage.textContent = (t.result ? 'Export ready' : isBusy(t) ? t.history?.at(-1) || statusLabel(t) : statusLabel(t)) + percent;
+    stage.textContent = (flagged(t) ? 'Export ready · flagged' : t.result ? 'Export ready' : isBusy(t) ? t.history?.at(-1) || statusLabel(t) : statusLabel(t)) + percent;
     open.append(dot, name, stage);
     open.onclick = () => focus(t);
     li.append(open);
@@ -220,6 +223,7 @@ function paint() {
     task?.detail || (task?.launching ? 'Sending to Studio…' : 'Your next render will appear here.');
   byId('renderError').textContent = task?.error || '';
   byId('renderError').hidden = !task?.error;
+  paintFlag();
   byId('progressTab').hidden = !tasks.length;
   const history = task?.history || [];
   const title = task?.result ? 'Export ready' : history.at(-1) || 'Render status';
@@ -249,11 +253,33 @@ function paint() {
   byId('cancelTask').hidden = !task || !canStop(task);
   byId('watchResult').hidden = !task?.result;
   byId('jobLab').hidden = !task?.jobId;
+  // The review's evidence frames, kept with the render's job.
+  byId('reviewEvidence').hidden = !(task?.jobId && (flagged(task) || unreviewed(task) || task?.review?.notes?.length));
+  if (task?.jobId) byId('reviewEvidence').href = '/motion-lab/?review=' + encodeURIComponent(task.jobId);
   if (task?.jobId) byId('jobLab').href = '/motion-lab/?job=' + encodeURIComponent(task.jobId);
   paintList();
   document.dispatchEvent(new CustomEvent('clipseed:task', { detail: task }));
   // The tray dot shows the whole studio: amber while anything runs, otherwise the focused result.
   byId('renderDot').className = anyBusy ? 'dot active-dot' : dotClass(task);
+}
+function paintFlag() {
+  const box = byId('renderFlag'), review = task?.status === 'done' ? task.review : null;
+  const rows = review?.status === 'flagged' ? review.issues || [] : review?.notes || [];
+  box.hidden = !review || (review.status === 'verified' && !rows.length);
+  if (box.hidden) return;
+  box.className = review.status === 'verified' ? 'review-notes' : 'review-flag';
+  byId('renderFlagTitle').textContent = review.status === 'flagged'
+    ? 'The frame review flagged this video. It is saved; check it before posting.'
+    : review.status === 'unreviewed' ? 'The frame review could not run. The video is saved unchecked.'
+    : 'The frame review passed, with points it could not confirm:';
+  const lines = rows.length ? rows.map((row) => (row.passage ? 'Passage ' + row.passage + ': ' : row.view ? row.view + ': ' : '') + row.reason)
+    : review.reason ? [review.reason] : [];
+  byId('renderFlagList').replaceChildren(...lines.map((text) => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    li.dir = 'auto';
+    return li;
+  }));
 }
 function update(t) {
   if (!tracked(t)) return;
@@ -275,7 +301,7 @@ function dismiss(t) {
   persist();
   paint();
 }
-async function complete(t, result, jobId) {
+async function complete(t, result, jobId, review) {
   const rows = await loadExports().catch(() => []);
   if (!tracked(t)) return;
   const row = rows.find(r => result ? r.url === result : jobId && r.jobId === jobId);
@@ -289,7 +315,8 @@ async function complete(t, result, jobId) {
   t.progress = 100;
   t.reading = '';
   recordActivity(t, 'Export ready');
-  t.detail = 'The video is ready to play or download.';
+  t.review = review?.status ? { status: review.status, reason: review.reason, issues: review.issues, notes: review.notes } : undefined;
+  t.detail = flagged(t) ? 'The video is saved. The frame review flagged it: check it before posting.' : 'The video is ready to play or download.';
   t.result = row || { name: decodeURIComponent(result.split('/').at(-1)), url: result, jobId };
   t.jobId = jobId || row?.jobId;
   t.error = '';
@@ -359,7 +386,7 @@ async function poll(t) {
       return;
     }
     if (status === 'done') {
-      await complete(t, result, t.jobId);
+      await complete(t, result, t.jobId, state.review ?? job?.review);
       return;
     }
     if (t.waiting) t.detail += ' · Open Full Studio to review the batch.';
