@@ -4,10 +4,22 @@
   "name": "POPPY",
   "master": "sheet",
   "hero": "hero",
-  "styleNote": "POPPY is a cheerful claymation woman athlete made of plasticine with visible fingerprints and soft rounded shapes: brown hair in a high ponytail with a mint scrunchie, big expressive eyes, rosy cheeks, a big smile, a sage-green crop sports top, teal leggings, mint-and-white trainers.",
+  "styleNote": "POPPY is a cheerful claymation woman athlete made of plasticine with visible fingerprints and soft rounded shapes: brown hair in a high ponytail with a mint scrunchie, big expressive eyes, rosy cheeks, a gentle closed-mouth smile with lips together, a sage-green crop sports top, teal leggings, mint-and-white trainers.",
   "set": "A tiny pastel claymation home gym: peach walls, a mint yoga mat, a small wooden shelf with pastel dumbbells and potted plants, a rolled mat and a water bottle, soft studio light, handmade stop-motion feel, no people other than POPPY, no text or logos.",
   "render": "Claymation stop-motion style, plasticine with fingerprints, soft studio light",
   "motion": "A cheerful claymation woman with a brown ponytail, green top and teal leggings.",
   "subject": "The claymation woman",
-  "head": "POPPY's face and head with her ponytail"
+  "head": "POPPY's face and head with her ponytail",
+  "board": {
+    "image": "board",
+    "area": [
+      0.115,
+      0.105,
+      0.885,
+      0.69
+    ],
+    "caption": 1440,
+    "figure": "a cute, simple claymation mannequin with soft, rounded, toy-like proportions (a big round head, short limbs, smooth simple shapes, no detailed anatomy), made of warm cream-beige plasticine with fingerprints",
+    "accent": "bright teal clay (#1E7A72)"
+  }
 }

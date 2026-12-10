@@ -17,9 +17,9 @@ const titles: Record<string, string> = { gymmotion: "Gym Motion", gymcomic: "Gym
 
 function summary(shot: Record<string, unknown>) {
   const frames = Array.isArray(shot.frames) ? (shot.frames as { framing?: string; cue?: string }[]) : null;
-  const art = frames ? frames.map((f) => f.framing + (f.cue ? ` on “${f.cue}”` : "")).join(" → ") : Array.isArray(shot.art) ? shot.art.join(" + ") : shot.clip ? `${shot.view} clip` : shot.pose;
+  const art = frames ? frames.map((f) => f.framing + (f.cue ? ` on “${f.cue}”` : "")).join(" → ") : Array.isArray(shot.art) ? shot.art.join(" + ") : shot.kind === "board" ? `${shot.board} board` : shot.clip ? `${shot.view} clip` : shot.pose;
   const card = shot.card as Record<string, unknown> | undefined, choice = shot.choice as Record<string, string> | undefined;
-  const words = [shot.title, shot.exercise, shot.dose, shot.label, shot.headline, shot.cta, shot.value, shot.bubble, shot.caption, shot.myth && `${shot.myth} → ${shot.fact}`,
+  const words = [shot.title, shot.heading, shot.exercise, shot.dose, shot.label, shot.headline, shot.cta, shot.value, shot.bubble, shot.caption, shot.myth && `${shot.myth} → ${shot.fact}`,
     card && [card.label, card.value, card.from, card.text, Array.isArray(card.items) ? card.items.join(", ") : ""].filter(Boolean).join(" · "),
     choice && `${choice.ask}: A ${choice.a} / B ${choice.b}`]
     .filter((v): v is string => typeof v === "string" && !!v);

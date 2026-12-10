@@ -12,7 +12,7 @@ import { makeSegments } from "./segments.js";
 import { stageStoryAssets } from "../secondlook-art.js";
 import { stageStickAssets } from "../stickstory-art.js";
 import { stageChronicleAssets } from "../chronicle-art.js";
-import { stageGainScanAssets } from "../gainscan-art.js";
+import { stageGainScanAssets, stageGainScanBoard } from "../gainscan-art.js";
 import { preparePublic } from "../workspace.js";
 
 /** Герои заставки стикманов: первые два персонажа студии, которые встречаются в коде (нет таких — первые два из папки). */
@@ -81,7 +81,7 @@ export async function propsStage(ctx) {
   if (P.secondLook) stageStoryAssets(P.secondLook.art, publicDir);
   if (P.stickStory) stageStickAssets(P.stickStory.art, publicDir);
   if (P.chronicle) stageChronicleAssets(P.chronicle, publicDir);
-  if (P.gainScan) stageGainScanAssets(P.gainScan.clips, publicDir);
+  if (P.gainScan) { stageGainScanAssets(P.gainScan.clips, publicDir); stageGainScanBoard(P.gainScan.board, publicDir); }
 
   // 5. Props для Remotion
   const [width, height] = dims(P.format, P.quality);

@@ -29,7 +29,11 @@ export type BaseProps = {
   // Chronicle: the diorama sets and cut-out cast of this video (server/chronicle-art.js)
   chronicle?: import("./chronicle").ChronicleArt;
   // GainScan Variation 0: the animated clips of this reel (server/gainscan-art.js) with SCAN's head box on each
-  gainScan?: { character: { id: string; name: string }; clips: Record<string, { file: string; still: string; frames: number; fps: number; head: number[] | null }> };
+  gainScan?: { character: { id: string; name: string }; clips: Record<string, { file: string; still: string; frames: number; fps: number; head: number[] | null;
+    /** Hook targets by muscle (lowercase): the frame the hook freezes on and the muscle box there (fractions), or null. */
+    targets?: Record<string, { frame: number; box: number[] | null; head?: number[] }> }>;
+    /** Board shots: the character's empty board, its surface (fractions of the frame), the caption line and each figure's file. */
+    board?: { backdrop: string; area: number[]; caption?: number; figures: Record<string, string> } };
   stickStory?: { character: { id: string; name: string }; art: Record<string, { file: string; framing: string; scene: string; place: string; faces?: number[][] }> };
   // Gym Motion / Gym Comic: the registered artwork of the style's coach (public/<style>/<id>/pack.json)
   coach?: { id: string; name: string; style: string; kind: "cutout" | "panel"; poses: Record<string, { size: number[]; description: string; focus?: number[]; face?: number[] }> };

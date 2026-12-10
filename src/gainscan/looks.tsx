@@ -10,6 +10,15 @@ export type Rect = { x0: number; y0: number; x1: number; y1: number };
 export type Word = { text: string; active: boolean };
 export type TitleProps = { title: string; t: number; top: number; size: number };
 export type TagProps = { name?: string; value?: string; at: number; t: number; box: Rect; align: "left" | "right" };
+/** A board shot (server/board/gainscan.js): an explainer drawn on the character's board instead of a clip. */
+export type BoardShot = { kind: "board"; board: "muscles" | "compare" | "week" | "steps" | "points" | "fact"; heading: string; muscles?: string[];
+  view?: string; note?: string; wrong?: string[]; right?: string[]; days?: number[]; steps?: string[]; points?: string[]; value?: string;
+  cues?: string[]; figure?: string };
+/**
+ * `area` is the board's surface; `at` is when the shot starts and `reveal` when each item appears, in the order
+ * muscles, wrong then right lines, training days, steps, points, or the fact's value. `figure` is the muscles board's mannequin, on white.
+ */
+export type BoardProps = { shot: BoardShot; area: Rect; t: number; at: number; reveal: number[]; figure?: ReactNode; days: string[] };
 export type Look = {
   background: string;
   fonts: () => void;
@@ -23,8 +32,12 @@ export type Look = {
   Cut: FC<{ since: number }>;
   /** How the cut blends with the picture, when not normally (set here: inside the head cut-out it can only blend there). */
   cutBlend?: CSSProperties["mixBlendMode"];
+  /** The explainer drawn on the board of a board shot. Only looks whose character has a board image need it. */
+  Board?: FC<BoardProps>;
   /** Overlays that stay on screen; each one checks `avoid` (the head, the tag and the title). */
   Decor?: FC<{ t: number; avoid: (Rect | null)[] }>;
+  /** The hook's body scan (index.tsx, Lock): the sweep and bracket colours and the muscle label beside the brackets. */
+  lock?: { color: string; glow: string; label: (text: string) => ReactNode; size: (text: string) => [number, number] };
   end: {
     backdrop: string; // CSS filter for the blurred copy of the clip behind the card
     tint?: string; // a colour or gradient over that copy
@@ -129,6 +142,10 @@ const scan: Look = {
     WebkitTextStroke: `10px ${INK}`, paintOrder: "stroke fill", maxWidth: 940 }}>{activeAccent(words, joiner, { color: LIME })}</div>,
   Cut: ({ since }) => <SweepLine since={since} color={LIME} glow="rgba(200,255,0,.45)" />,
   Decor: ({ t, avoid }) => <><Brackets inset={44} size={86} t={t} /><Watermark avoid={avoid} /></>,
+  lock: { color: LIME, glow: "rgba(200,255,0,.5)", size: (text) => [170 + 24 * [...text].length, 70],
+    label: (text) => <div style={{ display: "inline-flex", alignItems: "center", gap: 12, ...lean, background: LIME, color: INK, padding: "8px 18px 4px",
+      font: `400 50px/1.05 ${DISPLAY}`, whiteSpace: "nowrap", boxShadow: "0 0 30px rgba(200,255,0,.45)" }}>
+      <span style={{ font: `700 26px/1 ${SANS}`, letterSpacing: "0.12em", opacity: 0.8 }}>TARGET</span>{text}</div> },
   end: {
     backdrop: "blur(34px) brightness(0.45)",
     frame: { border: `5px solid ${LIME}`, borderRadius: 34, boxShadow: "0 0 60px rgba(200,255,0,.35), 0 30px 80px rgba(0,0,0,.7)" },
@@ -172,6 +189,10 @@ const chrome: Look = {
   },
   caption: (words, joiner) => <div style={{ ...glass, borderRadius: 28, padding: "14px 30px", textAlign: "center", font: `700 60px/1.12 ${F1}`,
     color: C1.ink, maxWidth: 940 }}>{activeAccent(words, joiner, { color: C1.blue })}</div>,
+  lock: { color: C1.blue, glow: "rgba(31,91,255,.32)", size: (text) => [180 + 28 * [...text].length, 80],
+    label: (text) => <div style={{ display: "inline-flex", alignItems: "baseline", gap: 14, ...glass, borderRadius: 32, padding: "12px 26px", whiteSpace: "nowrap" }}>
+      <span style={{ font: `500 26px/1 ${F1}`, color: C1.grey, letterSpacing: "0.08em" }}>TARGET</span>
+      <span style={{ font: `700 46px/1.05 ${F1}`, color: C1.blue, letterSpacing: "-0.02em" }}>{text}</span></div> },
   Cut: ({ since }) => <SweepLine since={since} color={C1.blue} glow="rgba(31,91,255,.25)" thick={6} />,
   end: {
     backdrop: "blur(34px) brightness(1.05) saturate(0.9)", tint: "rgba(244,247,251,.55)",
@@ -186,8 +207,78 @@ const chrome: Look = {
 // ── Variation 2 · POPPY: claymation pastel home gym, chunky outlined stickers, Fredoka ────────────────────────────────
 const C2 = { cocoa: "#5A2E1E", teal: "#1E7A72", mint: "#BFE8D6" }, F2 = `Fredoka, ${CJK}`;
 const sticker: CSSProperties = { background: "#fff", border: `8px solid ${C2.cocoa}`, boxShadow: `0 12px 0 ${C2.cocoa}`, color: C2.cocoa };
+/** A board item popping in at `at`: hidden before, then a quick squash up to size. */
+const popIn = (t: number, at: number, turn = 0): CSSProperties =>
+  ({ opacity: clamp01((t - at) / 0.12), transform: `scale(${t < at ? 0 : 0.6 + 0.4 * pop((t - at) / 0.35)}) rotate(${turn}deg)` });
+const clayChip: CSSProperties = { display: "inline-block", border: `7px solid ${C2.cocoa}`, borderRadius: 40, padding: "12px 38px", whiteSpace: "nowrap" };
+const ClayBoard: FC<BoardProps> = ({ shot, area, t, at, reveal, figure, days }) => {
+  const w = area.x1 - area.x0, heading = shot.heading.split(/\s+/);
+  const body = (() => {
+    if (shot.board === "muscles") return <>
+      <div style={{ width: 620, height: 620, mixBlendMode: "multiply", ...popIn(t, at + 0.3) }}>{figure}</div>
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 22, marginTop: 6 }}>
+        {(shot.muscles ?? []).map((m, i) => <div key={i} style={{ ...clayChip, background: C2.teal, color: "#fff", font: `700 66px/1.1 ${F2}`,
+          boxShadow: `0 10px 0 ${C2.cocoa}`, ...popIn(t, reveal[i], i % 2 ? 2 : -3) }}>{m}</div>)}
+      </div>
+      {shot.note && <div style={{ font: `600 52px/1.15 ${F2}`, marginTop: 40, ...popIn(t, (reveal[reveal.length - 1] ?? at) + 0.35) }}>{shot.note}</div>}
+    </>;
+    if (shot.board === "compare") {
+      const wrong = shot.wrong ?? [], right = shot.right ?? [];
+      const card = (lines: string[], from: number, good: boolean) =>
+        <div style={{ width: w - 20, border: `7px solid ${C2.cocoa}`, borderRadius: 44, padding: "30px 26px 36px", background: good ? "#E6F6EE" : "#FFF3EA",
+          boxShadow: `0 10px 0 ${C2.cocoa}`, ...popIn(t, reveal[from] - 0.25, good ? 1.5 : -1) }}>
+          <div style={{ display: "inline-flex", width: 116, height: 116, borderRadius: "50%", border: `7px solid ${C2.cocoa}`, alignItems: "center",
+            justifyContent: "center", background: good ? C2.teal : "#F58B7A", color: "#fff", font: `700 78px/1 ${F2}` }}>{good ? "✓" : "✗"}</div>
+          {lines.map((line, i) => <div key={i} style={{ font: `600 58px/1.12 ${F2}`, marginTop: 24, ...popIn(t, reveal[from + i]) }}>{line}</div>)}
+        </div>;
+      return <div style={{ display: "flex", flexDirection: "column", gap: 44, alignItems: "center" }}>
+        {card(wrong, 0, false)}{card(right, wrong.length, true)}</div>;
+    }
+    if (shot.board === "week") {
+      const on = shot.days ?? [];
+      return <>
+        <div style={{ display: "flex", gap: 12, width: w, marginTop: 30 }}>
+          {days.map((d, i) => {
+            const k = on.indexOf(i + 1), lit = k >= 0 && t >= reveal[k], p = lit ? pop((t - reveal[k]) / 0.35) : 0;
+            return <div key={i} style={{ flex: 1, height: 300, borderRadius: 30, border: `7px solid ${C2.cocoa}`, display: "flex", flexDirection: "column",
+              alignItems: "center", justifyContent: "center", font: `700 64px/1 ${F2}`, background: lit ? C2.teal : "#FFF3EA", color: lit ? "#fff" : C2.cocoa,
+              boxShadow: lit ? `0 10px 0 ${C2.cocoa}` : undefined, transform: `translateY(${-24 * p}px) rotate(${-3 * p}deg)` }}>
+              {d}
+              {lit && <div style={{ width: 36, height: 36, borderRadius: "50%", background: C2.mint, border: `5px solid ${C2.cocoa}`, marginTop: 18 }} />}
+            </div>;
+          })}
+        </div>
+        {shot.note && <div style={{ font: `600 64px/1.15 ${F2}`, marginTop: 80, ...popIn(t, (reveal[reveal.length - 1] ?? at) + 0.35) }}>{shot.note}</div>}
+      </>;
+    }
+    if (shot.board === "fact") return <>
+      <div style={{ ...clayChip, borderRadius: 60, padding: "26px 60px", background: C2.teal, color: "#fff", boxShadow: `0 14px 0 ${C2.cocoa}`,
+        font: `700 ${[...(shot.value ?? "")].length > 5 ? 150 : 210}px/1 ${F2}`, ...popIn(t, reveal[0], -3) }}>{shot.value}</div>
+      {shot.note && <div style={{ font: `600 64px/1.15 ${F2}`, marginTop: 70, ...popIn(t, (reveal[0] ?? at) + 0.4) }}>{shot.note}</div>}
+    </>;
+    if (shot.board === "points") return <div style={{ display: "flex", flexDirection: "column", gap: 50, width: w, textAlign: "left" }}>
+      {(shot.points ?? []).map((line, i) => <div key={i} style={{ display: "flex", alignItems: "center", gap: 30, transformOrigin: "left center", ...popIn(t, reveal[i]) }}>
+        <div style={{ flex: "none", width: 70, height: 70, borderRadius: "50%", border: `7px solid ${C2.cocoa}`, background: C2.teal, boxShadow: `0 6px 0 ${C2.cocoa}` }} />
+        <div style={{ font: `600 66px/1.1 ${F2}` }}>{line}</div>
+      </div>)}
+    </div>;
+    return <div style={{ display: "flex", flexDirection: "column", gap: 52, width: w, textAlign: "left" }}>
+      {(shot.steps ?? []).map((line, i) => <div key={i} style={{ display: "flex", alignItems: "center", gap: 30, transformOrigin: "left center", ...popIn(t, reveal[i]) }}>
+        <div style={{ flex: "none", width: 124, height: 124, borderRadius: "50%", border: `7px solid ${C2.cocoa}`, background: C2.mint, display: "flex",
+          alignItems: "center", justifyContent: "center", font: `700 76px/1 ${F2}`, color: C2.teal, boxShadow: `0 8px 0 ${C2.cocoa}` }}>{i + 1}</div>
+        <div style={{ font: `600 62px/1.1 ${F2}` }}>{line}</div>
+      </div>)}
+    </div>;
+  })();
+  return <div style={{ ...abs, left: area.x0, top: area.y0, width: w, height: area.y1 - area.y0, display: "flex", flexDirection: "column",
+    alignItems: "center", justifyContent: "center", textAlign: "center", color: C2.cocoa }}>
+    <div style={{ font: `700 108px/1.05 ${F2}`, marginBottom: 56, ...popIn(t, at + 0.12, -1.5) }}>{lastAccent(heading, { color: C2.teal })}</div>
+    {body}
+  </div>;
+};
 const clay: Look = {
   background: "#FFD8C2",
+  Board: ClayBoard,
   fonts: () => loadFont("Fredoka", "Fredoka.ttf", "300 700"),
   Title: ({ title, t, top, size }) => {
     const p = pop(t / 0.45);
@@ -208,6 +299,10 @@ const clay: Look = {
   },
   caption: (words, joiner) => <div style={{ ...sticker, borderRadius: 40, padding: "12px 30px", textAlign: "center", font: `600 58px/1.15 ${F2}`, maxWidth: 940 }}>
     {activeAccent(words, joiner, { color: C2.teal })}</div>,
+  lock: { color: C2.teal, glow: "rgba(30,122,114,.35)", size: (text) => [170 + 28 * [...text].length, 110],
+    label: (text) => <div style={{ display: "inline-flex", alignItems: "baseline", gap: 12, ...sticker, borderRadius: 40, padding: "10px 26px", transform: "rotate(-3deg)", whiteSpace: "nowrap" }}>
+      <span style={{ font: `600 26px/1 ${F2}` }}>target</span>
+      <span style={{ font: `700 48px/1.05 ${F2}`, color: C2.teal }}>{text}</span></div> },
   Cut: ({ since }) => {
     if (since < 0 || since > 0.4) return null;
     const k = settle(since / 0.4);
@@ -248,6 +343,9 @@ const anime: Look = {
   },
   caption: (words, joiner) => <div style={{ textAlign: "center", font: `900 64px/1.15 ${N3}`, color: "#fff", WebkitTextStroke: `14px ${C3.night}`, paintOrder: "stroke fill", maxWidth: 940 }}>
     {activeAccent(words, joiner, { color: C3.pink })}</div>,
+  lock: { color: C3.pink, glow: "rgba(255,95,162,.45)", size: (text) => [160 + 22 * [...text].length, 84],
+    label: (text) => <div style={{ ...ribbon(C3.pink, C3.night), padding: "6px 22px", font: `400 54px/1.05 ${B3}`, whiteSpace: "nowrap" }}>
+      <span style={{ fontSize: 32, opacity: 0.85, marginRight: 12 }}>TARGET</span>{text}</div> },
   Cut: ({ since }) => {
     if (since < 0 || since > 0.3) return null;
     const k = since / 0.3;
@@ -290,6 +388,10 @@ const retro: Look = {
   },
   caption: (words, joiner) => <div style={{ background: "rgba(43,10,74,.85)", border: `6px solid ${C4.cyan}`, borderRadius: 14, padding: "12px 26px",
     textAlign: "center", font: `400 56px/1.15 ${R4}`, color: "#fff", maxWidth: 940 }}>{activeAccent(words, joiner, { color: C4.cyan })}</div>,
+  lock: { color: C4.cyan, glow: "rgba(255,43,214,.5)", size: (text) => [160 + 30 * [...text].length, 84],
+    label: (text) => <div style={{ display: "inline-flex", alignItems: "center", gap: 14, background: C4.magenta, color: "#fff", borderRadius: 10, padding: "8px 20px",
+      transform: "rotate(-3deg)", whiteSpace: "nowrap", boxShadow: "0 0 24px rgba(255,43,214,.6)" }}>
+      <span style={{ ...vhs, fontSize: 38 }}>TARGET</span><span style={{ font: `400 48px/1.05 ${R4}` }}>{text}</span></div> },
   Cut: ({ since }) => {
     if (since < 0 || since > 0.3) return null;
     const k = since / 0.3;
@@ -345,6 +447,10 @@ const pixel: Look = {
   },
   caption: (words, joiner) => <div style={{ ...dialog, padding: "16px 24px", textAlign: "left", font: `400 34px/1.6 ${P5}`, maxWidth: 940 }}>
     {activeAccent(words, joiner, { color: C5.yellow })}</div>,
+  lock: { color: "#FFFFFF", glow: "rgba(57,255,106,.6)", size: (text) => [70 + Math.max(260, 32 * [...text].length), 130],
+    label: (text) => <div style={{ display: "inline-block", ...dialog, padding: "14px 18px", whiteSpace: "nowrap" }}>
+      <div style={{ font: `400 20px/1.4 ${P5}`, color: C5.yellow }}>TARGET LOCKED</div>
+      <div style={{ font: `400 32px/1.4 ${P5}`, textTransform: "uppercase", color: C5.green }}>{text}</div></div> },
   Cut: ({ since }) => <SweepLine since={since} color={C5.green} glow="rgba(57,255,106,.35)" steps={10} thick={24} />,
   end: {
     backdrop: "blur(24px) brightness(0.45)", tint: "rgba(18,8,33,.5)",
@@ -383,6 +489,10 @@ const editorial: Look = {
   caption: (words, joiner) => <div style={{ background: "rgba(251,241,228,.92)", borderTop: `2px solid ${C6.ink}`, borderBottom: `2px solid ${C6.ink}`,
     padding: "12px 28px", textAlign: "center", font: `400 56px/1.15 'Fraunces Italic', ${S6}`, fontStyle: "italic", color: C6.ink, maxWidth: 940 }}>
     {activeAccent(words, joiner, { color: C6.terra })}</div>,
+  lock: { color: C6.terra, glow: "rgba(198,93,59,.22)", size: (text) => [50 + Math.max(110, 25 * [...text].length), 106],
+    label: (text) => <div style={{ display: "inline-block", ...page, padding: "12px 24px", whiteSpace: "nowrap" }}>
+      <div style={{ font: `600 22px/1.3 ${D6}`, letterSpacing: "0.18em", color: C6.olive }}>TARGET</div>
+      <div style={{ font: `600 46px/1.05 ${S6}`, color: C6.terra }}>{text}</div></div> },
   Cut: ({ since }) => {
     if (since < 0 || since > 0.6) return null;
     const k = settle(since / 0.6);
@@ -429,6 +539,11 @@ const gorilla: Look = {
   },
   caption: (words, joiner) => <div style={{ background: C7.navy, borderTop: `8px solid ${C7.orange}`, borderBottom: `8px solid ${C7.orange}`, padding: "12px 26px",
     textAlign: "center", font: `400 52px/1.15 ${A7}`, textTransform: "uppercase", color: "#fff", maxWidth: 940 }}>{activeAccent(words, joiner, { color: C7.orange })}</div>,
+  lock: { color: C7.orange, glow: "rgba(255,122,26,.45)", size: (text) => [56 + Math.max(90, 30 * [...text].length), 112],
+    label: (text) => <div style={{ display: "inline-block", background: "#fff", color: C7.navy, border: `8px solid ${C7.navy}`, boxShadow: `0 12px 0 ${C7.orange}`,
+      padding: "8px 18px", whiteSpace: "nowrap" }}>
+      <div style={{ font: `900 20px/1 ${N7}`, letterSpacing: "0.1em" }}>TARGET</div>
+      <div style={{ font: `400 38px/1.1 ${A7}`, textTransform: "uppercase", marginTop: 4 }}>{text}</div></div> },
   Cut: ({ since }) => {
     if (since < 0 || since > 0.3) return null;
     const k = since / 0.3;
@@ -475,6 +590,11 @@ const comic: Look = {
   },
   caption: (words, joiner) => <div style={{ background: "#fff", border: "8px solid #111", borderRadius: "50% / 42%", padding: "22px 44px", textAlign: "center",
     font: `700 52px/1.2 ${K8}`, color: "#111", maxWidth: 940 }}>{activeAccent(words, joiner, { color: C8.red })}</div>,
+  lock: { color: C8.red, glow: "rgba(255,212,0,.55)", size: (text) => [200 + 25 * [...text].length, 104],
+    label: (text) => <div style={{ display: "inline-flex", alignItems: "baseline", gap: 12, background: C8.cream, border: "8px solid #111", boxShadow: "10px 10px 0 #111",
+      padding: "8px 18px", transform: "rotate(-2deg)", whiteSpace: "nowrap" }}>
+      <span style={{ font: `700 26px/1 ${K8}`, color: "#111" }}>Target:</span>
+      <span style={{ font: `400 58px/1 ${G8}`, color: C8.red, WebkitTextStroke: "3px #111", paintOrder: "stroke fill" }}>{text}!</span></div> },
   Cut: ({ since }) => {
     if (since < 0 || since > 0.25) return null;
     return <div style={{ ...abs, inset: 0, border: "34px solid #111", opacity: 1 - since / 0.25 }} />;
@@ -516,6 +636,10 @@ const holo: Look = {
   },
   caption: (words, joiner) => <div style={{ textAlign: "center", font: `600 60px/1.15 ${S9}`, color: "#fff", textShadow: "0 0 24px rgba(139,92,246,.9), 0 2px 10px rgba(0,0,0,.8)", maxWidth: 940 }}>
     {activeAccent(words, joiner, { color: C9.teal })}</div>,
+  lock: { color: C9.teal, glow: "rgba(139,92,246,.55)", size: (text) => [190 + 30 * [...text].length, 82],
+    label: (text) => <div style={{ display: "inline-flex", alignItems: "baseline", gap: 14, ...holoGlass, borderRadius: 36, padding: "12px 26px", whiteSpace: "nowrap" }}>
+      <span style={{ font: `300 26px/1 ${S9}`, color: "#fff", letterSpacing: "0.12em" }}>TARGET</span>
+      <span style={{ ...gradText, font: `700 46px/1.05 ${S9}` }}>{text}</span></div> },
   Cut: ({ since }) => {
     if (since < 0 || since > 0.6) return null;
     const k = settle(since / 0.6);

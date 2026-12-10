@@ -39,15 +39,14 @@ export function readNewPanels(value, registered) {
   });
 }
 
-function writeSpec(spec) {
-  const file = comicSpecFile();
+function writeSpec(spec, file) {
   const temp = file + "." + process.pid + ".tmp";
   fs.writeFileSync(temp, JSON.stringify(spec, null, 1) + "\n");
   fs.renameSync(temp, file);
 }
 
-async function pack(task, args, log) {
-  await run(task.job ?? task, PYTHON, ["scripts/muapi_pack.py", comicSpecFile(), ...args], (line) => line.trim() && log(line.trim()), 0);
+async function pack(task, file, args, log) {
+  await run(task.job ?? task, PYTHON, ["scripts/muapi_pack.py", file, ...args], (line) => line.trim() && log(line.trim()), 0);
 }
 
 async function review(panel, file, task) {
@@ -83,44 +82,55 @@ async function review(panel, file, task) {
  * Draws the requested panels with the character's asset pipeline and registers the ones that pass review.
  * Returns the ids that could not be drawn, with a reason the storyboard writer can act on.
  */
-export async function drawNewPanels(panels, task, log = () => {}) {
+// A kit names the pack being extended: its spec file, the noun for the log, the review of a new drawing,
+// and what the spec keeps about an accepted one. Gym Motion's food and object pictures use their own kit (motion-props.js).
+const comicKit = {
+  specFile: comicSpecFile, noun: "panel", review,
+  entry: (p) => ({ aspect: p.aspect, focus: [0.5, 0.3], description: p.description, prompt: p.prompt }),
+  accept(entry, checked) {
+    const face = checked.face ?? FALLBACK_FACE;
+    return { ...entry, face, focus: [Math.round((face[0] + face[2]) * 50) / 100, Math.round((face[1] + face[3]) * 50) / 100] };
+  },
+};
+
+export async function drawNewPanels(panels, task, log = () => {}, kit = comicKit) {
   if (!panels.length) return [];
-  const spec = JSON.parse(fs.readFileSync(comicSpecFile(), "utf8"));
+  const specFile = kit.specFile(), noun = kit.noun;
+  const spec = JSON.parse(fs.readFileSync(specFile, "utf8"));
   const out = path.join(PUBLIC, spec.style, spec.character);
   // Pending until the review accepts it, so an interrupted run never leaves unchecked art registered. A pending
   // drawing left by an interrupted run is redrawn, because its prompt may have changed.
   for (const p of panels) {
     if (spec.poses[p.id]?.pending) fs.rmSync(path.join(out, p.id + ".webp"), { force: true });
-    spec.poses[p.id] = { aspect: p.aspect, focus: [0.5, 0.3], description: p.description, prompt: p.prompt, pending: true };
+    spec.poses[p.id] = { ...kit.entry(p), pending: true };
   }
-  writeSpec(spec);
+  writeSpec(spec, specFile);
   throwIfStopped(task);
-  log(`drawing ${panels.length} new panel${panels.length > 1 ? "s" : ""}: ${panels.map((p) => p.id).join(", ")}`);
+  log(`drawing ${panels.length} new ${noun}${panels.length > 1 ? "s" : ""}: ${panels.map((p) => p.id).join(", ")}`);
   try {
-    await pack(task, ["--only", panels.map((p) => p.id).join(",")], log);
+    await pack(task, specFile, ["--only", panels.map((p) => p.id).join(",")], log);
   } catch (error) {
     if (task?.cancelled) throw error;
-    log("panel drawing failed: " + error.message);
+    log(noun + " drawing failed: " + error.message);
   }
   const failed = [];
-  const current = JSON.parse(fs.readFileSync(comicSpecFile(), "utf8"));
+  const current = JSON.parse(fs.readFileSync(specFile, "utf8"));
   for (const p of panels) {
     throwIfStopped(task);
     const file = path.join(out, p.id + ".webp");
-    const checked = fs.existsSync(file) ? await review(p, file, task) : { ok: false, problem: "the artwork service did not return it" };
+    const checked = fs.existsSync(file) ? await kit.review(p, file, task) : { ok: false, problem: "the artwork service did not return it" };
     if (!checked.ok) {
       fs.rmSync(file, { force: true });
       delete current.poses[p.id];
       failed.push({ id: p.id, problem: checked.problem });
-      log(`panel ${p.id} rejected: ${checked.problem}`);
+      log(`${noun} ${p.id} rejected: ${checked.problem}`);
       continue;
     }
-    const face = checked.face ?? FALLBACK_FACE;
     delete current.poses[p.id].pending;
-    current.poses[p.id] = { ...current.poses[p.id], face, focus: [Math.round((face[0] + face[2]) * 50) / 100, Math.round((face[1] + face[3]) * 50) / 100] };
-    log(`panel ${p.id} added` + (checked.unreviewed ? " (not reviewed: " + checked.unreviewed.slice(0, 80) + ")" : ""));
+    current.poses[p.id] = kit.accept(current.poses[p.id], checked);
+    log(`${noun} ${p.id} added` + (checked.unreviewed ? " (not reviewed: " + checked.unreviewed.slice(0, 80) + ")" : ""));
   }
-  writeSpec(current);
-  await pack(task, ["--manifest-only"], log);
+  writeSpec(current, specFile);
+  await pack(task, specFile, ["--manifest-only"], log);
   return failed;
 }

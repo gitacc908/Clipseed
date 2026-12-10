@@ -1,0 +1,41 @@
+{
+ "style": "gymmotion",
+ "character": "props",
+ "name": "Props",
+ "kind": "cutout",
+ "background": [
+  248,
+  240,
+  224
+ ],
+ "maxSize": 700,
+ "master": "banana",
+ "styleNote": "Use the reference image only for its illustration style: modern flat vector illustration for motion graphics, geometric simplified shapes, NO outlines, flat fills with one subtle shade tone, clean edges. Do not draw the banana. Draw ONE new subject alone, centered, filling about 75% of the frame, on a plain solid warm off-white background (#F8F0E0). Every part of the subject is clearly darker or more saturated than the background; white or cream parts get a light grey or tan tone. No people, no hands, no text, no numbers, no logos, no table, no floor shadow. The subject:",
+ "poses": {
+  "banana": {
+   "aspect": "1:1",
+   "description": "a ripe yellow banana",
+   "prompt": "One ripe yellow banana, slightly curved, with a small brown stem tip. Style: modern flat vector illustration for motion graphics, geometric simplified shapes, NO outlines, flat fills with one subtle shade tone, clean edges, like a premium explainer animation. Plain solid warm off-white background (#F8F0E0), no shadow, no text, centered, the banana fills about 75% of the frame."
+  },
+  "rice-chicken-plate": {
+   "aspect": "1:1",
+   "description": "a plate of white rice, grilled chicken and green vegetables",
+   "prompt": "A single round white plate holding a mound of white rice, sliced golden grilled chicken breast and bright green broccoli and beans, seen from a three-quarter top angle."
+  },
+  "double-cheeseburger": {
+   "aspect": "1:1",
+   "description": "a tall double cheeseburger with two patties and melted cheese",
+   "prompt": "A single tall double cheeseburger with a sesame bun, two brown beef patties, melted yellow cheese slices, lettuce and pickles, seen from the front."
+  },
+  "noon-sandwich": {
+   "aspect": "1:1",
+   "description": "a deli sandwich with lettuce, tomato and ham on sliced bread",
+   "prompt": "A single deli sandwich cut in half on the diagonal, with tan bread, green lettuce, red tomato and pink ham, seen from a slight three-quarter angle."
+  },
+  "toast-with-honey": {
+   "aspect": "1:1",
+   "description": "a slice of golden toast drizzled with amber honey",
+   "prompt": "A single slice of golden-brown toast with glossy amber honey drizzled across it in ribbons, seen from a slight top-down angle."
+  }
+ }
+}

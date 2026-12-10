@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { gainscanCode, gainscanPrompt, parseGainScanBoard } from "../server/board/gainscan.js";
-import { gainscanCharacter, loopCut, loopMode, motionPrompt, negativePrompt, unionBox } from "../server/gainscan-art.js";
+import { gainscanAssets, gainscanBoardAssets, gainscanCharacter, loopCut, loopMode, motionPrompt, negativePrompt, peakFrame, targetKey, unionBox } from "../server/gainscan-art.js";
 import { fillWorkflow, videoModel, videoProvider, videoStatus } from "../server/video-provider.js";
 import { NEEDS } from "../server/requirements.js";
 import { STYLES } from "../server/styles.js";
@@ -24,7 +24,7 @@ const shot = (extra) => ({ view: "side", pose: "SCAN stands beside a plyo box.",
 const board = {
   title: "Strong hips, stronger lifts",
   shots: [
-    shot({ kind: "coach", label: "Hips first", cue: "squat" }),
+    { kind: "hook", from: 2, muscle: "Glutes" },
     shot({ kind: "exercise", exercise: "Banded glute bridge", dose: "3x15", cue: "fifteen" }),
     shot({ kind: "exercise", exercise: "Banded hip extension", dose: "3x10/side" }),
     shot({ kind: "end", view: "front", headline: "Scan your progress", cta: "Try GainScan free" }),
@@ -46,13 +46,25 @@ test("the storyboard parser keeps valid boards and rejects invented doses, wrong
   const { title, shots } = parseGainScanBoard(answer(board), { text });
   assert.equal(title, "Strong hips, stronger lifts");
   assert.equal(shots[0].title, title);
-  assert.deepEqual(shots.map((s) => s.kind), ["coach", "exercise", "exercise", "end"]);
+  assert.deepEqual(shots.map((s) => s.kind), ["hook", "exercise", "exercise", "end"]);
+  // The hook borrows exercise shot 2's design, so the clip library hands it the same clip.
+  for (const k of ["exercise", "view", "pose", "motion"]) assert.equal(shots[0][k], shots[1][k], k);
+  assert.equal(shots[0].muscle, "Glutes");
   assert.equal(shots[1].dose, "3x15");
   assert.equal(shots[2].dose, "3x10/side");
   const fails = (rows, pattern, t = board.title) => assert.throws(() => parseGainScanBoard(answer({ title: t, shots: rows }), { text }), pattern);
   fails(board.shots.slice(0, 3), /exactly 4 shots/);
   fails([...board.shots.slice(0, 3), shot({ kind: "exercise", exercise: "Plank" })], /must be the "end" shot/);
-  fails([shot({ kind: "end", headline: "x", cta: "y" }), ...board.shots.slice(1)], /kind must be "exercise" or "coach"/);
+  fails([shot({ kind: "end", headline: "x", cta: "y" }), ...board.shots.slice(1)], /first passage must be the hook shot/);
+  fails([shot({ kind: "coach", label: "Hips first" }), ...board.shots.slice(1)], /first passage must be the hook shot/);
+  fails([{ kind: "hook", from: 4, muscle: "Glutes" }, ...board.shots.slice(1)], /"from" 4 must be the passage number of an exercise shot/);
+  fails([{ kind: "hook", from: 1, muscle: "Glutes" }, ...board.shots.slice(1)], /"from" 1 must be/);
+  fails([{ kind: "hook", from: 2 }, ...board.shots.slice(1)], /add muscle/);
+  fails([board.shots[0], { ...board.shots[1], kind: "hook", from: 3, muscle: "Glutes" }, ...board.shots.slice(2)], /kind must be "exercise" or "coach"/);
+  // A first passage that is itself an exercise opens the same way when it names the muscle.
+  const own = parseGainScanBoard(answer({ ...board, shots: [shot({ kind: "exercise", exercise: "Squat", muscle: "Quads" }), ...board.shots.slice(1)] }), { text }).shots[0];
+  assert.equal(own.kind, "exercise");
+  assert.equal(own.muscle, "Quads");
   fails([board.shots[0], { ...board.shots[1], dose: "4x12" }, ...board.shots.slice(2)], /does not say/);
   fails([board.shots[0], { ...board.shots[1], dose: "heavy" }, ...board.shots.slice(2)], /needs a number/);
   fails([board.shots[0], { ...board.shots[1], cue: "bananas" }, ...board.shots.slice(2)], /one exact word/);
@@ -65,7 +77,7 @@ test("the storyboard parser keeps valid boards and rejects invented doses, wrong
   const kept = parseGainScanBoard(answer(extra), { text }).shots[1];
   assert.equal(kept.anchor, "His shoulders stay on the floor.");
   assert.equal(kept.oneWay, true);
-  assert.equal(parseGainScanBoard(answer({ ...board, shots: [{ ...board.shots[0], oneWay: true }, ...board.shots.slice(1)] }), { text }).shots[0].oneWay, undefined);
+  assert.equal(parseGainScanBoard(answer({ ...board, shots: [...board.shots.slice(0, 2), { ...board.shots[2], kind: "coach", label: "Hips", oneWay: true }, board.shots[3]] }), { text }).shots[2].oneWay, undefined);
 });
 
 test("Wan is told only what happens: exercises as steady reps, the action first, the don'ts in the negative prompt", () => {
@@ -195,4 +207,50 @@ test("Variation 0 keeps SCAN's storyboard prompt", () => {
   assert.match(prompt, /^You are directing "GainScan Variation 0"/);
   assert.match(prompt, /All shots take place in one gym: /);
   assert.match(prompt, /Studio adds a lime sets × reps tag, the exercise name and captions/);
+});
+
+test("the hook freezes on the frame furthest from the pose and keys targets by muscle", () => {
+  // Four 2-pixel frames: the pose, a small move, the peak of the rep, and back near the pose.
+  const gray = Uint8Array.from([10, 10, 20, 12, 200, 90, 15, 10]);
+  assert.equal(peakFrame(gray, 2), 2);
+  assert.equal(targetKey("  Rear Delts "), "rear delts");
+});
+
+test("a character with a board can explain on it: board shots play no clip", () => {
+  const poppy = gainscanCharacter("poppy");
+  assert.ok(poppy.board && fs.existsSync(path.join("public", poppy.board.file)) && poppy.board.area.length === 4);
+  assert.equal(gainscanCharacter().board, null);
+  const passages = [lines[0], lines[1], "Your glutes do the lifting here, so train them twice a week.", lines[3]];
+  const params = { theme: "gainscan2", text: passages.join("\n\n") };
+  assert.match(gainscanPrompt(params), /board shot/);
+  assert.doesNotMatch(gainscanPrompt({ theme: "gainscan", text }), /board shot/);
+  const withBoard = (row) => ({ title: board.title, shots: [board.shots[0], board.shots[1], row, board.shots[3]] });
+  const muscles = { kind: "board", board: "muscles", heading: "What it works", muscles: ["Glutes"], view: "back", cues: ["glutes"] };
+  const { shots } = parseGainScanBoard(answer(withBoard(muscles)), params);
+  assert.deepEqual(shots[2], muscles);
+  // Only spoken numbers, only exact cue words, and never without a board, first, last or twice in a row.
+  assert.throws(() => parseGainScanBoard(answer(withBoard({ ...muscles, heading: "3 muscles" })), params), /number/);
+  assert.throws(() => parseGainScanBoard(answer(withBoard({ ...muscles, cues: ["hips"] })), params), /exact word/);
+  assert.throws(() => parseGainScanBoard(answer(withBoard({ kind: "board", board: "compare", heading: "Fix it", wrong: ["Ribs up"], right: [] })), params), /right/);
+  assert.throws(() => parseGainScanBoard(answer(withBoard(muscles)), { ...params, theme: "gainscan" }), /no board shots/);
+  const week = { kind: "board", board: "week", heading: "Twice a week", days: [5, 2] };
+  assert.throws(() => parseGainScanBoard(answer({ title: board.title, shots: [board.shots[0], board.shots[1], { ...board.shots[1], dose: undefined, cue: undefined }, week] }), { ...params, gainscanCta: false }), /last passage/);
+  assert.deepEqual(parseGainScanBoard(answer(withBoard(week)), params).shots[2].days, [2, 5]);
+  const five = { ...params, text: [...passages.slice(0, 3), passages[2], passages[3]].join("\n\n") };
+  assert.throws(() => parseGainScanBoard(answer({ title: board.title, shots: [board.shots[0], board.shots[1], muscles, week, board.shots[3]] }), five), /follow each other/);
+  // Any explanation fits a points or fact board; a spoken compound number may be shown.
+  const rest = { ...params, text: [passages[0], passages[1], "Give them forty-eight hours of rest, because muscle grows between sessions.", passages[3]].join("\n\n") };
+  const fact = { kind: "board", board: "fact", heading: "Rest", value: "48 h", note: "between sessions", cues: ["hours"] };
+  assert.deepEqual(parseGainScanBoard(answer(withBoard(fact)), rest).shots[2], fact);
+  assert.throws(() => parseGainScanBoard(answer(withBoard({ ...fact, value: "72 h" })), rest), /number/);
+  const points = { kind: "board", board: "points", heading: "Why rest", points: ["Muscle grows after", "Not during"] };
+  assert.deepEqual(parseGainScanBoard(answer(withBoard(points)), rest).shots[2], points);
+  // The built scene is a storyboard whose board shot has no clip, and the render gets the board image.
+  const built = shots.map(({ pose: _p, motion: _m, anchor: _a, oneWay: _o, from: _f, ...rest }, i) => (rest.kind === "board" ? rest : { ...rest, clip: String(i).repeat(32) }));
+  const scene = inspectScene(gainscanCode(built), "gainscan2");
+  assert.equal(scene.kind, "storyboard");
+  assert.equal(scene.shots[2].board, "muscles");
+  assert.deepEqual(gainscanAssets([built[2]]), {});
+  assert.deepEqual(gainscanBoardAssets(built, "poppy"), { backdrop: "gainscan/poppy/board.png", area: poppy.board.area, caption: poppy.board.caption, figures: {} });
+  assert.equal(gainscanBoardAssets([built[1]], "poppy"), undefined);
 });

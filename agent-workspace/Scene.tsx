@@ -1,157 +1,115 @@
-// Clipseed artwork review ea0551b5c927950321353a3b564a4e2a3b3bdccfe5c2dc3550ac8eaf01469d80
 import type { FC } from "react";
 import type { BaseProps } from "../src/types";
-import { ChalkGym, type GymShot } from "../src/chalkgym";
-
-const shots: GymShot[] = [
+import { GymMotion, type MotionShot } from "../src/gymmotion";
+const shots: MotionShot[] = [
   {
-    "view": "rack",
-    "title": "Look at his depth",
-    "cue": "depth",
-    "exercise": "goblet-squat-04e0ae17de",
-    "phase": "middle",
-    "fromPhase": "start",
-    "rackVisible": false,
-    "reps": [
-      0,
-      0
-    ]
+    "kind": "title",
+    "pose": "think",
+    "headline": "6 p.m. lift, noon fuel",
+    "accent": "noon",
+    "props": [
+      "noon-sandwich"
+    ],
+    "cue": "noon"
   },
   {
-    "view": "muscles",
-    "title": "The glutes: barely working",
-    "cue": "The glutes",
-    "exercise": "goblet-squat-04e0ae17de",
-    "labels": [
-      "Glutes"
-    ],
-    "marks": [
-      "glutes"
-    ],
-    "highlight": [
-      "glutes"
-    ]
+    "kind": "stat",
+    "pose": "squat",
+    "headline": "Legs quit by set three",
+    "value": "6h",
+    "unit": "since eating",
+    "cue": "six"
   },
   {
-    "view": "muscles",
-    "title": "Glutes extend a bent hip",
-    "cue": "extend the hip",
-    "exercise": "goblet-squat-crease-below-knee",
-    "labels": [
-      "Glutes"
+    "kind": "pose",
+    "pose": "point",
+    "headline": "The fix: easy carbs",
+    "accent": "carbs",
+    "tags": [
+      "easy carbs",
+      "sized to timing"
     ],
-    "marks": [
-      "glutes"
-    ],
-    "highlight": [
-      "glutes"
-    ]
+    "cue": "carbs"
   },
   {
-    "view": "muscles",
-    "title": "What a goblet squat trains",
-    "cue": "quads",
-    "exercise": "goblet-squat-04e0ae17de",
-    "labels": [
-      "Quads",
-      "Glutes",
-      "Adductors",
-      "Upper back"
+    "kind": "pose",
+    "pose": "deadlift",
+    "headline": "Hard sets run on carbs",
+    "accent": "carbs",
+    "tags": [
+      "fuel: carbs",
+      "sandwich: gone"
     ],
-    "marks": [
-      "quads",
-      "glutes",
-      "adductors",
-      "upper back"
-    ],
-    "highlight": [
-      "quads",
-      "glutes",
-      "adductors",
-      "upper-back"
-    ]
+    "cue": "carbs"
   },
   {
-    "view": "rack",
-    "title": "Hip crease below the top of the knee",
-    "cue": "below the top of your knee",
-    "exercise": "goblet-squat-crease-below-knee",
-    "phase": "end",
-    "fromPhase": "start",
-    "rackVisible": false,
-    "reps": [
-      0,
-      0
-    ]
-  },
-  {
-    "view": "rack",
-    "title": "Bell at your chest keeps you upright",
-    "cue": "bell at your chest",
-    "exercise": "goblet-squat-crease-below-knee",
-    "phase": "end",
-    "rackVisible": false,
-    "reps": [
-      0,
-      0
-    ]
-  },
-  {
-    "view": "illustration",
-    "title": "Back tucks under? Stop just above it",
-    "cue": "lower back tucks under",
-    "exercise": "goblet-back-tuck-vs-neutral-card"
-  },
-  {
-    "view": "illustration",
-    "title": "Heels lift? Widen your stance a touch",
-    "cue": "heels lift",
-    "exercise": "goblet-heel-lift-vs-flat-side-card",
-    "marks": [
-      "heels lift",
-      "widen"
-    ]
-  },
-  {
-    "view": "log",
-    "title": "Add load, not range",
-    "cue": "sixteen",
-    "exercise": "goblet-squat-crease-below-knee",
-    "neutral": true,
-    "labels": [
-      "Step",
-      "Load",
-      "Reps"
+    "kind": "stat",
+    "pose": "talk",
+    "headline": "Hours away? Real meal",
+    "value": "2–3h",
+    "unit": "out: real meal",
+    "props": [
+      "rice-chicken-plate"
     ],
-    "marks": [
-      "sixteen",
-      "twenty"
-    ],
-    "loads": [
-      1,
-      2
-    ],
-    "loadLabels": [
-      "16 kg",
-      "20 kg"
-    ],
-    "values": [
-      10,
-      10
-    ]
+    "cue": "meal"
   },
   {
-    "view": "rack",
-    "title": "20 kg, crease below knee, 10 reps",
-    "cue": "ten reps",
-    "exercise": "goblet-squat-crease-below-knee",
-    "fromPhase": "end",
-    "rackVisible": false,
-    "reps": [
-      9,
-      10
-    ]
+    "kind": "show",
+    "pose": "point",
+    "headline": "Minutes out? Go small",
+    "props": [
+      "banana",
+      "toast-with-honey"
+    ],
+    "items": [
+      "Banana",
+      "Toast + honey"
+    ],
+    "cue": "small"
+  },
+  {
+    "kind": "stat",
+    "pose": "think",
+    "headline": "Double cheeseburger?",
+    "value": "40 min",
+    "unit": "before leg day",
+    "props": [
+      "double-cheeseburger"
+    ],
+    "cue": "cheeseburger"
+  },
+  {
+    "kind": "pose",
+    "pose": "squat",
+    "headline": "Fat digests slowly",
+    "accent": "slowly",
+    "tags": [
+      "fat = slow",
+      "still there"
+    ],
+    "cue": "slowly"
+  },
+  {
+    "kind": "show",
+    "pose": "thumbsup",
+    "headline": "Noon sandwich? Banana at 5",
+    "props": [
+      "banana"
+    ],
+    "items": [
+      "Banana at 5"
+    ],
+    "cue": "banana"
+  },
+  {
+    "kind": "steps",
+    "pose": "point",
+    "headline": "Check the clock first",
+    "items": [
+      "Hours away: real meal",
+      "Minutes away: banana"
+    ],
+    "cue": "clock"
   }
 ];
-
-export const Scene: FC<BaseProps> = (props) => <ChalkGym {...props} shots={shots} />;
+export const Scene: FC<BaseProps> = (props) => <GymMotion {...props} shots={shots} />;

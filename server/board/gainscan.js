@@ -10,11 +10,14 @@ import { recordCheck } from "../runlog.js";
 import { artworkCheckpoint } from "../artwork-review.js";
 import { splitText } from "../pipeline/segments.js";
 import { readBoardJSON } from "./artwork-repair.js";
-import { GAINSCAN_VIEWS, drawGainScanShots, gainscanCharacter } from "../gainscan-art.js";
+import { BOARD_VIEWS, GAINSCAN_VIEWS, drawGainScanFigures, drawGainScanShots, gainscanCharacter, locateTarget } from "../gainscan-art.js";
 import { gainscanLook } from "../gainscan-looks.js";
 import { videoModel } from "../video-provider.js";
 
-export const GAINSCAN_KINDS = ["exercise", "coach", "end"];
+export const GAINSCAN_KINDS = ["exercise", "coach", "board", "end"];
+// A board shot explains on the character's board instead of playing a clip (characters with a board image only).
+export const BOARD_TYPES = ["muscles", "compare", "week", "steps", "points", "fact"];
+const MAX_BOARDS = 2;
 
 const tidy = (s) => (typeof s === "string" ? s.trim().replace(/\s+/gu, " ") : "");
 const size = (s) => [...s].reduce((n, ch) => n + (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(ch) ? 2 : 1), 0);
@@ -46,10 +49,12 @@ function spoken(word, line, name, i) {
 // Number words a narrator may use for sets and reps, so a tag can be checked against what is said.
 const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
   thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, eighteen: 18, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60 };
-const numbersIn = (line) => new Set([
-  ...(line.match(/\d+/g) ?? []).map(Number),
-  ...(line.toLowerCase().match(/\p{L}+/gu) ?? []).map((w) => NUMBER_WORDS[w]).filter(Boolean),
-]);
+const numbersIn = (line) => {
+  const words = (line.toLowerCase().match(/\p{L}+/gu) ?? []).map((w) => NUMBER_WORDS[w]);
+  // "forty-eight" is 48 as well as 40 and 8.
+  const compound = words.flatMap((n, i) => (n >= 20 && n % 10 === 0 && words[i + 1] < 10 ? [n + words[i + 1]] : []));
+  return new Set([...(line.match(/\d+/g) ?? []).map(Number), ...words.filter(Boolean), ...compound]);
+};
 /** A dose tag may only show numbers the passage says (any language may use digits; English number words also count). */
 function doseOf(value, line, i) {
   const dose = text(value, 12, "dose", i, true);
@@ -63,6 +68,16 @@ function doseOf(value, line, i) {
 
 const noCta = (params) => params.gainscanCta === false;
 
+const BOARD_PROMPT = (character) => `- board shot: a passage that explains instead of showing a movement plays no clip. It shows a full-screen explainer board in ${character.name}'s medium, without ${character.name}; Studio draws its words and reveals them one by one, so a board shot has no pose or motion. Every passage without an exercise to perform is a board shot: which muscle does the work, a mistake against its fix, how often to train, a setup checklist, why something works, or one fact or number to remember. Pick the type that fits; "points" and "fact" fit any explanation:
+  {"kind":"board","board":"muscles","heading":"≤ 20 chars","muscles":["1–2 muscle names as viewers say them, ≤ 14 chars each, e.g. Glutes"],"view":"${BOARD_VIEWS.join("|")} (the side of the body those muscles are on)","note":"optional ≤ 30 chars"}
+  {"kind":"board","board":"compare","heading":"≤ 20 chars","wrong":["1–2 mistakes, ≤ 20 chars each"],"right":["the fix for each, ≤ 20 chars each"]}
+  {"kind":"board","board":"week","heading":"≤ 20 chars","days":[2,5],"note":"optional ≤ 30 chars"} — days are the training days of one week, 1 = Monday … 7 = Sunday.
+  {"kind":"board","board":"steps","heading":"≤ 20 chars","steps":["2–3 short cues in order, ≤ 24 chars each"]}
+  {"kind":"board","board":"points","heading":"≤ 20 chars","points":["1–3 short reasons or facts, ≤ 24 chars each"]} — unnumbered lines, for why something works or what to remember.
+  {"kind":"board","board":"fact","heading":"≤ 20 chars","value":"≤ 8 chars, one big word or number from the passage, e.g. 48 h, 2x, Slow","note":"optional ≤ 30 chars"}
+  Optional "cues": one exact passage word per revealed item, in order (muscles, then wrong and right lines, the training days, the steps, the points, or the fact's value). Board text is in the narration language, says only what the passage says, and shows only numbers the passage says aloud.
+`;
+
 function boardPrompt(lines, character, params, look) {
   return `You are directing "${look.label}", a vertical 9:16 workout reel for the GainScan app (AI body scans, workout log and progress photos).
 Every shot is a 5-second looping video clip of the style's recurring character ${character.name}: ${character.note}
@@ -70,11 +85,12 @@ All shots take place in one ${look.id === "gainscan" ? "gym" : "set"}: ${charact
 Studio draws each shot's first frame from your "pose", then an image-to-video model (Wan 2.2) animates it from your "motion" for 5 seconds. An exercise clip shows the exercise as slow, continuous reps and loops where the body is back in the pose, so the motion describes ONE full rep that starts and ends exactly in the pose. The animator does whatever words it reads and handles one simple, repeating movement well; it fails at sequences and at stopping. Studio adds ${look.overlay}, the exercise name and captions; never put words in the art.
 Return JSON only: {"title":"…","shots":[...]} with one shot per passage, in order.
 - title: ≤ 28 characters, the hook shown at the top of the first shot (e.g. "Strong hips, stronger lifts"). Use the narration language.
+- hook shot (the FIRST passage only, always): {"kind":"hook","from":N,"muscle":"≤ 16 chars, the muscle or body part the reel trains, as viewers say it, e.g. Glutes, Rear delts, Core"}. The reel opens on the clip of exercise shot N (the 1-based passage number of an exercise shot later in this board; pick the most dynamic, eye-catching exercise), started mid-rep: the picture freezes at the peak of the rep while a body scan locks onto that muscle and the title slams in, then the reps play on. Studio reuses that shot's clip, so a hook shot has no pose or motion of its own. If the first passage is itself an exercise passage, make it a normal exercise shot with "muscle" added instead; it then opens the same way.
 - exercise shot: {"kind":"exercise","exercise":"≤ 28 chars, the exercise name as viewers know it","view":"${GAINSCAN_VIEWS.join("|")}","pose":"the start position for the illustrator, ≤ 260 chars","motion":"one full rep for the animator, ≤ 200 chars","anchor":"what stays still or planted through the rep, ≤ 100 chars","dose":"optional, ≤ 12 chars, e.g. 3x12, 3x10/side, 30s","cue":"optional word"}
 - coach shot: {"kind":"coach","label":"optional ≤ 24 chars, e.g. Brace first","view":"…","pose":"…","motion":"…","cue":"optional word"} for a hook, a tip or a mistake: ${character.name} makes one simple whole-arm gesture or stays in a pose with a small movement (a nod, pointing at the equipment, a thumbs-up, a flex, hands on hips, a slow breath).
-${noCta(params) ? "" : `- end shot (the LAST passage only, always): {"kind":"end","headline":"≤ 26 chars, e.g. Scan your progress","cta":"≤ 22 chars, e.g. Try GainScan free","view":"front|three-quarter","pose":"…","motion":"…"} — ${character.name} stands confidently (arms crossed, a nod, pointing up at the headline, holding a phone with a blank glowing screen).
+${character.board ? BOARD_PROMPT(character) : ""}${noCta(params) ? "" : `- end shot (the LAST passage only, always): {"kind":"end","headline":"≤ 26 chars, e.g. Scan your progress","cta":"≤ 22 chars, e.g. Try GainScan free","view":"front|three-quarter","pose":"…","motion":"…"} — ${character.name} stands confidently (arms crossed, a nod, pointing up at the headline, holding a phone with a blank glowing screen).
 `}Rules:
-- Exactly one shot per passage, in order. ${noCta(params) ? "Every passage is exercise or coach; there is no end card, so the last passage is a coach shot for the takeaway (or an exercise)." : "The last passage is the end shot; every other passage is exercise or coach."}
+- Exactly one shot per passage, in order. The first passage is the hook shot (or an exercise shot with "muscle"). ${noCta(params) ? "Every other passage is exercise or coach; there is no end card, so the last passage is a coach shot for the takeaway (or an exercise)." : "The last passage is the end shot; every other passage is exercise or coach."}${character.board ? ` A passage between them may be a board shot instead: at most ${MAX_BOARDS} per reel, never two in a row,. A passage that explains is always a board shot, never a coach shot; keep coach shots for ${character.name} showing a piece of equipment or a position.` : ""}
 - pose: name the equipment and how it is used (e.g. "lying on his back, knees bent, feet flat, a purple mini-band just above the knees"). One person only. The pose is the stable position every rep starts from and returns to (standing, lying, seated, a plank or a dead hang), never a mid-movement or in-between position. Pick the view that shows the joint that moves: side for hinges, bridges, squats, lunges, split squats, step-ups and push-ups; front for lateral and overhead work; three-quarter otherwise. The moving limbs must travel across the picture, never toward or away from the camera (arms reaching forward in a front view came out wrong). Bodyweight, bands, dumbbells, kettlebells, a box, a bench, a pull-up bar or rings only.
 - motion: one full rep, out and back, starting and ending exactly in the pose, in one or two short present-tense sentences with "he" or "she", never the name: what moves, which way, to which end point, and the way back, e.g. "He bends his elbows to lower both dumbbells to the sides of his chest, then presses them straight back up until his arms are extended."
   Say only what happens. Never name a movement that must not happen, not even with "no", "never" or "without" ("no jumping", "without sitting up"): the animator acts out every movement it reads.
@@ -97,11 +113,82 @@ function negationFree(value, name, i) {
   if (m) throw Error(`Shot ${i + 1}: ${name} "${value}" says what must not happen ("${m[0]}"). The animator acts out every movement it reads, negated or not: describe only what happens and what stays still.`);
 }
 
-function shotOf(row, line, i, last, endCard = true) {
+/** Board text may only show numbers the passage says. */
+function saidNumbers(values, line, i) {
+  const said = numbersIn(line);
+  const shown = values.flatMap((v) => (String(v).match(/\d+/g) ?? []).map(Number));
+  if (shown.some((n) => !said.has(n))) throw Error(`Shot ${i + 1}: the board shows a number the passage does not say. Use only numbers from the narration.`);
+}
+function list(value, min, max, size, name, i) {
+  if (!Array.isArray(value) || value.length < min || value.length > max) throw Error(`Shot ${i + 1}: ${name} must be a list of ${min}–${max} short texts.`);
+  return value.map((v) => text(v, size, name, i));
+}
+function boardShot(row, line, i) {
+  if (!BOARD_TYPES.includes(row.board)) throw Error(`Shot ${i + 1}: board must be one of ${BOARD_TYPES.join(", ")}.`);
+  const shot = { kind: "board", board: row.board, heading: text(row.heading, 20, "heading", i) };
+  let items = 0;
+  if (row.board === "muscles") {
+    shot.muscles = list(row.muscles, 1, 2, 14, "muscles", i);
+    if (!BOARD_VIEWS.includes(row.view)) throw Error(`Shot ${i + 1}: a muscles board needs "view": ${BOARD_VIEWS.join(" or ")}.`);
+    shot.view = row.view;
+    items = shot.muscles.length;
+  }
+  if (row.board === "compare") {
+    shot.wrong = list(row.wrong, 1, 2, 20, "wrong", i);
+    shot.right = list(row.right, 1, 2, 20, "right", i);
+    if (shot.wrong.length !== shot.right.length) throw Error(`Shot ${i + 1}: give one fix in "right" for each mistake in "wrong".`);
+    items = shot.wrong.length + shot.right.length;
+  }
+  if (row.board === "week") {
+    const days = Array.isArray(row.days) ? [...new Set(row.days)].sort((a, b) => a - b) : [];
+    if (!days.length || days.length > 6 || !days.every((d) => Number.isInteger(d) && d >= 1 && d <= 7))
+      throw Error(`Shot ${i + 1}: days must list 1–6 training days as numbers from 1 (Monday) to 7 (Sunday).`);
+    shot.days = days;
+    items = days.length;
+  }
+  if (row.board === "steps") {
+    shot.steps = list(row.steps, 2, 3, 24, "steps", i);
+    items = shot.steps.length;
+  }
+  if (row.board === "points") {
+    shot.points = list(row.points, 1, 3, 24, "points", i);
+    items = shot.points.length;
+  }
+  if (row.board === "fact") {
+    shot.value = text(row.value, 8, "value", i);
+    items = 1;
+  }
+  if (row.board === "muscles" || row.board === "week" || row.board === "fact") {
+    const note = text(row.note, 30, "note", i, true);
+    if (note) shot.note = note;
+  }
+  saidNumbers([shot.heading, shot.note ?? "", ...(shot.muscles ?? []), ...(shot.wrong ?? []), ...(shot.right ?? []), ...(shot.steps ?? []), ...(shot.points ?? []), shot.value ?? ""], line, i);
+  if (row.cues != null) {
+    if (!Array.isArray(row.cues) || row.cues.length !== items) throw Error(`Shot ${i + 1}: cues must be ${items} passage words, one per revealed item, or left out.`);
+    shot.cues = row.cues.map((w) => spoken(w, line, "cue", i) ?? "");
+    if (shot.cues.some((w) => !w)) throw Error(`Shot ${i + 1}: every cue must be one exact word from its passage.`);
+  }
+  return shot;
+}
+
+function shotOf(row, line, i, last, endCard = true, canBoard = false) {
   if (!row || typeof row !== "object") throw Error(`Shot ${i + 1} is missing.`);
   if (!endCard) last = false;
   if (last && row.kind !== "end") throw Error(`Shot ${i + 1}: the last passage must be the "end" shot.`);
-  if (!last && !["exercise", "coach"].includes(row.kind)) throw Error(`Shot ${i + 1}: kind must be "exercise" or "coach" (only the last passage is "end").`);
+  if (i === 0 && row.kind === "hook") {
+    // The hook borrows a later exercise shot's design (and so its clip): parseGainScanBoard copies it in.
+    const from = Number(row.from);
+    if (!Number.isInteger(from)) throw Error(`Shot 1: the hook needs "from", the passage number of the exercise shot it opens on.`);
+    return { kind: "hook", from, muscle: text(row.muscle, 16, "muscle", i) };
+  }
+  if (i === 0 && !(row.kind === "exercise" && tidy(row.muscle)))
+    throw Error(`Shot 1: the first passage must be the hook shot {"kind":"hook","from":N,"muscle":"…"} (or an exercise shot with "muscle").`);
+  if (row.kind === "board") {
+    if (!canBoard) throw Error(`Shot ${i + 1}: this style has no board shots. Use "exercise" or "coach".`);
+    if (last || i === 0) throw Error(`Shot ${i + 1}: a board shot cannot be the first or the last passage.`);
+    return boardShot(row, line, i);
+  }
+  if (!last && !["exercise", "coach"].includes(row.kind)) throw Error(`Shot ${i + 1}: kind must be "exercise"${canBoard ? ', "coach" or "board"' : ' or "coach"'} (only the first passage is "hook" and only the last is "end").`);
   const views = row.kind === "end" ? ["front", "three-quarter"] : GAINSCAN_VIEWS;
   const shot = { kind: row.kind, view: views.includes(row.view) ? row.view : row.kind === "end" ? "front" : "three-quarter",
     pose: text(row.pose, 260, "pose", i), motion: text(row.motion, 240, "motion", i) };
@@ -114,6 +201,7 @@ function shotOf(row, line, i, last, endCard = true) {
     if (row.oneWay === true) shot.oneWay = true;
     const dose = doseOf(row.dose, line, i);
     if (dose) shot.dose = dose;
+    if (i === 0) shot.muscle = text(row.muscle, 16, "muscle", i);
   }
   if (row.kind === "coach") {
     const label = text(row.label, 24, "label", i, true);
@@ -139,7 +227,20 @@ export function parseGainScanBoard(answer, params) {
   const data = readBoardJSON(answer);
   if (!Array.isArray(data?.shots) || data.shots.length !== lines.length) throw Error(`Return exactly ${lines.length} shots, one per passage.`);
   const title = text(data.title, 28, "title", 0);
-  const shots = data.shots.map((row, i) => shotOf(row, lines[i], i, i === lines.length - 1, !noCta(params)));
+  const canBoard = !!gainscanCharacter(gainscanLook(params.theme).character).board;
+  const shots = data.shots.map((row, i) => shotOf(row, lines[i], i, i === lines.length - 1, !noCta(params), canBoard));
+  const boards = shots.flatMap((s, i) => (s.kind === "board" ? [i] : []));
+  if (boards.length > MAX_BOARDS) throw Error(`Use at most ${MAX_BOARDS} board shots in a reel; make the others exercise or coach shots.`);
+  if (boards.some((i) => i === shots.length - 1)) throw Error(`Shot ${shots.length}: a board shot cannot be the last passage.`);
+  if (boards.some((i, k) => k && i === boards[k - 1] + 1)) throw Error(`Shots ${boards.join(" and ")}: two board shots cannot follow each other.`);
+  if (shots[0].kind === "hook") {
+    const source = shots[shots[0].from - 1];
+    if (shots[0].from < 2 || source?.kind !== "exercise")
+      throw Error(`Shot 1: "from" ${shots[0].from} must be the passage number of an exercise shot in this board.`);
+    // The hook plays the same design, so the clip library hands it the same clip.
+    const { pose, motion, view, exercise, anchor, oneWay } = source;
+    shots[0] = { ...shots[0], exercise, view, pose, motion, ...(anchor ? { anchor } : {}), ...(oneWay ? { oneWay } : {}) };
+  }
   // The hook title rides on the first shot, so the scene stays a plain storyboard.
   shots[0] = { ...shots[0], title };
   return { title, shots };
@@ -154,10 +255,21 @@ export function gainscanCode(shots) {
 
 /** Replace each shot's pose and motion with its animated clip. The design stays in the clip's library record. */
 async function animate(board, task, onStage, character) {
-  const { ids, cost, reused } = await drawGainScanShots(board.shots, task, onStage, (m) => task.log?.push(m), character);
-  const shots = board.shots.map(({ pose: _p, motion: _m, anchor: _a, oneWay: _o, ...rest }, i) => ({ ...rest, clip: ids[i] }));
-  task.log?.push(`GainScan · ${shots.length} clips (${reused} reused), stills by Codex, motion by ${videoModel().label}, $${cost.toFixed(2)}`);
-  return { shots, cost };
+  const note = (m) => task.log?.push(m);
+  // A hook shot plays a later exercise shot's clip and a board shot plays none, so only the other shots are drawn
+  // and animated. A muscles board gets its figure instead.
+  const drawn = board.shots.filter((s) => s.kind !== "hook" && s.kind !== "board");
+  const figures = await drawGainScanFigures(board.shots, task, onStage, note, character);
+  const made = await drawGainScanShots(drawn, task, onStage, note, character);
+  let k = 0;
+  const ids = board.shots.map((s) => (s.kind === "hook" || s.kind === "board" ? null : made.ids[k++]));
+  board.shots.forEach((s, i) => { if (s.kind === "hook") ids[i] = ids[s.from - 1]; });
+  const first = board.shots[0];
+  if (first?.muscle) await locateTarget(ids[0], first.muscle, first.exercise, task, onStage, gainscanCharacter(character), note);
+  const shots = board.shots.map(({ pose: _p, motion: _m, anchor: _a, oneWay: _o, from: _f, ...rest }, i) =>
+    rest.kind === "board" ? { ...rest, ...(figures[i] ? { figure: figures[i] } : {}) } : { ...rest, clip: ids[i] });
+  note(`GainScan · ${drawn.length} clips (${made.reused} reused), stills by Codex, motion by ${videoModel().label}, $${made.cost.toFixed(2)}`);
+  return { shots, cost: made.cost };
 }
 
 /** Storyboard, stills and clips for locked narration. All are cached, so a retry reuses them. */

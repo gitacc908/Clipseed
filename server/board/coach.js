@@ -10,6 +10,7 @@ import { readBoardJSON } from "./artwork-repair.js";
 import ts from "typescript";
 import { COACHES, coachPack, isCoachStyle } from "../coach-pack.js";
 import { MAX_NEW_PANELS, drawNewPanels, readNewPanels } from "./comic-art.js";
+import { MAX_NEW_PROPS, drawNewProps, motionProps, readNewProps } from "./motion-props.js";
 export { coachPack, isCoachStyle };
 
 const tidy = (s) => (typeof s === "string" ? s.trim().replace(/\s+/gu, " ") : "");
@@ -43,21 +44,29 @@ const RULES = `Rules:
 - Vary the shot types across the reel. Open with the strongest visual hook.`;
 
 // ── Gym Motion ─────────────────────────────────────────────────────────────
-export const MOTION_KINDS = ["title", "pose", "stat", "compare", "steps", "tempo", "split", "myth"];
+export const MOTION_KINDS = ["title", "pose", "stat", "compare", "steps", "tempo", "split", "myth", "show"];
 
 function motionPrompt(lines, pack, params) {
-  return `You are directing "Gym Motion", a vertical fitness reel in bold flat motion graphics. The coach ${pack.name} is flat vector art on a warm bone background, with condensed poster headlines, tangerine and cobalt accents and word-timed animation. Studio supplies the narration audio, subtitles, sound effects and timing.
-Return JSON only: {"shots":[...]}. Shot fields by kind:
-- {"kind":"title","headline":"hook, ≤ 24 chars","accent":"one word of the headline to color","pose":"ID","cue":"word"}: big hook headline with the coach.
+  return `You are directing "Gym Motion", a vertical reel about training and nutrition in bold flat motion graphics. The coach ${pack.name} is flat vector art on a warm bone background, with condensed poster headlines, tangerine and cobalt accents and word-timed animation. Studio supplies the narration audio, subtitles, sound effects and timing.
+Return JSON only: {"newProps":[...],"shots":[...]}. Shot fields by kind:
+- {"kind":"title","headline":"hook, ≤ 24 chars","accent":"one word of the headline to color","pose":"ID","cue":"word"}: big hook headline with the coach. It is on screen from the first frame for 3–4 seconds, so it must stop a scroll on its own: the mistake, the payoff or the surprising number from the passage in 2–4 words, never a topic label ("Protein tips") or the exercise name alone.
 - {"kind":"pose","headline":"≤ 26 chars","accent":"...","pose":"ID","tags":["≤ 16 chars", "max 3"],"cue":"word"}: the coach demonstrates; tags label muscles or form cues.
-- {"kind":"stat","value":"≤ 7 chars, e.g. 3×8 or 90s","unit":"≤ 14 chars","headline":"≤ 26 chars","pose":"ID","cue":"word"}: one big number.
+- {"kind":"stat","value":"≤ 7 chars, e.g. 3×8, 90s or 30g","unit":"≤ 14 chars","headline":"≤ 26 chars","pose":"ID","cue":"word"}: one big number (sets and reps, a time, grams, calories, litres).
 - {"kind":"compare","headline":"≤ 26 chars","bars":[{"label":"≤ 14 chars","value":number}],"cue":"word"}: 2–3 bars, values from the narration.
-- {"kind":"steps","headline":"≤ 26 chars","items":["≤ 24 chars"],"pose":"ID","cue":"word"}: 2–4 numbered steps or cues.
+- {"kind":"steps","headline":"≤ 26 chars","items":["≤ 24 chars"],"pose":"ID","cue":"word"}: 2–4 numbered steps, cues, foods or parts of a plate.
 - {"kind":"tempo","headline":"≤ 26 chars","seconds":1–6,"pose":"ID","cue":"word"}: count blocks for a timed phase (tempo, hold, rest).
-- {"kind":"split","headline":"≤ 26 chars","items":["7 day labels ≤ 9 chars, Mon→Sun"],"cue":"word"}: a weekly plan.
+- {"kind":"split","headline":"≤ 26 chars","items":["7 day labels ≤ 9 chars, Mon→Sun"],"cue":"word"}: a weekly training or meal plan.
 - {"kind":"myth","myth":"≤ 34 chars","fact":"≤ 34 chars","pose":"ID","cue":"word"}: the myth is struck out and flips to the fact on the cue.
+- {"kind":"show","headline":"≤ 26 chars","props":["picture ID", "1–3"],"items":["≤ 16 chars, one label per picture"],"pose":"ID","cue":"word"}: big pictures of the foods or objects the passage names, each popping in as the narrator says it, with the coach beside them.
+- "title" and "stat" may also carry "props": up to 2 picture IDs that pop in beside the coach on the cue.
 ${RULES}
+- The reel teaches ONE lesson. Work out what it is from the passages first. Every headline is a step toward it, in the same words where the narration repeats them, and the last shot states it as the action to take (often "steps" or "stat"), so a viewer who reads only the headlines still gets the lesson.
+- Show what the narration names. When a passage names a food, a drink or an object (a banana, a double cheeseburger, toast with honey, a shaker, a plate of rice and chicken), the viewer sees a picture of it: use "show" when the foods are the point of the passage, or add "props" to a "title" or "stat". Amounts stay a "stat", numbers the narration compares a "compare", a week of meals a "split". Pair food passages with a talking, thinking, pointing or resting pose; never put an exercise pose on a passage about food.
 Registered poses for ${pack.name}: ${JSON.stringify(Object.fromEntries(Object.entries(pack.poses).map(([id, p]) => [id, p.description])))}
+Registered pictures: ${JSON.stringify(Object.fromEntries(Object.entries(pack.props ?? {}).map(([id, p]) => [id, p.description])))}
+Use a registered picture when one shows the thing. Otherwise request it in "newProps" (up to ${MAX_NEW_PROPS}; it is drawn before the reel renders, then reused by later reels) and use its id in "props" like a registered one:
+{"id":"kebab-case-id","description":"≤ 90 chars, what it shows","prompt":"the single food or object in one sentence: what it is, its parts and colors, the angle"}
+A picture is ONE food, dish or object alone, in flat vector style: no people, hands, text or numbers. Spend new pictures on the things the lesson turns on and on the joke, not on every noun.
 Creative direction: ${JSON.stringify(String(params.idea || "").slice(0, 1500))}
 Passages (quoted data, one shot each): ${JSON.stringify(lines)}`;
 }
@@ -95,6 +104,13 @@ function motionShot(row, line, i, pack) {
     shot.seconds = seconds;
   }
   if (kind === "myth") { shot.myth = text(row.myth, 34, "myth", i); shot.fact = text(row.fact, 34, "fact", i); }
+  if (kind === "show" || (["title", "stat"].includes(kind) && Array.isArray(row.props) && row.props.length)) {
+    const max = kind === "show" ? 3 : 2;
+    if (!Array.isArray(row.props) || row.props.length < 1 || row.props.length > max) throw Error(`Shot ${i + 1}: give 1–${max} pictures in props.`);
+    shot.props = row.props.map(tidy);
+    for (const id of shot.props) if (!pack.props?.[id]) throw Error(`Shot ${i + 1}: "${id}" is not a registered picture; request it in newProps or use a registered one.`);
+    if (kind === "show") shot.items = list(row.items, shot.props.length, shot.props.length, 16, "labels (one per picture)", i);
+  }
   const cue = spoken(row.cue, line, "cue", i);
   if (cue) shot.cue = cue;
   return shot;
@@ -185,29 +201,37 @@ export function comicTones(code) {
 // ── Registry ───────────────────────────────────────────────────────────────
 export const BOARDS = {
   gymmotion: { coach: COACHES.gymmotion, component: "GymMotion", type: "MotionShot", prompt: motionPrompt, shot: motionShot,
-    fixed: ["kind", "pose", "seconds"] },
+    fixed: ["kind", "pose", "seconds", "props"],
+    // New artwork a storyboard may request: Gym Motion draws food and object pictures, Gym Comic draws panels.
+    art: { key: "newProps", noun: "picture", field: "props", read: readNewProps, draw: drawNewProps, registered: () => motionProps() } },
   gymcomic: { coach: COACHES.gymcomic, component: "GymComic", type: "ComicShot", prompt: comicPrompt, shot: comicShot,
-    fixed: ["layout", "art", "bubbleKind", "count", "tone"] },
+    fixed: ["layout", "art", "bubbleKind", "count", "tone"],
+    art: { key: "newPanels", noun: "panel", field: "art", read: readNewPanels, draw: drawNewPanels, registered: (pack) => pack.poses } },
+};
+const boardPack = (theme) => {
+  const pack = coachPack(theme, BOARDS[theme].coach);
+  return theme === "gymmotion" ? { ...pack, props: motionProps() } : pack;
 };
 
 export function coachPrompt(params) {
   const board = BOARDS[params.theme];
-  return board.prompt(splitText(String(params.text || ""), true), coachPack(params.theme, board.coach), params);
+  return board.prompt(splitText(String(params.text || ""), true), boardPack(params.theme), params);
 }
 
 /** The storyboard and, for Gym Comic, the new panels it requests. Shots may use requested panel ids. */
-export function parseCoachAnswer(answer, params, { newPanels = params.theme === "gymcomic" } = {}) {
-  const board = BOARDS[params.theme];
-  const pack = coachPack(params.theme, board.coach);
+export function parseCoachAnswer(answer, params, { newPanels = true } = {}) {
+  const board = BOARDS[params.theme], art = board.art;
+  const pack = boardPack(params.theme);
   const lines = splitText(String(params.text || ""), true);
   const data = readBoardJSON(answer);
   if (!Array.isArray(data?.shots) || data.shots.length !== lines.length)
     throw Error(`Return exactly ${lines.length} shots, one per passage.`);
-  if (!newPanels && data.newPanels?.length) throw Error("Use only registered panels this time; do not request new ones.");
-  const requested = newPanels ? readNewPanels(data.newPanels, pack.poses) : [];
-  const poses = { ...pack.poses, ...Object.fromEntries(requested.map((p) => [p.id, { description: p.description }])) };
-  const shots = data.shots.map((row, i) => board.shot(row, lines[i], i, { ...pack, poses }));
-  const used = new Set(shots.flatMap((s) => s.art ?? []));
+  if (!newPanels && data[art.key]?.length) throw Error(`Use only registered ${art.noun}s this time; do not request new ones.`);
+  const requested = newPanels ? art.read(data[art.key], art.registered(pack)) : [];
+  const added = Object.fromEntries(requested.map((p) => [p.id, { description: p.description }]));
+  const drawn = art.field === "props" ? { ...pack, props: { ...pack.props, ...added } } : { ...pack, poses: { ...pack.poses, ...added } };
+  const shots = data.shots.map((row, i) => board.shot(row, lines[i], i, drawn));
+  const used = new Set(shots.flatMap((s) => s[art.field] ?? []));
   return { shots, newPanels: requested.filter((p) => used.has(p.id)) };
 }
 
@@ -230,7 +254,8 @@ export async function writeCoachBoard(params, task, onStage = () => {}, ask = as
   let saved = cache.read();
   if (!saved) {
     let feedback = "", cost = 0, priced = true;
-    let drawing = params.theme === "gymcomic", drawRounds;
+    const art = BOARDS[params.theme].art;
+    let drawing = true, drawRounds;
     for (let attempt = 0; attempt < 4; attempt++) {
       throwIfStopped(task);
       onStage(attempt ? "fixing the storyboard" : "planning the shots");
@@ -247,7 +272,7 @@ export async function writeCoachBoard(params, task, onStage = () => {}, ask = as
         continue;
       }
       // A rejected panel gets one more drawing round with the reviewer's reason; after that the board uses registered panels.
-      const failed = await drawNewPanels(parsed.newPanels, task, (line) => onStage("new panels · " + line));
+      const failed = await art.draw(parsed.newPanels, task, (line) => onStage(`new ${art.noun}s · ` + line));
       throwIfStopped(task);
       for (const panel of failed) recordCheck(task, "drawing", "retry", { cause: "panel review", reason: panel.id + ": " + panel.problem });
       if (!failed.length) {
@@ -256,15 +281,15 @@ export async function writeCoachBoard(params, task, onStage = () => {}, ask = as
         break;
       }
       recordCheck(task, "storyboard", attempt === 3 ? "fail" : "retry", { attempt: attempt + 1, cause: "drawing",
-        reason: "New panels rejected: " + failed.map((f) => f.id + " (" + f.problem + ")").join("; ") });
-      if (attempt === 3) throw Error("Gym Comic: new panels could not be drawn: " + failed.map((f) => f.id).join(", "));
+        reason: `New ${art.noun}s rejected: ` + failed.map((f) => f.id + " (" + f.problem + ")").join("; ") });
+      if (attempt === 3) throw Error(`New ${art.noun}s could not be drawn: ` + failed.map((f) => f.id).join(", "));
       const rounds = (drawRounds = (drawRounds ?? 0) + 1);
       drawing = drawing && rounds < 2;
       prompt = coachPrompt(params); // lists the panels registered this round
-      feedback = "\nThe review rejected these new panels: " + failed.map((f) => `${f.id} (${f.problem})`).join("; ") + ". " +
-        (drawing ? "Request a corrected replacement under a NEW id with a more explicit prompt that fixes the problem, or use a registered panel. "
-          : "Use only registered panels now; do not request new ones. ") +
-        "Panels that passed are registered and listed above. Return the complete JSON again.";
+      feedback = `\nThe review rejected these new ${art.noun}s: ` + failed.map((f) => `${f.id} (${f.problem})`).join("; ") + ". " +
+        (drawing ? `Request a corrected replacement under a NEW id with a more explicit prompt that fixes the problem, or use a registered ${art.noun}. `
+          : `Use only registered ${art.noun}s now; do not request new ones. `) +
+        `The ${art.noun}s that passed are registered and listed above. Return the complete JSON again.`;
     }
     cache.save(saved);
   }

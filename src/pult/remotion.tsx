@@ -181,6 +181,13 @@ export const Sequence: React.FC<{ from?: number; durationInFrames?: number; layo
   return layout === "none" ? inner : <AbsoluteFill style={style}>{inner}</AbsoluteFill>;
 };
 
+// Стоп-кадр, как Freeze в Remotion: пока active, дети видят кадр frame вместо текущего (GainScan: хук на пике повтора).
+export const Freeze: React.FC<{ frame: number; active?: boolean | ((f: number) => boolean); children?: React.ReactNode }> = ({ frame, active = true, children }) => {
+  const now = useCurrentFrame();
+  const on = typeof active === "function" ? active(now) : active;
+  return on ? <FrameCtx.Provider value={frame}>{children}</FrameCtx.Provider> : <>{children}</>;
+};
+
 type ImgProps = React.ImgHTMLAttributes<HTMLImageElement> & { maxRetries?: number; delayRenderTimeoutInMilliseconds?: number; pauseWhenLoading?: boolean };
 export const Img: React.FC<ImgProps> = ({ maxRetries: _r, delayRenderTimeoutInMilliseconds: _t, pauseWhenLoading: _p, ...rest }) => <img {...rest} />;
 

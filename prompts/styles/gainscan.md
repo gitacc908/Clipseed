@@ -10,7 +10,7 @@ import type { BaseProps } from "../src/types";
 import { GainScanReel, type GainScanShot } from "../src/gainscan";
 
 const shots: GainScanShot[] = [
-  { kind: "coach", title: "Strong hips, stronger lifts", label: "Hips first", view: "three-quarter", clip: "<library id>" },
+  { kind: "hook", title: "Strong hips, stronger lifts", exercise: "Banded glute bridge", muscle: "Glutes", view: "side", clip: "<library id>" },
   { kind: "exercise", exercise: "Banded glute bridge", dose: "3x15", cue: "fifteen", view: "side", clip: "<library id>" },
   { kind: "exercise", exercise: "Banded hip extension", dose: "3x10", view: "side", clip: "<library id>" },
   { kind: "end", headline: "Scan your progress", cta: "Try GainScan free", view: "front", clip: "<library id>" },
@@ -20,18 +20,34 @@ export const Scene: FC<BaseProps> = (props) => <GainScanReel {...props} shots={s
 
 ## Writing the narration
 
-Teach one practical training goal: a muscle, a weak point, a skill, or a home or gym session. Use 2–4 exercises. Give each exercise its own short paragraph. Name it, give one form cue the viewer can check mid-rep, and say the dose aloud when it helps ("three sets of twelve"). An opening paragraph may hook with the payoff or a common mistake. The last paragraph is always a short call to action for GainScan. Tracking those sets and scanning progress photos shows whether the plan is working. Keep that close to one or two sentences. Never promise medical results, body-fat readings or guaranteed results. GainScan gives visual progress estimates, not a diagnosis.
+Teach one practical training goal: a muscle, a weak point, a skill, or a home or gym session. Use 2–4 exercises. Give each exercise its own short paragraph. Name it, give one form cue the viewer can check mid-rep, and say the dose aloud when it helps ("three sets of twelve"). Open with a one-line hook of about 8–12 words (3–4 seconds aloud) on the payoff or a common mistake; the reel opens on its most striking exercise while the scan locks onto the trained muscle. The last paragraph is always a short call to action for GainScan. Tracking those sets and scanning progress photos shows whether the plan is working. Keep that close to one or two sentences. Never promise medical results, body-fat readings or guaranteed results. GainScan gives visual progress estimates, not a diagnosis.
 
 Keep the reel short. Every paragraph becomes one paid clip, so up to six paragraphs and about 30 seconds of narration is the target.
 
 ## Storyboard fields
 
 - `title` (first shot only, ≤ 28 characters): the hook shown at the top of the first shot. The last word is drawn in lime.
+- `kind: "hook"` (the first passage, always): `from` (the passage number of a later exercise shot) and `muscle` (≤ 16, the muscle the reel trains, e.g. Glutes, Side delts). The reel opens on that exercise's clip, so the hook needs no clip of its own. A first passage that is itself an exercise is an exercise shot with `muscle` added, and it opens the same way.
 - `kind: "exercise"`: `exercise` (≤ 28), `view` (side, front or three-quarter), `pose` (the start position for the illustrator), `motion` (one full rep for the animator), `anchor` (what stays still through the rep), optional `oneWay`, optional `dose` (≤ 12, like 3x12, 3x10/side or 30s) and optional `cue` (the passage word that reveals the tag).
-- `kind: "coach"`: SCAN demonstrates or gestures for a hook, tip or mistake. Optional `label` (≤ 24), `view`, `pose`, `motion`, `cue`.
+- `kind: "coach"`: SCAN demonstrates or gestures for a tip or mistake. Optional `label` (≤ 24), `view`, `pose`, `motion`, `cue`.
 - `kind: "end"` (always the last passage): `headline` (≤ 26), `cta` (≤ 22), `view` (front or three-quarter), `pose`, `motion`. SCAN stands confidently: arms crossed, a nod, pointing up, or holding a phone with a blank glowing screen.
 
 Studio replaces `pose` and `motion` with the clip id once the clip exists. The design stays in the clip's library record.
+
+### Board shots
+
+A character whose pack has a `board` (POPPY so far: `public/gainscan/poppy/board.png`, an empty clay board drawn by Codex) can explain on it. A passage that explains instead of demonstrating becomes `kind: "board"`: the board fills the frame, the character is not on screen and no clip is animated. The look draws the words (`Board` in `src/gainscan/looks.tsx`) and reveals them one at a time, on their `cues` words or spread through the passage.
+
+- `board: "muscles"`: `heading` (≤ 20), `muscles` (1–2 names, ≤ 14 each), `view` (front or back), optional `note` (≤ 30). Codex draws a small mannequin in the character's medium with those muscles in the accent colour, on white; it is checked once, redrawn once if it fails, and registered in `assets/gainscan/library/figures/<id>/`.
+- `board: "compare"`: `heading`, `wrong` (1–2 mistakes, ≤ 20 each) and `right` (the fix for each).
+- `board: "week"`: `heading`, `days` (training days, 1 = Monday … 7 = Sunday), optional `note`.
+- `board: "steps"`: `heading`, `steps` (2–3 cues, ≤ 24 each).
+- `board: "points"`: `heading`, `points` (1–3 unnumbered lines, ≤ 24 each), for why something works or what to remember.
+- `board: "fact"`: `heading`, `value` (≤ 8, one big word or number from the passage), optional `note`.
+
+Every passage that explains is a board shot; `points` and `fact` fit any explanation. Coach shots remain for the character showing equipment or a position.
+
+A reel has at most two board shots, never first, last or two in a row. Board text shows only numbers the passage says. Topic narration for such a character may include one explanatory paragraph in the middle. The pack's `board` gives the image, the board surface as fractions of the frame (`area`), the caption line (`caption`) and the figure's description and accent.
 
 ### Pose and motion
 
@@ -53,7 +69,7 @@ Known limit: Wan (4-step, cfg 1) cannot keep the rear leg straight in a single-l
 
 ### Clip check
 
-Before a clip is registered, Studio measures its loop seam and lighting on the pixels and has Claude look at eight frames through the loop: the movement must match the motion in form a coach would accept (a limb the motion keeps straight stays straight, a flat back stays flat, a planted foot stays planted), with one character, intact limbs, unchanged equipment and look, and no text, camera move or background change. Lighting is measured only on the pixels that hold still through the loop, so the moving body never reads as a lighting change. A clip that fails is animated again with a new seed, three tries in all on ComfyUI (one on MuAPI, which is billed). If no try passes, the best one is kept and its problems are logged. The clip record keeps the check (tries, problems, loop frames, seam, light drift and the share of the picture that holds still).
+Before a clip is registered, Studio measures its loop seam and lighting on the pixels and has Claude look at eight frames through the loop: the movement must match the motion in form a coach would accept (a limb the motion keeps straight stays straight, a flat back stays flat, a planted foot stays planted), with one character, intact limbs, unchanged equipment and look, and no text, camera move or background change. Lighting is measured only on the pixels that hold still through the loop, so the moving body never reads as a lighting change. A clip that fails is animated again once with a new seed, two tries in all on ComfyUI (one on MuAPI, which is billed): a third try rarely fixes what two missed. If no try passes, the best one is kept and its problems are logged. The clip record keeps the check (tries, problems, loop frames, seam, light drift and the share of the picture that holds still).
 
 ### Numbers
 
@@ -61,6 +77,7 @@ A dose shows only sets, reps or seconds that the passage says aloud, written com
 
 ## On screen
 
+- The hook (the first 1.3 seconds of the first passage): the clip starts mid-rep, zoomed in, and eases out into the peak of the rep, which is the frame furthest from the pose, measured on the pixels. It freezes there for 0.9 s, slightly desaturated, while a lime scan line sweeps down the body. Brackets then snap onto the muscle, which Claude boxes on that frame, with a TARGET label beside them, and the title slams in. After that the reps play on from the peak and the muscle becomes the shot's tag. The brackets are trimmed off the head and the title, and the label avoids the head, title and captions. A clip without a measured target opens the old way.
 - Every passage plays its own clip with a hard cut, a short punch-in and a lime scan line sweeping down the frame. Long passages loop the clip.
 - The exercise name appears in a lime block and the dose types in underneath in a wide lime face, on the cue word or early in the passage.
 - Lime scan brackets sit in the corners. A vertical GAINSCAN watermark runs along the edge away from SCAN's head.

@@ -1,0 +1,43 @@
+{
+ "id": "props",
+ "name": "Props",
+ "style": "gymmotion",
+ "kind": "cutout",
+ "poses": {
+  "banana": {
+   "size": [
+    700,
+    425
+   ],
+   "description": "a ripe yellow banana"
+  },
+  "rice-chicken-plate": {
+   "size": [
+    700,
+    421
+   ],
+   "description": "a plate of white rice, grilled chicken and green vegetables"
+  },
+  "double-cheeseburger": {
+   "size": [
+    700,
+    633
+   ],
+   "description": "a tall double cheeseburger with two patties and melted cheese"
+  },
+  "noon-sandwich": {
+   "size": [
+    700,
+    407
+   ],
+   "description": "a deli sandwich with lettuce, tomato and ham on sliced bread"
+  },
+  "toast-with-honey": {
+   "size": [
+    622,
+    700
+   ],
+   "description": "a slice of golden toast drizzled with amber honey"
+  }
+ }
+}
