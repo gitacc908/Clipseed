@@ -2,7 +2,7 @@ import { STYLES } from "./styles.js";
 import { num } from "./util.js";
 import { maxSeconds } from "./config.js";
 import { gainscanLook, isBeatReel, isGainScan as isGainScanStyle, isSoftCta } from "./gainscan-looks.js";
-import { gainscanCharacter } from "./gainscan-art.js";
+import { gainscanCharacter, gainscanMovements } from "./gainscan-art.js";
 import { lessonsFor } from "./lessons.js";
 
 // Topic requests carry an explicit flag. Script, multipart and workout-row inputs already have narration.
@@ -54,6 +54,12 @@ const isChronicle = (params) => params.theme === "chronicle";
 // The GainScan family (every variation): a short workout lesson performed by one character, closing on the GainScan app.
 const gainscanGuide = `This reel is a short workout for the GainScan app's audience. Pick one practical training goal (a muscle, a weak point, a skill, a home or gym session) and teach it through 2–4 exercises. Give each exercise its own short paragraph: name it, give one form cue the viewer can check mid-rep, and say the dose aloud when it helps (for example "three sets of twelve"). Open with a hook paragraph of one line, about 8–12 words (3–4 seconds aloud), that names the payoff or the common mistake: the reel opens on its most striking exercise with a body scan locking onto the trained muscle, so the hook can point at that muscle or the result.`;
 const isGainScan = (params) => isGainScanStyle(params.theme);
+// The character's movement library (server/gainscan-art.js): a lesson that uses one of its movements plays the
+// finished clip, so the reel is ready minutes sooner. The names only; the storyboard writer matches the clips.
+function gainscanLibrary(params) {
+  const names = [...new Set(gainscanMovements(gainscanLook(params.theme).character).map((m) => m.exercise))];
+  return names.length ? ` Finished clips of these movements already exist for this reel's character: ${names.join(", ")}. Where one of them serves the lesson as well as a new exercise would, teach it under that name with the same equipment: it needs no new animation. The lesson comes first: never bend the goal to fit the list, and add other exercises whenever the topic needs them.` : "";
+}
 // A beat variation (server/pipeline/beat.js) is cut to its soundtrack: the demos are silent and only the last line is
 // spoken, so its paragraphs are on-screen notes and its hook is a title read with the sound off.
 const isBeat = (params) => isBeatReel(params.theme);
@@ -146,7 +152,7 @@ const learnedWords = (params) => {
   return rules.length ? "\nEarlier reels in this style failed their final check because no scene could show these words; write around them: " + rules.join(" ") : "";
 };
 export function writerGuide(params) {
-  return (isChronicle(params) ? chronicleGuide : isStory(params) ? storyGuide : isGainScan(params) ? topicGuide + "\n" + (isBeat(params) ? gainscanBeatGuide : gainscanGuide) + gainscanBoard(params) + " " + gainscanClose(params) : isChalkgym(params) ? topicGuide + "\n" + chalkgymBeats : isAnime(params) ? topicGuide + "\n" + animeBeats : isMotion(params) ? topicGuide + "\n" + motionGuide : topicGuide) + learnedWords(params);
+  return (isChronicle(params) ? chronicleGuide : isStory(params) ? storyGuide : isGainScan(params) ? topicGuide + "\n" + (isBeat(params) ? gainscanBeatGuide : gainscanGuide) + gainscanLibrary(params) + gainscanBoard(params) + " " + gainscanClose(params) : isChalkgym(params) ? topicGuide + "\n" + chalkgymBeats : isAnime(params) ? topicGuide + "\n" + animeBeats : isMotion(params) ? topicGuide + "\n" + motionGuide : topicGuide) + learnedWords(params);
 }
 export function writingContext(params) {
   return JSON.stringify({ topic: params.text.trim(), direction: String(params.idea || "").slice(0,1500),

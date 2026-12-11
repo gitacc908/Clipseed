@@ -45,6 +45,15 @@ Keep the reel short. Every paragraph becomes one paid clip, so up to six paragra
 
 Studio replaces `pose` and `motion` with the clip id once the clip exists. The design stays in the clip's library record.
 
+### Movement library
+
+Every exercise clip is registered under its movement: the exercise's name, the character and the view (in its still's record). `gainscanMovements(character)` in `server/gainscan-art.js` lists the ones worth showing again: clips that passed their check with no problems, in the character's current look, one per name and view (the cleanest loop).
+
+- The topic writer is told the names, so a lesson can use a movement that is already finished when it fits as well as a new one would. The lesson still comes first.
+- The storyboard writer sees each movement with its id, view, pose and motion. A passage whose exercise is one of them becomes a library shot, `{"kind":"exercise","move":"<clip id>","exercise","dose","cue"}`, with no view, pose, motion or anchor. Studio plays the finished clip: no still is drawn and nothing is animated. The name on screen is the one the passage uses, and the dose and cue are checked against the passage as usual.
+- A hook may open on a library shot. A clip registered before heads were measured gets its head box on first reuse, and the hook's muscle is located on it like on a new clip.
+- A clip kept with problems, an unchecked older clip, and a clip drawn before the character's pack changed are never offered. The library grows by itself with every new clip that passes.
+
 ### Board shots
 
 A character whose pack has a `board` can explain on it. POPPY has an empty clay board (`public/gainscan/poppy/board.png`) and AIKO an empty whiteboard on her rooftop (`public/gainscan/aiko/board.png`), both drawn by Codex. A passage that explains instead of demonstrating becomes `kind: "board"`: the board fills the frame, the character is not on screen and no clip is animated. The look draws the words (its `Board` in `src/gainscan/looks.tsx`: `ClayBoard`, `AnimeBoard`) and reveals them one at a time, on their `cues` words or spread through the passage.

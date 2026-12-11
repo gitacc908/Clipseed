@@ -10,7 +10,7 @@ import { recordCheck } from "../runlog.js";
 import { artworkCheckpoint } from "../artwork-review.js";
 import { splitText } from "../pipeline/segments.js";
 import { readBoardJSON } from "./artwork-repair.js";
-import { BOARD_VIEWS, GAINSCAN_VIEWS, drawGainScanFigures, drawGainScanShots, gainscanCharacter, locateTarget } from "../gainscan-art.js";
+import { BOARD_VIEWS, GAINSCAN_VIEWS, drawGainScanFigures, drawGainScanShots, gainscanCharacter, gainscanMovements, locateHeads, locateTarget } from "../gainscan-art.js";
 import { gainscanLook, isSoftCta } from "../gainscan-looks.js";
 import { videoModel } from "../video-provider.js";
 import { AURAS, beatAuras } from "../beat-tracks.js";
@@ -93,9 +93,16 @@ const BEAT_NOTE = (character) => `This reel is cut to a fast beat: every shot la
 const BEAT_AURA = (auras) => `- aura: the mood of this reel's soundtrack, one of: ${auras.map((a) => `"${a}" (${AURAS[a]})`).join("; ")}. Match the training in the reel, not the word "aura".`;
 const BEAT_TITLE = `- title: ≤ 28 characters, 2–5 words, the hook on screen from the very first frame over the opening clip, with no voice to explain it, so it must land read in one second with the sound off: a concrete payoff, often with a number ("3 moves for wider lats", "Bigger arms in 4 moves"), a call-out ("Stop skipping rear delts") or a challenge ("Can you do all 4?"). The last word is drawn in the accent colour, so end on the payoff word. Use the narration language.`;
 
+// The movement library (server/gainscan-art.js): finished, checked exercise clips of this character. A passage whose
+// exercise is one of them plays that clip, so the reel skips its drawing and its minutes of animation.
+const LIBRARY_PROMPT = (character, moves, beat) => `- library shot: ${character.name} already has finished, checked clips of the movements listed below. When a passage's exercise is one of them (the same movement, equipment and body position, whatever the passage calls it), reuse the clip instead of describing a new one: {"kind":"exercise","move":"the id from the list","exercise":"≤ 28 chars, the name as the passage says it","dose":"optional"${beat ? "" : `,"cue":"optional word"`}} with no view, pose, motion or anchor. A library shot costs no drawing or animation time, so use one whenever its clip truly shows the passage's exercise; write a normal exercise shot when the movement, the equipment or the position differs. A hook shot's "from" may point at a library shot.
+${moves.map((m) => `  ${m.id}: ${m.exercise}, ${m.view} view. ${m.pose.replace(/[.\s]+$/u, "")}. ${m.motion}`).join("\n")}
+`;
+
 function boardPrompt(lines, character, params, look) {
   const beat = !!look.beat;
   const auras = beat ? beatAuras() : [];
+  const moves = gainscanMovements(character.id);
   return `You are directing "${look.label}", a vertical 9:16 workout reel for the GainScan app (AI body scans, workout log and progress photos).
 Every shot is a 5-second looping video clip of the style's recurring character ${character.name}: ${character.note}
 All shots take place in one ${look.id === "gainscan" ? "gym" : "set"}: ${character.set}
@@ -105,7 +112,7 @@ ${beat && auras.length ? BEAT_AURA(auras) + "\n" : ""}${beat ? BEAT_TITLE : `- t
 - hook shot (the FIRST passage only, always): {"kind":"hook","from":N,"muscle":"≤ 16 chars, the muscle or body part the reel trains, as viewers say it, e.g. Glutes, Rear delts, Core"}. The reel opens on the clip of exercise shot N (the 1-based passage number of an exercise shot later in this board; pick the most dynamic, eye-catching exercise), started mid-rep: the picture freezes at the peak of the rep while a body scan locks onto that muscle and the title slams in, then the reps play on. Studio reuses that shot's clip, so a hook shot has no pose or motion of its own. If the first passage is itself an exercise passage, make it a normal exercise shot with "muscle" added instead; it then opens the same way.
 - exercise shot: {"kind":"exercise","exercise":"≤ 28 chars, the exercise name as viewers know it","view":"${GAINSCAN_VIEWS.join("|")}","pose":"the start position for the illustrator, ≤ 260 chars","motion":"one full rep for the animator, ≤ 200 chars","anchor":"what stays still or planted through the rep, ≤ 100 chars","dose":"optional, ≤ 12 chars, e.g. 3x12, 3x10/side, 30s"${beat ? "" : `,"cue":"optional word"`}}
 - coach shot: {"kind":"coach","label":"optional ≤ 24 chars, e.g. Brace first","view":"…","pose":"…","motion":"…"${beat ? "" : `,"cue":"optional word"`}} for a hook, a tip or a mistake: ${character.name} makes one simple whole-arm gesture or stays in a pose with a small movement (a nod, pointing at the equipment, a thumbs-up, a flex, hands on hips, a slow breath).
-${character.board ? BOARD_PROMPT(character) : ""}${noCta(params) ? "" : softEnd(params) ? SOFT_END(character) : `- end shot (the LAST passage only, always): {"kind":"end","headline":"≤ 26 chars, ${beat ? "the heart of the spoken closing line in a few words, e.g. See what the mirror misses" : "e.g. Scan your progress"}","cta":"≤ 22 chars, e.g. Try GainScan free","view":"front|three-quarter","pose":"…","motion":"…"} — ${character.name} stands confidently (arms crossed, a nod, pointing up at the headline, holding a phone with a blank glowing screen).
+${moves.length ? LIBRARY_PROMPT(character, moves, beat) : ""}${character.board ? BOARD_PROMPT(character) : ""}${noCta(params) ? "" : softEnd(params) ? SOFT_END(character) : `- end shot (the LAST passage only, always): {"kind":"end","headline":"≤ 26 chars, ${beat ? "the heart of the spoken closing line in a few words, e.g. See what the mirror misses" : "e.g. Scan your progress"}","cta":"≤ 22 chars, e.g. Try GainScan free","view":"front|three-quarter","pose":"…","motion":"…"} — ${character.name} stands confidently (arms crossed, a nod, pointing up at the headline, holding a phone with a blank glowing screen).
 `}Rules:
 - Exactly one shot per passage, in order. The first passage is the hook shot (or an exercise shot with "muscle"). ${noCta(params) ? "Every other passage is exercise or coach; there is no end card, so the last passage is a coach shot for the takeaway (or an exercise)." : "The last passage is the end shot; every other passage is exercise or coach."}${character.board ? ` A passage between them may be a board shot instead: at most ${MAX_BOARDS} per reel, never two in a row,. A passage that explains is always a board shot, never a coach shot; keep coach shots for ${character.name} showing a piece of equipment or a position.` : ""}
 - pose: name the equipment and how it is used (e.g. "lying on his back, knees bent, feet flat, a purple mini-band just above the knees"). One person only. The pose is the stable position every rep starts from and returns to (standing, lying, seated, a plank or a dead hang), never a mid-movement or in-between position. Pick the view that shows the joint that moves: side for hinges, bridges, squats, lunges, split squats, step-ups and push-ups; front for lateral and overhead work; three-quarter otherwise. The moving limbs must travel across the picture, never toward or away from the camera (arms reaching forward in a front view came out wrong). Bodyweight, bands, dumbbells, kettlebells, a box, a bench, a pull-up bar or rings only.
@@ -187,7 +194,7 @@ function boardShot(row, line, i) {
   return shot;
 }
 
-function shotOf(row, line, i, last, endCard = true, canBoard = false, beat = false) {
+function shotOf(row, line, i, last, endCard = true, canBoard = false, beat = false, moves = new Map()) {
   if (!row || typeof row !== "object") throw Error(`Shot ${i + 1} is missing.`);
   if (!endCard) last = false;
   if (last && row.kind !== "end") throw Error(`Shot ${i + 1}: the last passage must be the "end" shot.`);
@@ -205,6 +212,19 @@ function shotOf(row, line, i, last, endCard = true, canBoard = false, beat = fal
     return boardShot(row, line, i);
   }
   if (!last && !["exercise", "coach"].includes(row.kind)) throw Error(`Shot ${i + 1}: kind must be "exercise"${canBoard ? ', "coach" or "board"' : ' or "coach"'} (only the first passage is "hook" and only the last is "end").`);
+  if (row.kind === "exercise" && tidy(row.move)) {
+    // A library shot plays a finished clip: its design comes from the clip's record, and only its words are new.
+    const move = moves.get(tidy(row.move));
+    if (!move) throw Error(`Shot ${i + 1}: "${tidy(row.move)}" is not in the movement library. Copy an id from the list, or leave "move" out and write the shot's view, pose and motion.`);
+    const shot = { kind: "exercise", view: move.view, pose: move.pose, motion: move.motion, ...(move.anchor ? { anchor: move.anchor } : {}),
+      ...(move.oneWay ? { oneWay: true } : {}), exercise: text(row.exercise || move.exercise, 28, "exercise", i), clip: move.id };
+    const dose = doseOf(row.dose, line, i);
+    if (dose) shot.dose = dose;
+    if (i === 0) shot.muscle = text(row.muscle, 16, "muscle", i);
+    const cue = beat ? undefined : spoken(row.cue, line, "cue", i);
+    if (cue) shot.cue = cue;
+    return shot;
+  }
   const views = row.kind === "end" ? ["front", "three-quarter"] : GAINSCAN_VIEWS;
   const shot = { kind: row.kind, view: views.includes(row.view) ? row.view : row.kind === "end" ? "front" : "three-quarter",
     pose: text(row.pose, 260, "pose", i), motion: text(row.motion, 240, "motion", i) };
@@ -246,7 +266,8 @@ export function parseGainScanBoard(answer, params) {
   const title = text(data.title, 28, "title", 0);
   const canBoard = !!gainscanCharacter(gainscanLook(params.theme).character).board;
   const beat = !!gainscanLook(params.theme).beat;
-  const shots = data.shots.map((row, i) => shotOf(row, lines[i], i, i === lines.length - 1, !noCta(params), canBoard, beat));
+  const moves = new Map(gainscanMovements(gainscanLook(params.theme).character).map((m) => [m.id, m]));
+  const shots = data.shots.map((row, i) => shotOf(row, lines[i], i, i === lines.length - 1, !noCta(params), canBoard, beat, moves));
   const auras = beat ? beatAuras() : [];
   // A board without an aura plays the least recently played track of the whole set.
   if (auras.length && data.aura !== undefined && !auras.includes(data.aura)) throw Error(`"aura" must be one of ${auras.map((a) => `"${a}"`).join(", ")}.`);
@@ -284,18 +305,22 @@ export function gainscanCode(shots) {
 async function animate(board, task, onStage, character) {
   const note = (m) => task.log?.push(m);
   // A hook shot plays a later exercise shot's clip and a board shot plays none, so only the other shots are drawn
-  // and animated. A muscles board gets its figure instead.
-  const drawn = board.shots.filter((s) => s.kind !== "hook" && s.kind !== "board");
+  // and animated. A muscles board gets its figure instead. A library shot already has its clip (shotOf).
+  const plays = (s) => s.kind !== "hook" && s.kind !== "board";
+  const drawn = board.shots.filter((s) => plays(s) && !s.clip);
+  const picked = [...new Set(board.shots.filter((s) => plays(s) && s.clip).map((s) => s.clip))];
   const figures = await drawGainScanFigures(board.shots, task, onStage, note, character);
   const made = await drawGainScanShots(drawn, task, onStage, note, character);
+  // A library clip registered before heads were measured gets its head box now, like a new one.
+  await locateHeads(picked, task, onStage, gainscanCharacter(character));
   let k = 0;
-  const ids = board.shots.map((s) => (s.kind === "hook" || s.kind === "board" ? null : made.ids[k++]));
+  const ids = board.shots.map((s) => (!plays(s) ? null : s.clip ?? made.ids[k++]));
   board.shots.forEach((s, i) => { if (s.kind === "hook") ids[i] = ids[s.from - 1]; });
   const first = board.shots[0];
   if (first?.muscle) await locateTarget(ids[0], first.muscle, first.exercise, task, onStage, gainscanCharacter(character), note);
   const shots = board.shots.map(({ pose: _p, motion: _m, anchor: _a, oneWay: _o, from: _f, ...rest }, i) =>
     rest.kind === "board" ? { ...rest, ...(figures[i] ? { figure: figures[i] } : {}) } : ids[i] ? { ...rest, clip: ids[i] } : rest);
-  note(`GainScan · ${drawn.length} clips (${made.reused} reused), stills by Codex, motion by ${videoModel().label}, $${made.cost.toFixed(2)}`);
+  note(`GainScan · ${drawn.length} new clips (${made.reused} reused)${picked.length ? `, ${picked.length} from the movement library` : ""}, stills by Codex, motion by ${videoModel().label}, $${made.cost.toFixed(2)}`);
   return { shots, cost: made.cost };
 }
 

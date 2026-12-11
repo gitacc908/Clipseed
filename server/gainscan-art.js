@@ -21,7 +21,8 @@ const exec = promisify(execFile);
 const VERSION = 2;
 export const GAINSCAN_CHARACTER = "scan";
 export const GAINSCAN_VIEWS = ["side", "front", "three-quarter"];
-const library = (...p) => path.join(ROOT, "assets", "gainscan", "library", ...p);
+// GAINSCAN_LIBRARY points the library elsewhere (tests build a small one).
+const library = (...p) => path.join(process.env.GAINSCAN_LIBRARY || path.join(ROOT, "assets", "gainscan", "library"), ...p);
 export const gainscanArtId = (id) => typeof id === "string" && /^[0-9a-f]{32}$/.test(id);
 const hash = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 32);
 
@@ -320,6 +321,38 @@ export async function drawGainScanShots(shots, task, onStage = () => {}, note = 
   await locateHeads(ids, task, onStage, character);
   await locateScreens(ids.filter((_, i) => shots[i].kind === "end"));
   return { ids, cost, reused };
+}
+
+// ── Movement library ─────────────────────────────────────────────────────────
+// Every exercise clip is registered under its movement: the exercise's name, the character and the view, kept in its
+// still's record. A later reel that needs the same movement plays the finished clip instead of drawing and animating
+// it again: the storyboard writer is shown the character's movements and picks one by its id (server/board/gainscan.js),
+// and the topic writer is told their names (server/topic-narration.js).
+// Only clips worth showing again are listed: checked and looked at with no problems, in the character's current look.
+export const movementKey = (name) => String(name || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const MOVEMENT_LIMIT = 40;
+/** The character's movements: [{ id, exercise, view, pose, motion, anchor?, oneWay? }], one per name and view, by name. */
+export function gainscanMovements(characterId = GAINSCAN_CHARACTER) {
+  const character = gainscanCharacter(characterId), dir = library("clips"), found = new Map();
+  if (!fs.existsSync(dir)) return [];
+  for (const id of fs.readdirSync(dir).filter(gainscanArtId).sort()) {
+    let clip, still;
+    try {
+      clip = JSON.parse(fs.readFileSync(path.join(dir, id, "clip.json"), "utf8"));
+      still = JSON.parse(fs.readFileSync(library("stills", clip.still, "still.json"), "utf8")).design;
+    } catch { continue; }
+    if (still?.kind !== "exercise" || !still.exercise || !still.pose || !clip.design?.motion) continue;
+    // A pack whose character or set was redrawn leaves its older clips out: they show the old look.
+    if (still.character !== character.id || still.note !== character.note || still.set !== character.set) continue;
+    if (!["reps", "oneway"].includes(clip.loop) || !clip.check || clip.check.problems?.length || clip.check.unreviewed) continue;
+    if (!fs.existsSync(path.join(dir, id, "clip.mp4"))) continue;
+    const key = movementKey(still.exercise) + "|" + still.view, seam = clip.check.seam ?? Infinity;
+    // Two clips of one movement in one view: the cleaner loop is the one to show again.
+    if (found.has(key) && found.get(key).seam <= seam) continue;
+    found.set(key, { seam, move: { id, exercise: still.exercise, view: still.view, pose: still.pose, motion: clip.design.motion,
+      ...(clip.design.anchor ? { anchor: clip.design.anchor } : {}), ...(clip.loop === "oneway" ? { oneWay: true } : {}) } });
+  }
+  return [...found.values()].map((f) => f.move).sort((a, b) => a.exercise.localeCompare(b.exercise) || a.view.localeCompare(b.view)).slice(0, MOVEMENT_LIMIT);
 }
 
 // ── Board figures ──────────────────────────────────────────────────────────

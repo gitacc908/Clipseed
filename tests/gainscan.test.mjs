@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { gainscanCode, gainscanPrompt, parseGainScanBoard } from "../server/board/gainscan.js";
-import { gainscanAssets, gainscanBoardAssets, gainscanCharacter, loopCut, loopMode, motionPrompt, negativePrompt, peakFrame, screenTrack, targetKey, unionBox } from "../server/gainscan-art.js";
+import { gainscanCode, gainscanPrompt, parseGainScanBoard, writeGainScanBoard } from "../server/board/gainscan.js";
+import { gainscanAssets, gainscanBoardAssets, gainscanCharacter, gainscanMovements, loopCut, loopMode, motionPrompt, negativePrompt, peakFrame, screenTrack, targetKey, unionBox } from "../server/gainscan-art.js";
+import { artworkCheckpoint } from "../server/artwork-review.js";
 import { fillWorkflow, videoModel, videoProvider, videoStatus } from "../server/video-provider.js";
 import { NEEDS } from "../server/requirements.js";
 import { STYLES } from "../server/styles.js";
@@ -321,4 +322,62 @@ test("Gorilla Coach closes softly: a habit shared, a quiet app tag and the hook 
     async (prompt) => { assert.match(prompt, /soft close/); return JSON.stringify(answers.shift()); }, (stage, attempt, reason) => retries.push(reason));
   assert.equal(result.text.split("\n\n")[0], hook);
   assert.deepEqual(retries.map((r) => /hook: one line of 8–12 words/.test(r)), [true]);
+});
+
+test("the movement library hands a finished clip to a later reel instead of animating it again", async () => {
+  const saved = process.env.GAINSCAN_LIBRARY, root = fs.mkdtempSync(path.join(os.tmpdir(), "clipseed-moves-"));
+  process.env.GAINSCAN_LIBRARY = root;
+  try {
+    const aiko = gainscanCharacter("aiko"), id = (n) => String(n).repeat(32);
+    const register = (n, still, clip) => {
+      fs.mkdirSync(path.join(root, "stills", id(n)), { recursive: true });
+      fs.mkdirSync(path.join(root, "clips", id(n)), { recursive: true });
+      fs.writeFileSync(path.join(root, "stills", id(n), "still.json"), JSON.stringify({ design: { v: 2, character: "aiko", note: aiko.note, set: aiko.set,
+        kind: "exercise", exercise: "Glute Bridge", view: "side", pose: "AIKO lies on her back on the mat, knees bent, feet flat.", ...still } }));
+      fs.writeFileSync(path.join(root, "clips", id(n), "clip.json"), JSON.stringify({ design: { motion: "She lifts her hips until her body is straight, then lowers them to the mat.", anchor: "Her shoulders stay on the mat." },
+        still: id(n), frames: 60, fps: 30, loop: "reps", check: { problems: [], seam: 1.2 }, head: [0.1, 0.5, 0.3, 0.6], targets: { glutes: { frame: 20, box: null } }, ...clip }));
+      fs.writeFileSync(path.join(root, "clips", id(n), "clip.mp4"), "");
+    };
+    register(1, {}, {});
+    register(2, {}, { check: { problems: [], seam: 0.9 } }); // the same movement and view with a cleaner loop
+    register(3, { exercise: "Floor Pullover" }, { check: { problems: ["a different movement"], seam: 1 } }); // kept with problems
+    register(4, { exercise: "Squat", note: "AIKO as she was drawn before" }, {}); // an older look
+    register(5, { exercise: "Squat", character: "poppy" }, {}); // another character
+    register(6, { exercise: "Old Squat" }, { loop: "pingpong", check: undefined }); // never checked
+    const moves = gainscanMovements("aiko");
+    assert.deepEqual(moves.map((m) => [m.id, m.exercise, m.view]), [[id(2), "Glute Bridge", "side"]]);
+    assert.deepEqual(gainscanMovements("scan"), []);
+
+    // The writers are told: the storyboard writer gets the clips by id, the topic writer their names.
+    const passages = [lines[0], "Start with hip bridges on the mat. Squeeze at the top and do three sets of fifteen.", "Then bridge again, slower, for three sets of 10."];
+    const params = { theme: "gainscan3", text: passages.join("\n\n"), gainscanCta: false };
+    assert.match(gainscanPrompt(params), new RegExp(`library shot: AIKO already has[^]*${id(2)}: Glute Bridge, side view\\. AIKO lies on her back`));
+    assert.doesNotMatch(gainscanPrompt({ theme: "gainscan", text }), /library shot/);
+    const { writerGuide } = await import("../server/topic-narration.js");
+    assert.match(writerGuide({ theme: "gainscan3", text: "x" }), /Finished clips of these movements already exist for this reel's character: Glute Bridge\./);
+    assert.doesNotMatch(writerGuide({ theme: "gainscan", text: "x" }), /Finished clips of these movements/);
+
+    // A library shot carries the clip and its recorded design; only its words are new, and they are checked as usual.
+    const picked = { title: board.title, shots: [{ kind: "hook", from: 2, muscle: "Glutes" },
+      { kind: "exercise", move: id(2), exercise: "Hip bridge", dose: "3x15", cue: "fifteen" }, { kind: "exercise", move: id(2), dose: "3x10" }] };
+    const { shots } = parseGainScanBoard(answer(picked), params);
+    assert.deepEqual(shots[1], { kind: "exercise", view: "side", pose: moves[0].pose, motion: moves[0].motion, anchor: moves[0].anchor, exercise: "Hip bridge", clip: id(2), dose: "3x15", cue: "fifteen" });
+    assert.equal(shots[2].exercise, "Glute Bridge");
+    assert.equal(shots[0].exercise, "Hip bridge");
+    assert.throws(() => parseGainScanBoard(answer({ ...picked, shots: [picked.shots[0], { ...picked.shots[1], move: id(3) }, picked.shots[2]] }), params), /not in the movement library/);
+    assert.throws(() => parseGainScanBoard(answer({ ...picked, shots: [picked.shots[0], { ...picked.shots[1], dose: "4x15" }, picked.shots[2]] }), params), /does not say/);
+
+    // A reel made only of library shots draws and animates nothing: no image or video model is asked.
+    const task = { log: [] };
+    const reel = { ...params, idea: "movement library test " + root };
+    const made = await writeGainScanBoard(reel, task, () => {}, async () => ({ text: answer(picked), model: "test", cost: 0 }));
+    artworkCheckpoint("gainscan-board", [gainscanPrompt(reel)]).clear();
+    assert.deepEqual(made.shots.map((s) => s.clip), [id(2), id(2), id(2)]);
+    assert.ok(made.shots.every((s) => !("pose" in s) && !("motion" in s)));
+    assert.match(task.log.at(-1), /0 new clips \(0 reused\), 1 from the movement library/);
+    assert.deepEqual(Object.keys(gainscanAssets(made.shots)), [id(2)]);
+  } finally {
+    if (saved == null) delete process.env.GAINSCAN_LIBRARY; else process.env.GAINSCAN_LIBRARY = saved;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
