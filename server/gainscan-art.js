@@ -318,6 +318,7 @@ export async function drawGainScanShots(shots, task, onStage = () => {}, note = 
     return clip.id;
   }));
   await locateHeads(ids, task, onStage, character);
+  await locateScreens(ids.filter((_, i) => shots[i].kind === "end"));
   return { ids, cost, reused };
 }
 
@@ -402,6 +403,7 @@ export function gainscanBoardAssets(shots, characterId) {
   return { backdrop: board.file, area: board.area, caption: board.caption, figures };
 }
 
+
 export function stageGainScanBoard(board, publicDir) {
   if (!board) return;
   fs.mkdirSync(path.dirname(path.join(publicDir, board.backdrop)), { recursive: true });
@@ -478,6 +480,75 @@ export async function locateHeads(clipIds, task, onStage = () => {}, character =
   }
 }
 
+// ── Phone screen ─────────────────────────────────────────────────────────────
+// An end shot may have the character hold up a phone with a blank glowing screen. The screen is found on every frame
+// of the clip, on the pixels, so the end card can show the app on it (src/gainscan/index.tsx, HeldScreen).
+const SCREEN_W = 540, SCREEN_H = 960;
+/**
+ * The blank screen on each RGB frame (w × h, row by row), as [left, top, right, bottom] fractions per frame, or null
+ * when the clip has none. A screen is a bright, nearly colourless, upright rectangle that stays in every frame and
+ * that nothing covers.
+ */
+export function screenTrack(frames, w = SCREEN_W, h = SCREEN_H) {
+  const seen = new Int32Array(w * h), stack = new Int32Array(w * h);
+  const found = frames.map((px, f) => {
+    const lit = (i) => { const r = px[i * 3], g = px[i * 3 + 1], b = px[i * 3 + 2], hi = Math.max(r, g, b); return hi > 225 && (hi - Math.min(r, g, b)) / hi < 0.3; };
+    let best = null;
+    for (let start = 0; start < w * h; start++) {
+      if (seen[start] === f + 1 || !lit(start)) continue;
+      let n = 0, top = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
+      stack[top++] = start; seen[start] = f + 1;
+      while (top) {
+        const i = stack[--top], x = i % w, y = (i - x) / w;
+        n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1])
+          if (j >= 0 && seen[j] !== f + 1 && lit(j)) { seen[j] = f + 1; stack[top++] = j; }
+      }
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, share = n / (w * h);
+      if (share < 0.0015 || share > 0.05 || bh / bw < 1.3 || bh / bw > 2.6 || n / (bw * bh) < 0.72) continue;
+      if (x0 === 0 || y0 === 0 || x1 === w - 1 || y1 === h - 1) continue;
+      if (!best || n > best.n) best = { n, x0, y0, x1, y1 };
+    }
+    if (!best) return null;
+    // A screen glows warmer towards its edges, so the blob is only its pale middle: each side moves out while the
+    // line beyond it is still bright, which stops at the dark body of the phone.
+    let { x0, y0, x1, y1 } = best;
+    const glow = (x, y) => Math.max(px[(y * w + x) * 3], px[(y * w + x) * 3 + 1], px[(y * w + x) * 3 + 2]) > 185;
+    const row = (y) => { let on = 0; for (let x = x0; x <= x1; x++) on += glow(x, y); return on >= 0.7 * (x1 - x0 + 1); };
+    const col = (x) => { let on = 0; for (let y = y0; y <= y1; y++) on += glow(x, y); return on >= 0.7 * (y1 - y0 + 1); };
+    const reachX = Math.ceil((x1 - x0) * 0.25), reachY = Math.ceil((y1 - y0) * 0.25);
+    for (let k = 0; k < reachY && y0 > 0 && row(y0 - 1); k++) y0--;
+    for (let k = 0; k < reachY && y1 < h - 1 && row(y1 + 1); k++) y1++;
+    for (let k = 0; k < reachX && x0 > 0 && col(x0 - 1); k++) x0--;
+    for (let k = 0; k < reachX && x1 < w - 1 && col(x1 + 1); k++) x1++;
+    return [x0 / w, y0 / h, (x1 + 1) / w, (y1 + 1) / h];
+  });
+  if (!found.length || found.some((b) => !b)) return null;
+  // The same screen all the way through: it never jumps between frames.
+  for (let f = 1; f < found.length; f++) if (found[f].some((v, k) => Math.abs(v - found[f - 1][k]) > 0.03)) return null;
+  // A median over five frames takes the pixel flicker out of the edges.
+  return found.map((_, f) => [0, 1, 2, 3].map((k) => {
+    const near = [-2, -1, 0, 1, 2].map((d) => found[Math.min(found.length - 1, Math.max(0, f + d))][k]).sort((a, b) => a - b);
+    return +near[2].toFixed(4);
+  }));
+}
+
+/** Record each clip's phone screen (null when it shows none) in its library record. */
+export async function locateScreens(clipIds) {
+  for (const id of new Set(clipIds)) {
+    const manifest = registeredClip(id);
+    if (Object.hasOwn(manifest, "screen")) continue;
+    const { stdout } = await exec("ffmpeg", ["-v", "error", "-i", library("clips", id, "clip.mp4"), "-vf", `scale=${SCREEN_W}:${SCREEN_H}`, "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
+      { encoding: "buffer", maxBuffer: 1 << 29 });
+    const size = SCREEN_W * SCREEN_H * 3, frames = [];
+    for (let o = 0; o + size <= stdout.length; o += size) frames.push(stdout.subarray(o, o + size));
+    manifest.screen = frames.length === manifest.frames ? screenTrack(frames) : null;
+    const file = library("clips", id, "clip.json");
+    fs.writeFileSync(file + ".tmp", JSON.stringify(manifest));
+    fs.renameSync(file + ".tmp", file);
+  }
+}
+
 const RETRY_WAIT_MS = Number(process.env.GAINSCAN_RETRY_WAIT_MS ?? 20_000);
 
 // ── Hook target ──────────────────────────────────────────────────────────────
@@ -548,7 +619,7 @@ export function gainscanAssets(shots) {
   return Object.fromEntries(ids.map((id) => {
     const clip = registeredClip(id);
     return [id, { file: `gainscan/${id}/clip.mp4`, still: `gainscan/${id}/still.png`, frames: clip.frames, fps: clip.fps, head: clip.head ?? null,
-      ...(clip.targets ? { targets: clip.targets } : {}) }];
+      ...(clip.targets ? { targets: clip.targets } : {}), ...(clip.screen ? { screen: clip.screen } : {}) }];
   }));
 }
 

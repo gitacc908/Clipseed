@@ -17,7 +17,8 @@ import { chatterboxLanguage } from "./chatterbox.js";
 import { parseShot, lintFitness, loadLibrary } from "./fitness.js";
 import { isArchivedStyle, isFitness, requestStyle } from "./styles.js";
 import { DEFAULT_VOICE, SILENT_SLOWER, INTRO_DEFAULT, MAX_SECONDS, maxSeconds, MUSIC, DEFAULT_MUSIC_BY_THEME, VOICE_UPLOADS } from "./config.js";
-import { gainscanLook, isGainScan } from "./gainscan-looks.js";
+import { defaultMusicLevel, gainscanLook, isBeatReel, isGainScan } from "./gainscan-looks.js";
+import { pickBeatTrack } from "./beat-tracks.js";
 
 export function dims(format, quality) {
   const short = { 720: 720, 1080: 1080, 2160: 2160 }[quality] || 1080;
@@ -131,6 +132,12 @@ export function normalize(b, { savedScene = false } = {}) {
     const { id, name } = gainscanCharacter(gainscanLook(style.id).character);
     const board = gainscanBoardAssets(scene.shots, id);
     gainScan = { character: { id, name }, clips: gainscanAssets(scene.shots), ...(board ? { board } : {}) };
+    // A beat reel times its shots on the soundtrack by kind (server/pipeline/beat.js), so the stage needs the kinds.
+    if (isBeatReel(style.id)) gainScan.beat = { kinds: scene.shots.map((shot) => shot.kind) };
+    // A beat reel left on its style's own soundtrack plays a track of its aura from the set (server/beat-tracks.js).
+    const aura = scene.shots[0]?.aura;
+    if (isBeatReel(style.id) && aura) gainScan.beat.aura = aura;
+    if (isBeatReel(style.id) && (b.music === undefined || path.basename(String(b.music)) === DEFAULT_MUSIC_BY_THEME[style.id])) music = pickBeatTrack(aura) || music;
   }
   const vertical = !!secondLook || !!stickStory || !!gainScan || fitness || isCoachStyle(style.id) || (archivedStock && ["fun", "razbor"].includes(b.niche));
   const pace = archivedStock ? ({ mystic: -10, fun: 15 }[b.niche] ?? 0) : 0;
@@ -197,7 +204,7 @@ export function normalize(b, { savedScene = false } = {}) {
       10,
     ),
     music,
-    musicVolume: clamp(Number(b.musicVolume ?? 12) / 100, 0, 1),
+    musicVolume: clamp(Number(b.musicVolume ?? defaultMusicLevel(style.id)) / 100, 0, 1),
     // «Ролик целиком»: «<пакет>:<часть>» — части одного ролика не повторяют стоковые кадры друг друга (server/stock.js)
     stockSeries: /^[\w-]{1,40}:\d{1,4}$/.test(String(b.stockSeries ?? "")) ? String(b.stockSeries) : "",
   };

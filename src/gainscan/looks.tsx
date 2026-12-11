@@ -9,7 +9,9 @@ import { abs, CJK, clamp01, loadFont, pop, settle } from "../coach/common";
 export type Rect = { x0: number; y0: number; x1: number; y1: number };
 export type Word = { text: string; active: boolean };
 export type TitleProps = { title: string; t: number; top: number; size: number };
-export type TagProps = { name?: string; value?: string; at: number; t: number; box: Rect; align: "left" | "right" };
+/** `count` numbers the exercise demos of a beat reel ("2/4"); a look may show it above the name. */
+/** `role` says what the name is: the hook's muscle, an exercise or a coach's tip, for a look that heads its tag with it. */
+export type TagProps = { name?: string; value?: string; count?: string; role?: "muscle" | "move" | "tip"; at: number; t: number; box: Rect; align: "left" | "right" };
 /** A board shot (server/board/gainscan.js): an explainer drawn on the character's board instead of a clip. */
 export type BoardShot = { kind: "board"; board: "muscles" | "compare" | "week" | "steps" | "points" | "fact"; heading: string; muscles?: string[];
   view?: string; note?: string; wrong?: string[]; right?: string[]; days?: number[]; steps?: string[]; points?: string[]; value?: string;
@@ -19,6 +21,10 @@ export type BoardShot = { kind: "board"; board: "muscles" | "compare" | "week" |
  * muscles, wrong then right lines, training days, steps, points, or the fact's value. `figure` is the muscles board's mannequin, on white.
  */
 export type BoardProps = { shot: BoardShot; area: Rect; t: number; at: number; reveal: number[]; figure?: ReactNode; days: string[] };
+/** `at` is when the phone lands; `exercise` and `dose` are the reel's last dosed exercise, when it has one. */
+/** `bare` draws only the screen, with no body around it: it goes on the phone the character holds in the clip. */
+/** `muscle` is the muscle the reel trains and `count` the logged exercise's place among the reel's exercises ("3/3"). */
+export type PhoneProps = { t: number; at: number; exercise?: string; dose?: string; bare?: boolean; muscle?: string; count?: string };
 export type Look = {
   background: string;
   fonts: () => void;
@@ -36,8 +42,18 @@ export type Look = {
   Board?: FC<BoardProps>;
   /** Overlays that stay on screen; each one checks `avoid` (the head, the tag and the title). */
   Decor?: FC<{ t: number; avoid: (Rect | null)[] }>;
-  /** The hook's body scan (index.tsx, Lock): the sweep and bracket colours and the muscle label beside the brackets. */
-  lock?: { color: string; glow: string; label: (text: string) => ReactNode; size: (text: string) => [number, number] };
+  /**
+   * The hook's body scan (index.tsx, Lock): the sweep and bracket colours and the muscle label beside the brackets.
+   * `mark` replaces the brackets with the look's own drawing in the same w × h box, `since` seconds after the lock.
+   */
+  lock?: { color: string; glow: string; label: (text: string) => ReactNode; size: (text: string) => [number, number];
+    mark?: (w: number, h: number, since: number) => ReactNode };
+  /**
+   * The hook's own timing, in seconds from the start of the reel (index.tsx, hookTime): the run-up to the peak (`pre`),
+   * how long the picture holds there (`freeze`), the sweep's length, when the lock lands and when the title does
+   * (0 = on screen from the first frame, so it is also the cover). `open` is a sound played on the first frame.
+   */
+  hook?: { pre: number; freeze: number; sweep: number; lock: number; title: number; open?: string };
   end: {
     backdrop: string; // CSS filter for the blurred copy of the clip behind the card
     tint?: string; // a colour or gradient over that copy
@@ -46,6 +62,14 @@ export type Look = {
     CardFx?: FC<{ t: number; at: number }>; // drawn inside the card with the head cut out
     headline: (words: string[]) => ReactNode;
     cta: (text: string) => ReactNode;
+    /** The app on a phone, leaning on a bottom corner of the card (index.tsx picks the corner clear of the head). Drawn in a 330 × 640 box. */
+    Phone?: FC<PhoneProps>;
+    /** How large the phone shows (index.tsx, PHONE.scale by default). */
+    phoneScale?: number;
+    /** When the phone logs each set, in seconds after it lands, so each lands with a sound. */
+    phoneTicks?: (dose?: string) => number[];
+    /** A soft close: the call to action is a quiet tag, so it does not pulse. */
+    soft?: boolean;
   };
 };
 
@@ -126,10 +150,14 @@ const scan: Look = {
       </div>
     </div>;
   },
-  Tag: ({ name, value, at, t, box, align }) => {
+  Tag: ({ name, value, count, at, t, box, align }) => {
     if (t < at) return null;
     const v = typed(value ?? "", t, at), p = pop((t - at) / 0.3);
     return <TagBox box={box} align={align}>
+      {count && <div style={{ ...lean, display: "inline-block", marginBottom: 12, padding: "4px 14px 2px", border: `3px solid ${LIME}`, color: LIME,
+        font: `400 38px/1 ${DISPLAY}`, letterSpacing: "0.08em", background: "rgba(11,13,8,.55)", opacity: clamp01((t - at) / 0.12),
+        transform: `skewX(-9deg) translateY(${(1 - settle((t - at) / 0.2)) * -16}px)` }}>{count}</div>}
+      {count && <br />}
       {name && <div style={{ display: "inline-block", ...lean, background: LIME, color: INK, padding: "10px 22px 6px", font: `400 48px/1.05 ${DISPLAY}`,
         opacity: clamp01((t - at) / 0.15), transform: `skewX(-9deg) scale(${0.7 + 0.3 * p})`, transformOrigin: `${align} center`, maxWidth: box.x1 - box.x0 }}>{name}</div>}
       {value && <div style={{ marginTop: 14, font: `400 ${v.long ? 92 : 124}px/1 ${WIDE}`, color: LIME, letterSpacing: "-0.02em",
@@ -148,6 +176,8 @@ const scan: Look = {
       <span style={{ font: `700 26px/1 ${SANS}`, letterSpacing: "0.12em", opacity: 0.8 }}>TARGET</span>{text}</div> },
   end: {
     backdrop: "blur(34px) brightness(0.45)",
+    // The phone shows the GainScan app logging the reel's exercise (ScanPhone, below).
+    Phone: (p) => <ScanPhone {...p} />, phoneScale: 1.05, phoneTicks: (dose) => logTicks(dose),
     frame: { border: `5px solid ${LIME}`, borderRadius: 34, boxShadow: "0 0 60px rgba(200,255,0,.35), 0 30px 80px rgba(0,0,0,.7)" },
     brand: <div style={{ display: "flex", alignItems: "center", gap: 14 }}><Mark size={54} />
       <div style={{ font: `400 46px/1 ${DISPLAY}`, color: WHITE, letterSpacing: "0.08em" }}>GAINSCAN</div></div>,
@@ -163,49 +193,55 @@ const scan: Look = {
   },
 };
 
-// ── Variation 1 · KILO: white studio, electric blue, frosted glass, Space Grotesk ──────────────────────────────────────
-const C1 = { ink: "#0A1630", blue: "#1F5BFF", grey: "#51607E" }, F1 = `'Space Grotesk', ${CJK}`;
-const glass: CSSProperties = { background: "rgba(255,255,255,.86)", border: "2px solid rgba(31,91,255,.28)", boxShadow: "0 18px 50px rgba(10,22,48,.16)" };
-const chrome: Look = {
-  background: "#F4F7FB",
-  fonts: () => loadFont("Space Grotesk", "SpaceGrotesk.ttf", "300 700"),
-  Title: ({ title, t, top, size }) => {
-    const p = settle(t / 0.45);
-    return <div style={{ ...abs, left: 70, right: 70, top, textAlign: "center", opacity: p, transform: `translateY(${(1 - p) * 30}px)` }}>
-      <div style={{ display: "inline-block", ...glass, borderRadius: 40, padding: "22px 36px", font: `700 ${Math.round(size * 0.68)}px/1.05 ${F1}`,
-        letterSpacing: "-0.02em", color: C1.ink }}>{lastAccent(title.split(/\s+/), { color: C1.blue })}</div>
-    </div>;
-  },
-  Tag: ({ name, value, at, t, box, align }) => {
-    if (t < at) return null;
-    const v = typed(value ?? "", t, at), p = pop((t - at) / 0.3);
-    return <TagBox box={box} align={align} style={{ opacity: clamp01((t - at) / 0.15), transform: `scale(${0.85 + 0.15 * p})` }}>
-      <div style={{ display: "inline-block", ...glass, borderRadius: 40, padding: "18px 30px", textAlign: "left", maxWidth: box.x1 - box.x0 }}>
-        {name && <div style={{ font: `500 40px/1.15 ${F1}`, color: C1.grey }}>{name}</div>}
-        {value && <div style={{ font: `700 ${v.long ? 84 : 112}px/1.05 ${F1}`, color: C1.blue, letterSpacing: "-0.03em", whiteSpace: "nowrap" }}>
-          {v.text}{v.typing && <span style={{ color: C1.ink }}>|</span>}</div>}
-      </div>
-    </TagBox>;
-  },
-  caption: (words, joiner) => <div style={{ ...glass, borderRadius: 28, padding: "14px 30px", textAlign: "center", font: `700 60px/1.12 ${F1}`,
-    color: C1.ink, maxWidth: 940 }}>{activeAccent(words, joiner, { color: C1.blue })}</div>,
-  lock: { color: C1.blue, glow: "rgba(31,91,255,.32)", size: (text) => [180 + 28 * [...text].length, 80],
-    label: (text) => <div style={{ display: "inline-flex", alignItems: "baseline", gap: 14, ...glass, borderRadius: 32, padding: "12px 26px", whiteSpace: "nowrap" }}>
-      <span style={{ font: `500 26px/1 ${F1}`, color: C1.grey, letterSpacing: "0.08em" }}>TARGET</span>
-      <span style={{ font: `700 46px/1.05 ${F1}`, color: C1.blue, letterSpacing: "-0.02em" }}>{text}</span></div> },
-  Cut: ({ since }) => <SweepLine since={since} color={C1.blue} glow="rgba(31,91,255,.25)" thick={6} />,
-  end: {
-    backdrop: "blur(34px) brightness(1.05) saturate(0.9)", tint: "rgba(244,247,251,.55)",
-    frame: { border: `5px solid ${C1.blue}`, borderRadius: 40, boxShadow: "0 30px 80px rgba(10,22,48,.25)" },
-    brand: <div style={{ ...glass, borderRadius: 16, padding: "10px 18px", font: `700 46px/1 ${F1}`, color: C1.ink }}>GainScan<span style={{ color: C1.blue }}>.</span></div>,
-    headline: (words) => <div style={{ font: `700 104px/1.02 ${F1}`, color: C1.ink, letterSpacing: "-0.03em" }}>{lastAccent(words, { color: C1.blue })}</div>,
-    cta: (text) => <div style={{ display: "inline-block", background: C1.blue, color: "#fff", borderRadius: 28, padding: "24px 48px", font: `700 50px/1 ${F1}`,
-      boxShadow: "0 16px 40px rgba(31,91,255,.35)" }}>{text}</div>,
-  },
-};
-
 // ── Variation 2 · POPPY: claymation pastel home gym, chunky outlined stickers, Fredoka ────────────────────────────────
 const C2 = { cocoa: "#5A2E1E", teal: "#1E7A72", mint: "#BFE8D6" }, F2 = `Fredoka, ${CJK}`;
+/** The sets × reps of a dose ("3x12", "3x8/side"), its sets alone ("2 sets"), or three unnumbered sets. */
+function doseSets(dose?: string) {
+  const m = dose?.match(/(\d+)\s*[x×]\s*(\d+)/) ?? dose?.match(/(\d+)\s*sets?\b/i);
+  return { sets: m ? Math.min(4, Math.max(1, +m[1])) : 3, reps: m?.[2] };
+}
+/** A look's colours for its end-card phone (logPhone): the body around the screen, the screen, its rows, and the accents. */
+type PhoneSkin = { id: string; body: CSSProperties; notch: string; ink: string; row: string; accent: string; tick: string; chip: string; font: string };
+/** An end-card phone in a look's colours: the workout log with the reel's exercise, a rising trend and its sets ticked off one by one. */
+const logPhone = (c: PhoneSkin): FC<PhoneProps> => ({ t, at, exercise, dose, bare }) => {
+  const { sets, reps } = doseSets(dose), rowH = sets > 3 ? 46 : 56;
+  const since = Math.max(0, t - at), clock = 34 + Math.floor(since);
+  const draw = clamp01((since - 0.3) / 0.9);
+  const tabs = ["M4 13 L14 4 L24 13 V24 H4 Z", "M3 11 H7 V17 H3 Z M21 11 H25 V17 H21 Z M7 13 H21 V15 H7 Z", "M5 24 V15 M14 24 V6 M23 24 V11", "M14 12 A5 5 0 1 0 14 2 A5 5 0 0 0 14 12 M4 25 C4 12 24 12 24 25"];
+  return <div style={{ width: "100%", height: "100%", boxSizing: "border-box", ...(bare ? {} : c.body),
+    background: c.ink, color: "#fff", padding: "14px 20px 0", display: "flex", flexDirection: "column", textAlign: "left", overflow: "hidden", font: `600 22px/1.1 ${c.font}` }}>
+    {!bare && <div style={{ width: 84, height: 18, borderRadius: 99, background: c.notch, margin: "0 auto 14px", flex: "none" }} />}
+    <div style={{ display: "flex", justifyContent: "space-between", color: c.accent, flex: "none" }}>
+      <span>gainscan</span><span style={{ fontVariantNumeric: "tabular-nums" }}>0:{String(clock % 60).padStart(2, "0")}</span></div>
+    <div style={{ marginTop: 12, font: `700 32px/1.08 ${c.font}`, maxHeight: 70, overflow: "hidden", flex: "none" }}>{exercise ?? "gainscan"}</div>
+    {dose && <div style={{ alignSelf: "flex-start", marginTop: 8, background: c.chip, color: c.ink, borderRadius: 99, padding: "4px 14px", font: `700 22px/1.1 ${c.font}`, flex: "none" }}>{dose}</div>}
+    <svg viewBox="0 0 270 100" preserveAspectRatio="none" style={{ flex: 1, minHeight: 60, width: "100%", margin: "10px 0 12px", overflow: "visible" }}>
+      <defs><linearGradient id={c.id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c.accent} stopOpacity=".7" /><stop offset="1" stopColor={c.accent} stopOpacity="0" /></linearGradient>
+        <clipPath id={c.id + "Clip"}><rect x="0" y="-10" width={270 * draw + 4} height="120" /></clipPath></defs>
+      <g clipPath={`url(#${c.id}Clip)`}>
+        <path d="M4 92 L90 70 L170 34 L262 12 V100 H4 Z" fill={`url(#${c.id})`} />
+        <path d="M4 92 L90 70 L170 34 L262 12" fill="none" stroke={c.accent} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+      {draw >= 1 && <circle cx="262" cy="12" r={8 * pop((since - 1.2) / 0.25)} fill={c.accent} />}
+    </svg>
+    {Array.from({ length: sets }, (_, i) => {
+      const k = pop((since - 1.1 - i * 0.55) / 0.3), done = k > 0;
+      return <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, height: rowH, marginBottom: 10, padding: "0 12px 0 16px", borderRadius: 18, flex: "none",
+        background: done ? c.accent : c.row, color: done ? c.ink : "#fff", transform: `scale(${done ? 0.94 + 0.06 * k : 1})`, font: `700 28px/1 ${c.font}` }}>
+        <span style={{ opacity: 0.6, fontSize: 22 }}>{i + 1}</span>
+        <span style={{ flex: 1 }}>{reps ? `× ${reps}` : ""}</span>
+        <span style={{ width: 36, height: 36, borderRadius: 99, display: "grid", placeItems: "center", background: done ? c.tick : "transparent",
+          border: done ? "none" : "3px solid rgba(255,255,255,.35)", boxSizing: "border-box", color: "#fff", fontSize: 24 }}>{done ? "✓" : ""}</span>
+      </div>;
+    })}
+    <div style={{ display: "flex", justifyContent: "space-around", alignItems: "center", height: 60, margin: "2px -20px 0", borderTop: `3px solid ${c.row}`, flex: "none" }}>
+      {tabs.map((d, i) => <svg key={i} width="30" height="30" viewBox="0 0 28 28"><path d={d} fill="none" stroke={i === 1 ? c.accent : "rgba(255,255,255,.55)"}
+        strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>)}
+    </div>
+  </div>;
+};
+const ClayPhone = logPhone({ id: "clayTrend", body: { border: `8px solid ${C2.cocoa}`, borderRadius: 56, boxShadow: `0 14px 0 ${C2.cocoa}` },
+  notch: "#060B0B", ink: "#152323", row: "#2A3F3D", accent: C2.mint, tick: C2.teal, chip: "#7FD4F0", font: F2 });
 const sticker: CSSProperties = { background: "#fff", border: `8px solid ${C2.cocoa}`, boxShadow: `0 12px 0 ${C2.cocoa}`, color: C2.cocoa };
 /** A board item popping in at `at`: hidden before, then a quick squash up to size. */
 const popIn = (t: number, at: number, turn = 0): CSSProperties =>
@@ -316,14 +352,92 @@ const clay: Look = {
     headline: (words) => <div style={{ font: `700 100px/1.02 ${F2}`, color: C2.cocoa }}>{lastAccent(words, { color: C2.teal })}</div>,
     cta: (text) => <div style={{ display: "inline-block", background: C2.teal, color: "#fff", border: `6px solid ${C2.cocoa}`, borderRadius: 40,
       boxShadow: `0 10px 0 ${C2.cocoa}`, padding: "20px 44px", font: `700 50px/1 ${F2}` }}>{text}</div>,
+    Phone: ClayPhone,
   },
 };
 
 // ── Variation 3 · AIKO: anime rooftop sunset, skewed ribbons, Bebas Neue with outlined subtitles ─────────────────────
+// Like POPPY she explains on a board (a whiteboard on her rooftop) and her end card shows the app on a phone.
 const C3 = { pink: "#FF5FA2", violet: "#6B3FD4", night: "#1B1036" }, B3 = `'Bebas Neue', Impact, ${CJK}`, N3 = `Nunito, ${CJK}`;
 const ribbon = (bg: string, shadow: string): CSSProperties => ({ display: "inline-block", background: bg, color: "#fff", transform: "skewX(-14deg)", boxShadow: `12px 12px 0 ${shadow}` });
+const AnimePhone = logPhone({ id: "animeTrend", body: { border: "8px solid #fff", borderRadius: 50, boxShadow: `12px 12px 0 ${C3.pink}` },
+  notch: "#0D0720", ink: C3.night, row: "#33235F", accent: C3.pink, tick: C3.violet, chip: "#CDBBFF", font: N3 });
+/** A board item sliding in from one side at `at`, like the look's ribbons. */
+const slideIn = (t: number, at: number, from: 1 | -1 = -1): CSSProperties =>
+  ({ opacity: t < at ? 0 : clamp01((t - at) / 0.1), transform: `translateX(${from * (1 - settle((t - at) / 0.25)) * 140}px)` });
+/** AIKO's explainer on her rooftop whiteboard: ink-dark Bebas Neue with pink and violet ribbons. */
+const AnimeBoard: FC<BoardProps> = ({ shot, area, t, at, reveal, figure, days }) => {
+  const w = area.x1 - area.x0, last = reveal[reveal.length - 1] ?? at;
+  const line: CSSProperties = { font: `400 80px/1 ${B3}`, letterSpacing: "0.01em" };
+  const note = (text: string, size: number, gap: number, after: number) =>
+    <div style={{ font: `800 ${size}px/1.15 ${N3}`, marginTop: gap, ...slideIn(t, after + 0.35, 1) }}>{text}</div>;
+  /** A skewed block with a drawn tick, cross or number in it. */
+  const block = (bg: string, shadow: string, side: number, inner: ReactNode) =>
+    <div style={{ ...ribbon(bg, shadow), flex: "none", width: side, height: side, display: "grid", placeItems: "center", font: `400 ${Math.round(side * 0.72)}px/1 ${B3}` }}>{inner}</div>;
+  const body = (() => {
+    if (shot.board === "muscles") return <>
+      <div style={{ flex: "0 1 540px", minHeight: 0, width: 540, mixBlendMode: "multiply", opacity: clamp01((t - at - 0.3) / 0.2) }}>{figure}</div>
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "26px 34px", marginTop: 16 }}>
+        {(shot.muscles ?? []).map((m, i) => <div key={i} style={slideIn(t, reveal[i], i % 2 ? 1 : -1)}>
+          <div style={{ ...ribbon(C3.pink, C3.night), padding: "8px 30px", font: `400 84px/1.05 ${B3}`, whiteSpace: "nowrap" }}>{m}</div></div>)}
+      </div>
+      {shot.note && note(shot.note, 50, 44, last)}
+    </>;
+    if (shot.board === "compare") {
+      const wrong = shot.wrong ?? [], right = shot.right ?? [];
+      const card = (lines: string[], from: number, good: boolean) =>
+        <div style={{ width: w - 34, ...slideIn(t, reveal[from] - 0.25, good ? 1 : -1) }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 34, border: `6px solid ${C3.night}`, background: good ? "#F1EBFF" : "#FFEAF3",
+            boxShadow: `12px 12px 0 ${good ? C3.violet : C3.pink}`, padding: "30px 30px 34px 36px", textAlign: "left" }}>
+            {block(good ? C3.violet : C3.pink, C3.night, 112, <svg width="70" height="70" viewBox="0 0 32 32"><path d={good ? "M5 17 L13 25 L27 8" : "M8 8 L24 24 M24 8 L8 24"}
+              fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" /></svg>)}
+            <div>{lines.map((text, i) => <div key={i} style={{ ...line, fontSize: 76, marginTop: i ? 18 : 0, ...slideIn(t, reveal[from + i], 1) }}>{text}</div>)}</div>
+          </div>
+        </div>;
+      return <div style={{ display: "flex", flexDirection: "column", gap: 50, alignItems: "center" }}>{card(wrong, 0, false)}{card(right, wrong.length, true)}</div>;
+    }
+    if (shot.board === "week") {
+      const on = shot.days ?? [];
+      return <>
+        <div style={{ display: "flex", gap: 16, width: w - 40, marginTop: 24 }}>
+          {days.map((d, i) => {
+            const k = on.indexOf(i + 1), lit = k >= 0 && t >= reveal[k], p = lit ? settle((t - reveal[k]) / 0.25) : 0;
+            return <div key={i} style={{ flex: 1, height: 280, display: "flex", alignItems: "center", justifyContent: "center", font: `400 92px/1 ${B3}`,
+              border: `6px solid ${C3.night}`, background: lit ? C3.pink : "#fff", color: lit ? "#fff" : C3.night,
+              boxShadow: lit ? `10px 10px 0 ${C3.night}` : undefined, transform: `skewX(-8deg) translateY(${-26 * p}px)` }}>{d}</div>;
+          })}
+        </div>
+        {shot.note && note(shot.note, 60, 76, last)}
+      </>;
+    }
+    if (shot.board === "fact") return <>
+      <div style={slideIn(t, reveal[0])}><div style={{ ...ribbon(C3.violet, C3.pink), boxShadow: `18px 18px 0 ${C3.pink}`, padding: "10px 56px",
+        font: `400 ${[...(shot.value ?? "")].length > 5 ? 220 : 300}px/1 ${B3}`, whiteSpace: "nowrap" }}>{shot.value}</div></div>
+      {shot.note && note(shot.note, 60, 80, reveal[0] ?? at)}
+    </>;
+    if (shot.board === "points") return <div style={{ display: "flex", flexDirection: "column", gap: 58, width: w - 20, textAlign: "left" }}>
+      {(shot.points ?? []).map((text, i) => <div key={i} style={{ display: "flex", alignItems: "center", gap: 40, ...slideIn(t, reveal[i]) }}>
+        <div style={{ flex: "none", width: 54, height: 54, marginLeft: 14, background: C3.pink, boxShadow: `8px 8px 0 ${C3.night}`, transform: "rotate(45deg)" }} />
+        <div style={line}>{text}</div>
+      </div>)}
+    </div>;
+    return <div style={{ display: "flex", flexDirection: "column", gap: 54, width: w - 20, textAlign: "left" }}>
+      {(shot.steps ?? []).map((text, i) => <div key={i} style={{ display: "flex", alignItems: "center", gap: 40, ...slideIn(t, reveal[i]) }}>
+        {block(C3.violet, C3.pink, 120, i + 1)}
+        <div style={line}>{text}</div>
+      </div>)}
+    </div>;
+  })();
+  return <div style={{ ...abs, left: area.x0, top: area.y0, width: w, height: area.y1 - area.y0, display: "flex", flexDirection: "column",
+    alignItems: "center", justifyContent: "center", textAlign: "center", color: C3.night }}>
+    <div style={{ font: `400 124px/1.16 ${B3}`, letterSpacing: "0.02em", marginBottom: 54, ...slideIn(t, at + 0.12) }}>
+      {lastAccent(shot.heading.split(/\s+/), { ...ribbon(C3.pink, C3.night), boxShadow: `10px 10px 0 ${C3.night}`, padding: "0 22px", lineHeight: 1.04 })}</div>
+    {body}
+  </div>;
+};
 const anime: Look = {
   background: C3.night,
+  Board: AnimeBoard,
   fonts: () => { loadFont("Bebas Neue", "BebasNeue.ttf"); loadFont("Nunito", "Nunito.ttf", "200 1000"); },
   Title: ({ title, t, top, size }) => {
     const k = settle(t / 0.25);
@@ -358,108 +472,7 @@ const anime: Look = {
     brand: <div style={{ font: `400 56px/1 ${B3}`, letterSpacing: "0.2em", color: "#fff", WebkitTextStroke: `8px ${C3.night}`, paintOrder: "stroke fill" }}>GAINSCAN ✦</div>,
     headline: (words) => <div style={{ font: `400 150px/0.92 ${B3}`, color: "#fff", WebkitTextStroke: `14px ${C3.night}`, paintOrder: "stroke fill" }}>
       {lastAccent(words, { color: C3.pink })}</div>,
-    cta: (text) => <div style={{ ...ribbon("#fff", C3.pink), color: C3.violet, padding: "16px 44px", font: `400 64px/1 ${B3}` }}>{text} ✦</div>,
-  },
-};
-
-// ── Variation 4 · RICKY: 80s synthwave, chrome type, VHS readouts ───────────────────────────────────────────────────
-const C4 = { magenta: "#FF2BD6", cyan: "#23E5FF", purple: "#2B0A4A", yellow: "#FFE45C" }, R4 = `Righteous, ${CJK}`, V4 = `VT323, monospace`;
-const chromeText: CSSProperties = { background: `linear-gradient(#FFFFFF 0%, ${C4.cyan} 45%, #1B1B6E 50%, ${C4.magenta} 100%)`,
-  WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", WebkitTextStroke: "3px #fff",
-  filter: `drop-shadow(0 6px 0 ${C4.purple}) drop-shadow(0 0 18px rgba(255,43,214,.7))` };
-const vhs: CSSProperties = { font: `400 66px/1 ${V4}`, color: "#fff", textShadow: `4px 0 ${C4.magenta}, -4px 0 ${C4.cyan}` };
-const retro: Look = {
-  background: C4.purple,
-  fonts: () => { loadFont("Righteous", "Righteous.ttf"); loadFont("Monoton", "Monoton.ttf"); loadFont("VT323", "VT323.ttf"); },
-  Title: ({ title, t, top, size }) => {
-    const jitter = t < 0.35 ? Math.sin(t * 90) * 18 * (1 - t / 0.35) : 0;
-    return <div style={{ ...abs, left: 60, right: 60, top, textAlign: "center", opacity: clamp01(t / 0.12), transform: `translateX(${jitter}px)` }}>
-      <div style={{ ...chromeText, font: `400 ${Math.round(size * 0.86)}px/1.02 ${R4}` }}>{title}</div>
-    </div>;
-  },
-  Tag: ({ name, value, at, t, box, align }) => {
-    if (t < at) return null;
-    const v = typed(value ?? "", t, at), p = pop((t - at) / 0.3);
-    return <TagBox box={box} align={align} style={{ opacity: clamp01((t - at) / 0.12) }}>
-      {name && <div style={{ display: "inline-block", background: C4.magenta, color: "#fff", borderRadius: 10, padding: "10px 22px", font: `400 50px/1.05 ${R4}`,
-        transform: `rotate(-3deg) scale(${0.7 + 0.3 * p})`, maxWidth: box.x1 - box.x0 - 20 }}>{name}</div>}
-      {value && <div style={{ ...chromeText, marginTop: 10, font: `400 ${v.long ? 100 : 130}px/1.05 ${R4}`, whiteSpace: "nowrap" }}>{v.text}</div>}
-    </TagBox>;
-  },
-  caption: (words, joiner) => <div style={{ background: "rgba(43,10,74,.85)", border: `6px solid ${C4.cyan}`, borderRadius: 14, padding: "12px 26px",
-    textAlign: "center", font: `400 56px/1.15 ${R4}`, color: "#fff", maxWidth: 940 }}>{activeAccent(words, joiner, { color: C4.cyan })}</div>,
-  lock: { color: C4.cyan, glow: "rgba(255,43,214,.5)", size: (text) => [160 + 30 * [...text].length, 84],
-    label: (text) => <div style={{ display: "inline-flex", alignItems: "center", gap: 14, background: C4.magenta, color: "#fff", borderRadius: 10, padding: "8px 20px",
-      transform: "rotate(-3deg)", whiteSpace: "nowrap", boxShadow: "0 0 24px rgba(255,43,214,.6)" }}>
-      <span style={{ ...vhs, fontSize: 38 }}>TARGET</span><span style={{ font: `400 48px/1.05 ${R4}` }}>{text}</span></div> },
-  Cut: ({ since }) => {
-    if (since < 0 || since > 0.3) return null;
-    const k = since / 0.3;
-    return <>{[[300, C4.cyan, 30], [880, C4.magenta, 18], [1500, C4.cyan, 40]].map(([y, c, h], i) =>
-      <div key={i} style={{ ...abs, left: 0, right: 0, top: (y as number) + k * 160, height: h as number, background: c as string, opacity: 0.32 * (1 - k) }} />)}</>;
-  },
-  cutBlend: "screen",
-  Decor: ({ t, avoid }) => {
-    const play = { x0: 50, y0: 1790, x1: 330, y1: 1870 }, clock = { x0: 690, y0: 1790, x1: 1030, y1: 1870 };
-    const s = Math.floor(t), stamp = `SP 0:00:${String(s % 60).padStart(2, "0")}`;
-    return <>
-      <div style={{ ...abs, inset: 0, background: "repeating-linear-gradient(rgba(0,0,0,0) 0 6px, rgba(0,0,0,.12) 6px 9px)" }} />
-      {avoid.every((r) => !overlaps(play, r)) && <div style={{ ...abs, left: play.x0, top: play.y0, ...vhs }}>PLAY ▶</div>}
-      {avoid.every((r) => !overlaps(clock, r)) && <div style={{ ...abs, right: 1080 - clock.x1, top: clock.y0, ...vhs }}>{stamp}</div>}
-    </>;
-  },
-  end: {
-    backdrop: "blur(30px) brightness(0.5) saturate(1.4)", tint: "linear-gradient(rgba(43,10,74,.4), rgba(255,43,214,.35))",
-    frame: { border: `5px solid ${C4.cyan}`, borderRadius: 16, boxShadow: `0 0 50px ${C4.magenta}, 0 30px 80px rgba(0,0,0,.6)` },
-    brand: <div style={{ font: `400 50px/1 Monoton, ${R4}`, color: C4.cyan, textShadow: `0 0 18px ${C4.cyan}` }}>GAINSCAN</div>,
-    headline: (words) => <div style={{ ...chromeText, font: `400 104px/1.02 ${R4}` }}>{words.join(" ")}</div>,
-    cta: (text) => <div style={{ display: "inline-block", background: C4.cyan, color: C4.purple, borderRadius: 12, boxShadow: `10px 10px 0 ${C4.magenta}`,
-      padding: "20px 40px", font: `400 52px/1 ${R4}` }}>{text} ▶</div>,
-  },
-};
-
-// ── Variation 5 · BIT: 16-bit arcade, game dialog boxes, Press Start 2P ─────────────────────────────────────────────
-const C5 = { green: "#39FF6A", yellow: "#FFD23F", night: "#120821" }, P5 = `'Press Start 2P', monospace, ${CJK}`;
-const dialog: CSSProperties = { background: C5.night, border: "8px solid #fff", boxShadow: `0 0 0 8px ${C5.night}`, color: "#fff" };
-const pixel: Look = {
-  background: "#2A1446",
-  fonts: () => loadFont("Press Start 2P", "PressStart2P.ttf"),
-  tagHeight: 240,
-  Title: ({ title, t, top, size }) => {
-    const on = t > 0.5 || Math.floor(t * 8) % 2 === 0;
-    return <div style={{ ...abs, left: 60, right: 60, top, textAlign: "center", opacity: on ? 1 : 0 }}>
-      <div style={{ font: `400 ${Math.round(size * 0.5)}px/1.35 ${P5}`, color: C5.green, textShadow: `8px 8px 0 ${C5.night}`, textTransform: "uppercase" }}>
-        {lastAccent(title.split(/\s+/), { color: C5.yellow })}</div>
-    </div>;
-  },
-  Tag: ({ name, value, at, t, box, align }) => {
-    if (t < at) return null;
-    const v = typed(value ?? "", t, at), xp = clamp01((t - at - 0.4) / 0.3);
-    return <TagBox box={box} align={align}>
-      <div style={{ display: "inline-block", ...dialog, padding: "18px 22px", textAlign: "left", maxWidth: box.x1 - box.x0 - 16 }}>
-        {name && <div style={{ font: `400 24px/1.45 ${P5}`, textTransform: "uppercase" }}>{name}</div>}
-        {value && <div style={{ marginTop: 12, display: "flex", alignItems: "baseline", gap: 18 }}>
-          <span style={{ font: `400 ${v.long ? 60 : 80}px/1.1 ${P5}`, color: C5.green, textShadow: "6px 6px 0 #000", whiteSpace: "nowrap" }}>{v.text}</span>
-          {xp > 0 && <span style={{ font: `400 24px/1 ${P5}`, color: C5.yellow, opacity: xp, transform: `translateY(${(1 - xp) * 20}px)` }}>+10 XP</span>}
-        </div>}
-      </div>
-    </TagBox>;
-  },
-  caption: (words, joiner) => <div style={{ ...dialog, padding: "16px 24px", textAlign: "left", font: `400 34px/1.6 ${P5}`, maxWidth: 940 }}>
-    {activeAccent(words, joiner, { color: C5.yellow })}</div>,
-  lock: { color: "#FFFFFF", glow: "rgba(57,255,106,.6)", size: (text) => [70 + Math.max(260, 32 * [...text].length), 130],
-    label: (text) => <div style={{ display: "inline-block", ...dialog, padding: "14px 18px", whiteSpace: "nowrap" }}>
-      <div style={{ font: `400 20px/1.4 ${P5}`, color: C5.yellow }}>TARGET LOCKED</div>
-      <div style={{ font: `400 32px/1.4 ${P5}`, textTransform: "uppercase", color: C5.green }}>{text}</div></div> },
-  Cut: ({ since }) => <SweepLine since={since} color={C5.green} glow="rgba(57,255,106,.35)" steps={10} thick={24} />,
-  end: {
-    backdrop: "blur(24px) brightness(0.45)", tint: "rgba(18,8,33,.5)",
-    frame: { border: `10px solid ${C5.green}`, borderRadius: 0, boxShadow: `14px 14px 0 ${C5.yellow}` },
-    brand: <div style={{ ...dialog, padding: "10px 14px", font: `400 32px/1 ${P5}`, color: C5.yellow }}>GAINSCAN</div>,
-    headline: (words) => <div style={{ font: `400 64px/1.35 ${P5}`, color: C5.green, textShadow: `6px 6px 0 ${C5.night}`, textTransform: "uppercase" }}>
-      {lastAccent(words, { color: C5.yellow })}</div>,
-    cta: (text) => <div style={{ display: "inline-block", background: C5.green, color: C5.night, boxShadow: `10px 10px 0 ${C5.yellow}`,
-      padding: "22px 30px", font: `400 34px/1.2 ${P5}`, textTransform: "uppercase" }}>▶ {text}</div>,
+    cta: (text) => <div style={{ ...ribbon("#fff", C3.pink), color: C3.violet, padding: "16px 44px", font: `400 64px/1 ${B3}` }}>{text} ✦</div>,    Phone: AnimePhone,
   },
 };
 
@@ -511,35 +524,168 @@ const editorial: Look = {
 
 // ── Variation 7 · BRUNO: cartoon gorilla coach, sports-broadcast scoreboard, Archivo Black ─────────────────────────
 const C7 = { orange: "#FF7A1A", navy: "#13234A" }, A7 = `'Archivo Black', Impact, ${CJK}`, N7 = `Nunito, ${CJK}`;
+
+// The GainScan app's own workout log, as it looks on a phone: near-black, lime set rows, a cyan muscle chip.
+const APP = { ink: "#0B0C0A", row: "#1B1D19", line: "#2A2D27", grey: "#8C9087", chip: "#63D2F7" }, F_APP = `'DM Sans', Arial, ${CJK}`;
+/** When each set of the logged exercise is ticked off, in seconds after the phone lands. */
+const logTicks = (dose?: string) => Array.from({ length: doseSets(dose).sets }, (_, i) => 1 + i * 0.62);
+/** The amount in a dose as the app's set row shows it: reps ("12 REPS") or seconds ("30 SEC"). */
+function doseAmount(dose?: string): [string, string] | null {
+  const reps = doseSets(dose).reps, secs = dose?.match(/(\d+)\s*s/i)?.[1];
+  return reps ? [reps, "REPS"] : secs ? [secs, "SEC"] : null;
+}
+/**
+ * The workout-log screen of the GainScan app, with the reel's exercise: its sets are logged one by one (the row turns
+ * lime, DID IT), the rest timer starts and the trend line climbs. Reels give no weights, so a row shows its set number
+ * where the app shows the load.
+ */
+const AppPhone: FC<PhoneProps> = ({ t, at, exercise, dose, bare, muscle, count }) => {
+  const since = Math.max(0, t - at), ticks = logTicks(dose), sets = ticks.length, amount = doseAmount(dose);
+  const done = ticks.filter((x) => since >= x).length, last = done ? since - ticks[done - 1] : 0;
+  const rowH = sets > 3 ? 42 : 50, clock = 5 * 60 + 20 + Math.floor(since), rest = Math.max(0, 90 - Math.floor(last));
+  const draw = clamp01((since - 0.25) / 0.9);
+  const stat = (label: string, value: string) => <div style={{ textAlign: "center" }}>
+    <div style={{ font: `500 10px/1 ${F_APP}`, color: APP.grey }}>{label}</div>
+    <div style={{ font: `700 14px/1 ${F_APP}`, marginTop: 4, fontVariantNumeric: "tabular-nums" }}>{value}</div></div>;
+  const dot = <div style={{ width: 3, height: 3, borderRadius: 9, background: APP.grey, marginTop: 14 }} />;
+  const tabs: [string, string][] = [["Today", "M4 13 L14 4 L24 13 V24 H4 Z"], ["Workout", "M3 10 H7 V18 H3 Z M21 10 H25 V18 H21 Z M7 13 H21 V15 H7 Z"], ["Progress", "M4 22 L11 14 L16 18 L24 7 M19 7 H24 V12"]];
+  return <div style={{ width: "100%", height: "100%", boxSizing: "border-box", position: "relative",
+    ...(bare ? {} : { border: `9px solid ${C7.navy}`, borderRadius: 54, boxShadow: "0 12px 0 #fff, 0 30px 50px rgba(0,0,0,.35)" }),
+    background: APP.ink, color: "#fff", padding: "12px 16px 0", display: "flex", flexDirection: "column", textAlign: "left", overflow: "hidden" }}>
+    {!bare && <div style={{ width: 80, height: 17, borderRadius: 99, background: "#000", border: `1px solid ${APP.line}`, margin: "0 auto 10px", flex: "none" }} />}
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", font: `600 11px/1 ${F_APP}`, flex: "none" }}>
+      <span>Exit</span><span style={{ font: `800 11px/1 ${F_APP}`, letterSpacing: "0.06em" }}>EXERCISE {count ?? "1/1"}</span><span>Exercises</span></div>
+    <div style={{ display: "flex", justifyContent: "center", gap: 16, margin: "12px 0 10px", padding: "0 0 10px", borderBottom: `1px solid ${APP.line}`, flex: "none" }}>
+      {stat("Time", `${Math.floor(clock / 60)}:${String(clock % 60).padStart(2, "0")}`)}{dot}{stat("Sets", `${done}/${sets}`)}{dot}
+      {stat(amount?.[1] === "SEC" ? "Seconds" : "Reps", amount ? String(done * +amount[0]) : String(done))}</div>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, flex: "none" }}>
+      <div style={{ flex: "none", width: 44, height: 44, borderRadius: 10, background: "#E9EAE6", display: "grid", placeItems: "center" }}>
+        <svg width="26" height="26" viewBox="0 0 28 28"><path d="M3 9 H7 V19 H3 Z M21 9 H25 V19 H21 Z M8 11 H11 V17 H8 Z M17 11 H20 V17 H17 Z M11 13 H17 V15 H11 Z" fill={APP.ink} /></svg></div>
+      <div style={{ minWidth: 0 }}>
+        <div style={{ font: `700 17px/1.12 ${F_APP}`, maxHeight: 39, overflow: "hidden" }}>{exercise ?? "Workout"}</div>
+        {muscle && <div style={{ display: "inline-block", marginTop: 4, background: APP.chip, color: APP.ink, borderRadius: 5, padding: "2px 7px 1px",
+          font: `800 9px/1.2 ${F_APP}`, letterSpacing: "0.08em", textTransform: "uppercase", whiteSpace: "nowrap" }}>{muscle}</div>}
+      </div>
+    </div>
+    <div style={{ position: "relative", display: "flex", alignItems: "stretch", gap: 10, flex: 1, minHeight: 54, margin: "14px 0 10px" }}>
+      <div style={{ flex: "none", alignSelf: "flex-end", font: `700 12px/1.1 ${F_APP}`, paddingBottom: 4 }}>Weight<br />Trend</div>
+      <svg viewBox="0 0 200 80" preserveAspectRatio="none" style={{ flex: 1, minWidth: 0, minHeight: 0, overflow: "visible" }}>
+        <defs><linearGradient id="appTrend" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={LIME} stopOpacity=".75" /><stop offset="1" stopColor={LIME} stopOpacity="0" /></linearGradient>
+          <clipPath id="appTrendClip"><rect x="0" y="-10" width={200 * draw + 3} height="100" /></clipPath></defs>
+        <g clipPath="url(#appTrendClip)">
+          <path d="M2 72 L30 62 L52 66 L80 46 L104 50 L132 30 L158 34 L196 10 V80 H2 Z" fill="url(#appTrend)" />
+          <path d="M2 72 L30 62 L52 66 L80 46 L104 50 L132 30 L158 34 L196 10" fill="none" stroke={LIME} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        </g>
+      </svg>
+      {draw >= 1 && <div style={{ position: "absolute", right: -3, top: "12.5%", width: 9, height: 9, marginTop: -4, borderRadius: 9, background: LIME, transform: `scale(${pop((since - 1.15) / 0.25)})` }} />}
+      {done > 0 && done < sets && <div style={{ position: "absolute", right: 22, top: "50%", width: 74, height: 74, marginTop: -37, borderRadius: 99, boxSizing: "border-box",
+        border: `3px solid ${LIME}`, background: "rgba(11,12,10,.9)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+        transform: `scale(${pop(last / 0.3)})`, color: LIME }}>
+        <div style={{ font: `700 9px/1 ${F_APP}` }}>Rest 1:30</div>
+        <div style={{ font: `500 22px/1 ${F_APP}`, marginTop: 3, fontVariantNumeric: "tabular-nums" }}>{Math.floor(rest / 60)}:{String(rest % 60).padStart(2, "0")}</div></div>}
+    </div>
+    {ticks.map((at, i) => {
+      const logged = since >= at, current = logged && i === done - 1, k = logged ? pop((since - at) / 0.3) : 0;
+      const cell: CSSProperties = { display: "flex", alignItems: "baseline", justifyContent: "center", gap: 4 };
+      return <div key={i} style={{ display: "flex", alignItems: "center", height: rowH, marginBottom: 7, borderRadius: 12, flex: "none",
+        background: logged ? LIME : APP.row, color: logged ? APP.ink : APP.grey, border: logged ? "none" : `1px solid ${APP.line}`, boxSizing: "border-box",
+        transform: `scale(${logged ? 0.9 + 0.1 * k + (current ? 0.03 : 0) : 1})`, font: `800 ${current ? 21 : 18}px/1 ${F_APP}`, fontVariantNumeric: "tabular-nums" }}>
+        <div style={{ ...cell, flex: 1 }}><span style={{ fontSize: 9 }}>SET</span>{i + 1}</div>
+        <div style={{ width: 1, height: "56%", background: logged ? "rgba(11,12,10,.35)" : APP.line }} />
+        <div style={{ ...cell, flex: 1.25 }}>{amount ? <>{amount[0]}<span style={{ fontSize: 9 }}>{amount[1]}</span></> : null}</div>
+        <div style={{ width: 1, height: "56%", background: logged ? "rgba(11,12,10,.35)" : "transparent" }} />
+        <div style={{ width: 62, textAlign: "center", font: `800 ${logged ? 8 : 14}px/1.05 ${F_APP}`, letterSpacing: logged ? "0.04em" : 0 }}>
+          {logged ? <><svg width="18" height="14" viewBox="0 0 18 14" style={{ display: "block", margin: "0 auto 2px" }}><path d="M2 7 L7 12 L16 2" fill="none" stroke={APP.ink} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            {current ? "DID IT" : "Redo"}</> : "▶"}</div>
+      </div>;
+    })}
+    <div style={{ textAlign: "center", font: `600 12px/1 ${F_APP}`, color: APP.grey, margin: "5px 0 10px", flex: "none" }}>Log All Sets</div>
+    <div style={{ display: "flex", justifyContent: "space-around", alignItems: "center", height: 52, margin: "0 -16px", borderTop: `1px solid ${APP.line}`, background: "#121310", flex: "none" }}>
+      {tabs.map(([name, d], i) => <div key={i} style={{ textAlign: "center", font: `600 9px/1 ${F_APP}`, color: i === 1 ? LIME : APP.grey }}>
+        <svg width="20" height="20" viewBox="0 0 28 28" style={{ display: "block", margin: "0 auto 3px" }}><path d={d} fill="none" stroke={i === 1 ? LIME : APP.grey}
+          strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>{name}</div>)}
+    </div>
+  </div>;
+};
+
+/** SCAN's end-card phone: the app's workout log (AppPhone) in a black phone with a lime rim and glow. */
+const ScanPhone: FC<PhoneProps> = (p) => p.bare ? <AppPhone {...p} /> :
+  <div style={{ width: "100%", height: "100%", boxSizing: "border-box", border: "9px solid #050505", borderRadius: 54, overflow: "hidden",
+    background: APP.ink, display: "flex", flexDirection: "column", boxShadow: `0 0 0 3px ${LIME}, 0 0 60px rgba(200,255,0,.4), 0 30px 60px rgba(0,0,0,.7)` }}>
+    <div style={{ width: 80, height: 17, borderRadius: 99, background: "#000", margin: "10px auto 0", flex: "none" }} />
+    <div style={{ flex: 1, minHeight: 0 }}><AppPhone {...p} bare /></div>
+  </div>;
+
+/**
+ * The coach's telestrator: a ring drawn by hand around the muscle on the frozen frame, as on a sports replay. It is
+ * drawn inside the w × h box it is given, so it stays as clear of the head as the brackets it replaces.
+ */
+const telestrator = (w: number, h: number, since: number): ReactNode => {
+  const pad = 16, rx = (w / 2 - pad) * 0.95, ry = (h / 2 - pad) * 0.95, k = settle(since / 0.42);
+  if (since < 0 || rx <= 0 || ry <= 0) return null;
+  // One turn and a short overlap from the upper left, tilted a little, like a quick marker circle.
+  const steps = 56, tilt = -0.14, points = Array.from({ length: steps + 1 }, (_, i) => {
+    const a = -2.4 + (i / steps) * 1.06 * 2 * Math.PI, x = rx * Math.cos(a), y = ry * Math.sin(a);
+    return `${(w / 2 + x * Math.cos(tilt) - y * Math.sin(tilt)).toFixed(1)} ${(h / 2 + x * Math.sin(tilt) + y * Math.cos(tilt)).toFixed(1)}`;
+  });
+  const d = "M" + points.join(" L"), dash = { pathLength: 1, strokeDasharray: 1, strokeDashoffset: 1 - k, fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  return <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ ...abs, left: 0, top: 0, overflow: "visible" }}>
+    <path d={d} {...dash} stroke={C7.navy} strokeWidth={26} />
+    <path d={d} {...dash} stroke={C7.orange} strokeWidth={14} />
+  </svg>;
+};
+
+/** How wide a line of Archivo Black capitals sets, in ems (CJK glyphs are a full em). */
+const capsWidth = (line: string) => [...line].reduce((n, ch) => n + (/[\u2E80-\uFFEF]/.test(ch) ? 1.02 : ch === " " ? 0.32 : 0.72), 0);
+/**
+ * A title on one or two lines, broken between words where the longer line is shortest, with the largest type that
+ * keeps both lines inside `width` and `height` (the evenest break among equals): a short hook reads big, a long one
+ * never runs to a third line.
+ */
+function headlineFit(title: string, width: number, height: number, max: number) {
+  const words = title.split(/\s+/).filter(Boolean);
+  const splits = [[words], ...words.slice(1).map((_, i) => [words.slice(0, i + 1), words.slice(i + 1)])];
+  return splits.map((lines) => {
+    const longest = Math.max(...lines.map((l) => capsWidth(l.join(" "))));
+    return { lines, longest, size: Math.min(max, height / (1.04 * lines.length), width / longest) };
+  }).sort((a, b) => b.size - a.size || a.lines.length - b.lines.length || a.longest - b.longest)[0];
+}
+
 const gorilla: Look = {
   background: C7.navy,
-  fonts: () => { loadFont("Archivo Black", "ArchivoBlack.ttf"); loadFont("Nunito", "Nunito.ttf", "200 1000"); },
+  fonts: () => { loadFont("Archivo Black", "ArchivoBlack.ttf"); loadFont("Nunito", "Nunito.ttf", "200 1000"); loadFont("DM Sans", "DMSans.ttf", "100 1000"); },
   Title: ({ title, t, top, size }) => {
     const p = pop(t / 0.35);
-    return <div style={{ ...abs, left: 60, right: 60, top, textAlign: "center", opacity: clamp01(t / 0.12), transform: `scale(${0.7 + 0.3 * p})` }}>
-      <div style={{ font: `400 ${Math.round(size * 0.72)}px/1.02 ${A7}`, textTransform: "uppercase", color: "#fff", textShadow: `10px 10px 0 ${C7.navy}` }}>
-        {lastAccent(title.split(/\s+/), { color: C7.orange })}</div>
+    // The title band is two lines of `size` tall (index.tsx, titlePlace); the outline and its drop need a margin inside it.
+    const fit = headlineFit(title, 920, size * 2 - 14, size * 1.05), last = fit.lines.length - 1;
+    return <div style={{ ...abs, left: 60, right: 60, top: top + 6, textAlign: "center", opacity: clamp01(t / 0.12), transform: `scale(${0.7 + 0.3 * p})` }}>
+      <div style={{ font: `400 ${Math.floor(fit.size)}px/1.04 ${A7}`, textTransform: "uppercase", color: "#fff", WebkitTextStroke: `14px ${C7.navy}`, paintOrder: "stroke fill",
+        textShadow: `0 8px 0 ${C7.navy}`, whiteSpace: "nowrap" }}>
+        {fit.lines.map((line, i) => <div key={i}>{i === last ? lastAccent(line, { color: C7.orange }) : line.join(" ")}</div>)}</div>
     </div>;
   },
-  Tag: ({ name, value, at, t, box, align }) => {
+  Tag: ({ name, value, role, at, t, box, align }) => {
     if (t < at) return null;
     const k = settle((t - at) / 0.25), whistle = clamp01((t - at - 0.3) / 0.15);
     return <TagBox box={box} align={align} style={{ opacity: k, transform: `translateY(${(1 - k) * -40}px)` }}>
       <div style={{ display: "inline-flex", background: "#fff", color: C7.navy, border: `10px solid ${C7.navy}`, boxShadow: `0 14px 0 ${C7.orange}`, textAlign: "left", maxWidth: box.x1 - box.x0 }}>
         {name && <div style={{ padding: "12px 18px", flex: "1 1 auto", minWidth: 0 }}>
-          <div style={{ font: `900 22px/1 ${N7}`, letterSpacing: "0.1em" }}>MOVE</div>
+          <div style={{ font: `900 22px/1 ${N7}`, letterSpacing: "0.1em" }}>{role === "muscle" ? "TARGET" : role === "tip" ? "COACH'S TIP" : "MOVE"}</div>
           <div style={{ font: `400 34px/1.1 ${A7}`, textTransform: "uppercase", marginTop: 6 }}>{name}</div></div>}
         {value && <div style={{ padding: "12px 18px", background: C7.orange, flex: "none", borderLeft: name ? `8px solid ${C7.navy}` : undefined }}>
           <div style={{ font: `900 22px/1 ${N7}`, letterSpacing: "0.1em" }}>SETS×REPS</div>
           <div style={{ font: `400 ${[...value].length > 6 ? 52 : 72}px/1.1 ${A7}`, marginTop: 6, whiteSpace: "nowrap" }}>{value}</div></div>}
       </div>
-      {whistle > 0 && <div><div style={{ display: "inline-block", marginTop: 26, background: C7.orange, color: C7.navy, border: "6px solid #fff",
+      {value && whistle > 0 && <div><div style={{ display: "inline-block", marginTop: 26, background: C7.orange, color: C7.navy, border: "6px solid #fff",
         padding: "8px 18px", font: `400 40px/1 ${A7}`, transform: `rotate(6deg) scale(${pop(whistle)})` }}>TWEET!</div></div>}
     </TagBox>;
   },
   caption: (words, joiner) => <div style={{ background: C7.navy, borderTop: `8px solid ${C7.orange}`, borderBottom: `8px solid ${C7.orange}`, padding: "12px 26px",
     textAlign: "center", font: `400 52px/1.15 ${A7}`, textTransform: "uppercase", color: "#fff", maxWidth: 940 }}>{activeAccent(words, joiner, { color: C7.orange })}</div>,
-  lock: { color: C7.orange, glow: "rgba(255,122,26,.45)", size: (text) => [56 + Math.max(90, 30 * [...text].length), 112],
+  // The hook fills its 3–4 second line: the title is up from the first frame with a whistle, the rep freezes at its
+  // peak at half a second, the coach's telestrator circles the muscle, and the reps play on just before two seconds.
+  hook: { pre: 0.5, freeze: 1.4, sweep: 0.4, lock: 0.82, title: 0, open: "whistle" },
+  lock: { color: C7.orange, glow: "rgba(255,122,26,.45)", size: (text) => [56 + Math.max(90, 30 * [...text].length), 112], mark: telestrator,
     label: (text) => <div style={{ display: "inline-block", background: "#fff", color: C7.navy, border: `8px solid ${C7.navy}`, boxShadow: `0 12px 0 ${C7.orange}`,
       padding: "8px 18px", whiteSpace: "nowrap" }}>
       <div style={{ font: `900 20px/1 ${N7}`, letterSpacing: "0.1em" }}>TARGET</div>
@@ -555,109 +701,16 @@ const gorilla: Look = {
     frame: { border: `10px solid ${C7.navy}`, borderRadius: 30, boxShadow: "0 14px 0 #fff, 0 30px 80px rgba(0,0,0,.4)" },
     brand: <div style={{ background: C7.navy, color: "#fff", borderRadius: 999, padding: "10px 22px", font: `400 40px/1 ${A7}` }}>GAINSCAN</div>,
     headline: (words) => <div style={{ font: `400 96px/1.02 ${A7}`, textTransform: "uppercase", color: C7.navy }}>{lastAccent(words, { color: "#fff" })}</div>,
-    cta: (text) => <div style={{ display: "inline-block", background: C7.navy, color: "#fff", boxShadow: "10px 10px 0 #fff", padding: "22px 40px",
-      font: `400 46px/1 ${A7}`, textTransform: "uppercase" }}>{text}</div>,
-  },
-};
-
-// ── Variation 8 · DASH: pop-art comic, caption boxes, BOOM! bursts, Bangers ─────────────────────────────────────────
-const C8 = { yellow: "#FFD400", red: "#E8202A", cream: "#FFF6B0" }, G8 = `Bangers, Impact, ${CJK}`, K8 = `'Comic Neue', 'Comic Sans MS', ${CJK}`;
-const BURST = "polygon(50% 0,61% 30%,95% 12%,74% 42%,100% 58%,68% 64%,80% 100%,50% 74%,20% 100%,32% 64%,0 58%,26% 42%,5% 12%,39% 30%)";
-const comic: Look = {
-  background: C8.yellow,
-  fonts: () => { loadFont("Bangers", "Bangers.ttf"); loadFont("Comic Neue", "ComicNeue-Bold.ttf", "700"); },
-  tagHeight: 250,
-  Title: ({ title, t, top, size }) => {
-    const p = pop(t / 0.3);
-    return <div style={{ ...abs, left: 60, right: 60, top, textAlign: "center", opacity: clamp01(t / 0.1), transform: `scale(${0.6 + 0.4 * p}) rotate(-3deg)` }}>
-      <div style={{ font: `400 ${Math.round(size * 1.02)}px/0.95 ${G8}`, letterSpacing: "0.04em", color: C8.red, WebkitTextStroke: `12px #111`, paintOrder: "stroke fill" }}>{title}</div>
-    </div>;
-  },
-  Tag: ({ name, value, at, t, box, align }) => {
-    if (t < at) return null;
-    const p = pop((t - at) / 0.3), boom = clamp01((t - at - 0.2) / 0.2);
-    return <TagBox box={box} align={align} style={{ transform: `scale(${0.7 + 0.3 * p})`, opacity: clamp01((t - at) / 0.1) }}>
-      <div style={{ display: "inline-flex", alignItems: "center", gap: 16, background: C8.cream, border: "8px solid #111", boxShadow: "12px 12px 0 #111",
-        padding: "12px 20px", textAlign: "left", maxWidth: box.x1 - box.x0 - 20 }}>
-        <div style={{ minWidth: 0 }}>
-          {name && <div style={{ font: `700 32px/1.2 ${K8}`, color: "#111" }}>{name}</div>}
-          {value && <div style={{ font: `400 ${[...value].length > 6 ? 90 : 116}px/1 ${G8}`, color: C8.red, WebkitTextStroke: "4px #111", paintOrder: "stroke fill", whiteSpace: "nowrap" }}>{value}</div>}
-        </div>
-        {boom > 0 && <div style={{ flex: "none", width: 150, height: 120, clipPath: BURST, background: C8.red, display: "flex", alignItems: "center", justifyContent: "center",
-          transform: `scale(${pop(boom)})`, font: `400 40px/1 ${G8}`, color: "#fff" }}>BOOM!</div>}
-      </div>
-    </TagBox>;
-  },
-  caption: (words, joiner) => <div style={{ background: "#fff", border: "8px solid #111", borderRadius: "50% / 42%", padding: "22px 44px", textAlign: "center",
-    font: `700 52px/1.2 ${K8}`, color: "#111", maxWidth: 940 }}>{activeAccent(words, joiner, { color: C8.red })}</div>,
-  lock: { color: C8.red, glow: "rgba(255,212,0,.55)", size: (text) => [200 + 25 * [...text].length, 104],
-    label: (text) => <div style={{ display: "inline-flex", alignItems: "baseline", gap: 12, background: C8.cream, border: "8px solid #111", boxShadow: "10px 10px 0 #111",
-      padding: "8px 18px", transform: "rotate(-2deg)", whiteSpace: "nowrap" }}>
-      <span style={{ font: `700 26px/1 ${K8}`, color: "#111" }}>Target:</span>
-      <span style={{ font: `400 58px/1 ${G8}`, color: C8.red, WebkitTextStroke: "3px #111", paintOrder: "stroke fill" }}>{text}!</span></div> },
-  Cut: ({ since }) => {
-    if (since < 0 || since > 0.25) return null;
-    return <div style={{ ...abs, inset: 0, border: "34px solid #111", opacity: 1 - since / 0.25 }} />;
-  },
-  end: {
-    backdrop: "blur(26px) brightness(0.7) saturate(1.3)", tint: "rgba(232,32,42,.6)",
-    frame: { border: "12px solid #111", borderRadius: 0, boxShadow: "16px 16px 0 #111" },
-    brand: <div style={{ font: `400 54px/1 ${G8}`, letterSpacing: "0.06em", color: C8.yellow, WebkitTextStroke: "8px #111", paintOrder: "stroke fill" }}>GAINSCAN!</div>,
-    headline: (words) => <div style={{ font: `400 124px/0.95 ${G8}`, letterSpacing: "0.03em", color: C8.yellow, WebkitTextStroke: "12px #111", paintOrder: "stroke fill" }}>
-      {words.join(" ")}</div>,
-    cta: (text) => <div style={{ display: "inline-block", background: C8.yellow, color: "#111", border: "8px solid #111", boxShadow: "10px 10px 0 #111",
-      padding: "14px 36px", font: `400 64px/1 ${G8}`, letterSpacing: "0.04em", transform: "rotate(-3deg)" }}>{text}!</div>,
-  },
-};
-
-// ── Variation 9 · NOVA: hologram in a dark void, glass panels, glowing rings, Sora ──────────────────────────────────
-const C9 = { violet: "#8B5CF6", teal: "#2EE6C8" }, S9 = `Sora, ${CJK}`;
-const gradText: CSSProperties = { background: `linear-gradient(90deg, ${C9.teal}, ${C9.violet})`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" };
-const holoGlass: CSSProperties = { background: "rgba(139,92,246,.18)", border: "3px solid rgba(46,230,200,.55)", boxShadow: "0 0 50px rgba(139,92,246,.45)" };
-const holo: Look = {
-  background: "#07060F",
-  fonts: () => loadFont("Sora", "Sora.ttf", "100 800"),
-  Title: ({ title, t, top, size }) => {
-    const p = settle(t / 0.7);
-    return <div style={{ ...abs, left: 70, right: 70, top, textAlign: "center", opacity: p, filter: `blur(${(1 - p) * 10}px)` }}>
-      <div style={{ font: `300 ${Math.round(size * 0.66)}px/1.12 ${S9}`, color: "#fff", textShadow: "0 0 30px rgba(139,92,246,.6)" }}>
-        {lastAccent(title.split(/\s+/), { ...gradText, fontWeight: 700, textShadow: "none" })}</div>
-    </div>;
-  },
-  Tag: ({ name, value, at, t, box, align }) => {
-    if (t < at) return null;
-    const p = settle((t - at) / 0.5);
-    return <TagBox box={box} align={align} style={{ opacity: p, filter: `blur(${(1 - p) * 8}px)` }}>
-      <div style={{ display: "inline-block", ...holoGlass, borderRadius: 44, padding: "18px 32px", textAlign: "left", maxWidth: box.x1 - box.x0 }}>
-        {name && <div style={{ font: `600 44px/1.15 ${S9}`, color: "#fff" }}>{name}</div>}
-        {value && <div style={{ ...gradText, font: `300 ${[...value].length > 6 ? 90 : 120}px/1.08 ${S9}`, whiteSpace: "nowrap" }}>{value}</div>}
-      </div>
-    </TagBox>;
-  },
-  caption: (words, joiner) => <div style={{ textAlign: "center", font: `600 60px/1.15 ${S9}`, color: "#fff", textShadow: "0 0 24px rgba(139,92,246,.9), 0 2px 10px rgba(0,0,0,.8)", maxWidth: 940 }}>
-    {activeAccent(words, joiner, { color: C9.teal })}</div>,
-  lock: { color: C9.teal, glow: "rgba(139,92,246,.55)", size: (text) => [190 + 30 * [...text].length, 82],
-    label: (text) => <div style={{ display: "inline-flex", alignItems: "baseline", gap: 14, ...holoGlass, borderRadius: 36, padding: "12px 26px", whiteSpace: "nowrap" }}>
-      <span style={{ font: `300 26px/1 ${S9}`, color: "#fff", letterSpacing: "0.12em" }}>TARGET</span>
-      <span style={{ ...gradText, font: `700 46px/1.05 ${S9}` }}>{text}</span></div> },
-  Cut: ({ since }) => {
-    if (since < 0 || since > 0.6) return null;
-    const k = settle(since / 0.6);
-    return <div style={{ ...abs, top: 0, bottom: 0, left: -400 + k * 1880, width: 300, background: "linear-gradient(90deg, rgba(139,92,246,0), rgba(46,230,200,.22), rgba(139,92,246,0))" }} />;
-  },
-  end: {
-    backdrop: "blur(34px) brightness(0.5)", tint: "radial-gradient(circle at 50% 30%, rgba(42,26,94,.5), rgba(7,6,15,.75))",
-    frame: { border: `3px solid ${C9.teal}`, borderRadius: 48, boxShadow: `0 0 60px ${C9.violet}, 0 30px 80px rgba(0,0,0,.6)` },
-    brand: <div style={{ font: `300 40px/1 ${S9}`, letterSpacing: "0.4em", color: "#fff", textShadow: `0 0 16px ${C9.violet}` }}>GAINSCAN</div>,
-    headline: (words) => <div style={{ font: `300 96px/1.1 ${S9}`, color: "#fff" }}>{lastAccent(words, { ...gradText, fontWeight: 700 })}</div>,
-    cta: (text) => <div style={{ display: "inline-block", ...holoGlass, background: "linear-gradient(90deg, rgba(46,230,200,.3), rgba(139,92,246,.45))", borderRadius: 999,
-      padding: "22px 48px", font: `600 46px/1 ${S9}`, color: "#fff" }}>{text}</div>,
+    // A soft close: the tag names the app the way a caption credits a tool, with the app's icon, and no button.
+    cta: (text) => <div style={{ display: "inline-flex", alignItems: "center", gap: 18, background: "#fff", color: C7.navy, borderRadius: 999,
+      padding: "12px 34px 12px 14px", font: `800 46px/1 ${N7}`, boxShadow: "0 8px 0 rgba(19,35,74,.25)" }}>
+      <span style={{ display: "grid", placeItems: "center", width: 64, height: 64, borderRadius: 18, background: APP.ink }}><Mark size={38} /></span>{text}</div>,
+    Phone: AppPhone, phoneScale: 1.1, phoneTicks: logTicks, soft: true,
   },
 };
 
 /** Looks by style ID. */
 export const LOOKS: Record<string, Look> = {
-  gainscan: scan, gainscan1: chrome, gainscan2: clay, gainscan3: anime, gainscan4: retro,
-  gainscan5: pixel, gainscan6: editorial, gainscan7: gorilla, gainscan8: comic, gainscan9: holo,
+  gainscan: scan, gainscan2: clay, gainscan3: anime, gainscan6: editorial, gainscan7: gorilla,
 };
 export const lookOf = (theme?: string) => LOOKS[theme ?? ""] ?? scan;

@@ -45,14 +45,17 @@ export const AiWrapper: FC<BaseProps> = (props) => {
         <Audio
           src={/^(https?:\/\/|\/)/.test(props.musicFile) ? props.musicFile : staticFile(props.musicFile)}
           loop
+          startFrom={props.musicStart ? Math.round(props.musicStart * fps) : undefined}
           volume={(f) =>
             props.musicVolume *
             interpolate(
               f,
-              [0, fps * 0.5, Math.max(fps, durationInFrames - fps * 1.5), Math.max(fps + 1, durationInFrames)],
-              [0, 1, 1, 0],
+              // a beat reel starts its music on a downbeat at full level (server/pipeline/audio.js mixes the render the same way)
+              [0, props.musicStart !== undefined ? 1 : fps * 0.5, Math.max(fps, durationInFrames - fps * 1.5), Math.max(fps + 1, durationInFrames)],
+              [props.musicStart !== undefined ? 1 : 0, 1, 1, 0],
               { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
-            )
+            ) *
+            (props.musicDuck ? 1 - (1 - props.musicDuck.level) * Math.min(1, Math.max(0, (f / fps - props.musicDuck.at + 0.2) / 0.25)) : 1)
           }
         />
       ) : null}

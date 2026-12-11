@@ -1,7 +1,7 @@
 import { STYLES } from "./styles.js";
 import { num } from "./util.js";
 import { maxSeconds } from "./config.js";
-import { gainscanLook, isGainScan as isGainScanStyle } from "./gainscan-looks.js";
+import { gainscanLook, isBeatReel, isGainScan as isGainScanStyle, isSoftCta } from "./gainscan-looks.js";
 import { gainscanCharacter } from "./gainscan-art.js";
 import { lessonsFor } from "./lessons.js";
 
@@ -54,6 +54,10 @@ const isChronicle = (params) => params.theme === "chronicle";
 // The GainScan family (every variation): a short workout lesson performed by one character, closing on the GainScan app.
 const gainscanGuide = `This reel is a short workout for the GainScan app's audience. Pick one practical training goal (a muscle, a weak point, a skill, a home or gym session) and teach it through 2–4 exercises. Give each exercise its own short paragraph: name it, give one form cue the viewer can check mid-rep, and say the dose aloud when it helps (for example "three sets of twelve"). Open with a hook paragraph of one line, about 8–12 words (3–4 seconds aloud), that names the payoff or the common mistake: the reel opens on its most striking exercise with a body scan locking onto the trained muscle, so the hook can point at that muscle or the result.`;
 const isGainScan = (params) => isGainScanStyle(params.theme);
+// A beat variation (server/pipeline/beat.js) is cut to its soundtrack: the demos are silent and only the last line is
+// spoken, so its paragraphs are on-screen notes and its hook is a title read with the sound off.
+const isBeat = (params) => isBeatReel(params.theme);
+const gainscanBeatGuide = `This reel is a fast-paced workout demo for the GainScan app, cut to a fast beat: each exercise clip plays for about two seconds to music and nobody speaks until the closing line. Pick one practical training goal (a muscle, a weak point, a skill, a home or gym session) and show it through 3–4 exercises. Write one short paragraph per exercise: its name, one form cue, and the sets and reps (for example "three sets of twelve"). These paragraphs are never read aloud; the exercise name and the sets × reps appear on screen, so keep each to one or two short sentences, and ignore advice about how they sound aloud. Open with a hook paragraph of 2–6 words that becomes the on-screen title over the opening clip, and must land read in one second with the sound off: a concrete payoff, often with a number ("Bigger arms in 4 moves"), a call-out ("Stop skipping rear delts") or a challenge ("Can you do all 4?"). The reel opens on its most striking exercise while a body scan locks onto the trained muscle.`;
 // A character with a board (server/gainscan-art.js) can show an explanation on it instead of a clip.
 const hasBoard = (params) => isGainScan(params) && !!gainscanCharacter(gainscanLook(params.theme).character).board;
 const gainscanBoard = (params) => hasBoard(params)
@@ -69,19 +73,27 @@ const motionEdit = `This reel teaches one lesson about training or nutrition. Na
 // A hook of at most this many words is spoken in about four seconds.
 const HOOK_WORDS = 14;
 const spacedWords = (language) => !/^(ja|zh|ko|th|lo|km|my)(-|$)/i.test(language);
+// A narrated GainScan reel stages its hook over that line (the freeze, the scan and the title), so it is held to the same length.
 function checkHook(params, beats, language) {
-  if (!isMotion(params) || !spacedWords(language)) return;
+  if (!(isMotion(params) || (isGainScan(params) && !isBeat(params))) || !spacedWords(language)) return;
   const count = words(beats[0]).length;
   if (count > HOOK_WORDS) throw Error(`The first paragraph is the hook: one line of 8–12 words (3–4 seconds aloud). It has ${count} words; move the rest into the next paragraph.`);
 }
 // gainscanCta: false makes a plain educational reel: no GainScan pitch, the last paragraph is a takeaway instead.
 const noCta = (params) => isGainScan(params) && params.gainscanCta === false;
-const gainscanClose = (params) => noCta(params)
+// A soft close (look.softCta): the coach passes on a habit, and the app is only where he keeps it.
+const SOFT_CLOSE = "The LAST paragraph is a soft close in the coach's own voice, never a pitch: one or two short sentences (12–22 words, 4–6 seconds). First the takeaway or how to progress next session, then, in passing, that the coach logs these sets in GainScan so there is a number to beat next time. It is a habit shared, not an ad: do not tell the viewer to download, try, get, install or check out anything, and leave out \"free\", \"link\", \"today\" and \"now\". Name GainScan once. Never promise medical, body-fat or guaranteed results.";
+const softClose = (params) => isGainScan(params) && !isBeat(params) && !noCta(params) && isSoftCta(params.theme);
+const gainscanClose = (params) => softClose(params) ? SOFT_CLOSE : isBeat(params) && !noCta(params)
+  ? "The LAST paragraph is the only line spoken aloud, over the closing GainScan card: one or two short sentences (12–22 words, 4–6 seconds) that say something true and quietly profound about progress and why GainScan helps you see it (what the mirror can't show, how small changes add up unseen, effort made visible), ending on GainScan. Make it feel earned, not salesy, and write a fresh one for each reel. Never promise medical, body-fat or guaranteed results."
+  : noCta(params)
   ? "The LAST paragraph is a short takeaway the viewer can act on (a one-line recap, how to progress, or what to try next session). Do not mention GainScan or any app, and add no call to action."
   : "The LAST paragraph is always a short call to action for GainScan: tracking those sets and scanning progress photos shows whether the plan is working. Keep it to one or two sentences and never promise medical, body-fat or guaranteed results.";
 
 const examples = {
+  gainscanBeat: "A title, one short on-screen note per exercise, then the only spoken line. For example: \"Bigger glutes in 3 moves.\" / \"Banded glute bridge. Drive through your heels. Three sets of fifteen.\" / … / \"You won't see it day to day. GainScan will.\" Write your own closing line; another in that spirit: \"The mirror shows you today. GainScan shows you the whole road.\"",
   gainscanLesson: "Open with the payoff or the mistake in one line of 8–12 words. Then one paragraph per exercise: name it, one cue to check mid-rep, and the sets and reps aloud. Close with one line the viewer can take into their next session.",
+  gainscanSoft: "Open with the payoff or the mistake in one line of 8–12 words. Then one paragraph per exercise: name it, one cue to check mid-rep, and the sets and reps aloud. Close the way a coach would on the way out, for example: \"Add one rep next week. I log every set in GainScan, so I always know the number to beat.\" Write your own close; do not reuse this one.",
   gainscan: "Open with the payoff or the mistake in one line of 8–12 words. Then one paragraph per exercise: name it, one cue to check mid-rep, and the sets and reps aloud. Close with GainScan: log the sets, scan your progress and see what changed.",
   stickstory: "Open on the find, the offer or the mistake, with its exact amount or time. Give the reality check next, then the twist, then the choice.",
   chronicle: "There is a throne at the centre of the world, and on it sits a man in a metal mask. He could fix his scarred face with a single thought, but he hasn't. To understand why, we have to go back to a tent in the mountains, and a boy named Victor.",
@@ -116,6 +128,8 @@ export function spokenLength({theme, rate, durationMode, durationSeconds, durati
   const minBeats = manual ? Math.max(1, Math.round(seconds / 10)) : 1;
   const maxBeats = Math.max(3, Math.round(seconds / 5));
   // Every GainScan variation animates one clip per paragraph: keep it to a short reel of up to six clips.
+  // A beat reel speaks only its closing line: a title, 3–4 short on-screen notes and the line.
+  if (isBeatReel(theme) && !manual) return { manual, seconds: 20, minBeats: 4, maxBeats: 6, target: 70, min: 0, max: 90 };
   if (isGainScanStyle(theme) && !manual) return { manual, seconds: 30, minBeats: 3, maxBeats: 6, target: 100, min: 0, max: 120 };
   return { manual, seconds, minBeats, maxBeats, target: center, min: manual ? Math.round(center * 0.88) : 0, max: Math.round(center * 1.12) };
 }
@@ -132,7 +146,7 @@ const learnedWords = (params) => {
   return rules.length ? "\nEarlier reels in this style failed their final check because no scene could show these words; write around them: " + rules.join(" ") : "";
 };
 export function writerGuide(params) {
-  return (isChronicle(params) ? chronicleGuide : isStory(params) ? storyGuide : isGainScan(params) ? topicGuide + "\n" + gainscanGuide + gainscanBoard(params) + " " + gainscanClose(params) : isChalkgym(params) ? topicGuide + "\n" + chalkgymBeats : isAnime(params) ? topicGuide + "\n" + animeBeats : isMotion(params) ? topicGuide + "\n" + motionGuide : topicGuide) + learnedWords(params);
+  return (isChronicle(params) ? chronicleGuide : isStory(params) ? storyGuide : isGainScan(params) ? topicGuide + "\n" + (isBeat(params) ? gainscanBeatGuide : gainscanGuide) + gainscanBoard(params) + " " + gainscanClose(params) : isChalkgym(params) ? topicGuide + "\n" + chalkgymBeats : isAnime(params) ? topicGuide + "\n" + animeBeats : isMotion(params) ? topicGuide + "\n" + motionGuide : topicGuide) + learnedWords(params);
 }
 export function writingContext(params) {
   return JSON.stringify({ topic: params.text.trim(), direction: String(params.idea || "").slice(0,1500),
@@ -150,7 +164,7 @@ function draftPrompt(params, length) {
 Narration language: ${language === "auto" ? "match the topic" : language}. Report the primary narration language as its ISO code.
 ${params.theme === "lesson" ? `Tag the target-language speech exactly as {${params.langTarget || "ar"}: phrase}. Use the selected native language for the explanation.` : ""}
 Match the author's niche, evidence and tone. Comedy can pay off a setup, a mystery can reveal an answer, and a lesson can demonstrate a decision. Avoid invented statistics, studies and quotes. Choose your own wording.
-Style example: ${examples[noCta(params) ? "gainscanLesson" : isGainScan(params) ? "gainscan" : params.theme] || examples[STYLES[0].id]}
+Style example: ${examples[noCta(params) ? "gainscanLesson" : softClose(params) ? "gainscanSoft" : isBeat(params) ? "gainscanBeat" : isGainScan(params) ? "gainscan" : params.theme] || examples[STYLES[0].id]}
 Give someone scrolling a specific reason to listen in the first line: a guess they can make, a detail that looks wrong, or a consequence they want explained. Deliver a clue in the next breath. Skip greetings, generic suspense and automatic calls to action${isStory(params) ? " other than the closing vote" : isGainScan(params) && !noCta(params) ? " other than the closing GainScan line" : ""}.
 ${lengthNote(length, language)}
 Return JSON {"language":"ISO code","brief":{"viewer":"...","decision":"question, tension or choice","detail":"...","payoff":"..."},"openings":[["first line","next line","third line"],["...","...","..."],["...","...","..."]],"choice":1,"reason":"why this progression wins","beats":["..."]}. Begin the draft with the chosen three lines verbatim in order. choice is 1–3.
@@ -159,7 +173,7 @@ Author input: ${writingContext(params)}`;
 
 function editPrompt(params, draft, length) {
   return `Edit this ${draft.language} reel aloud on the page for sustained attention. Keep the language, teaching tags, tone and specific promise of the selected opening. The first line must make sense cold and the next two lines must deliver a clue. Name the question this particular topic asks. Check each beat against it. Find the earliest skippable sentence, quote it as "cut" and remove or rewrite it. Keep the facts grounded, show the payoff, then stop. If the topic asks what to record, give the completed entry. If it asks how to compare, show what the matched comparison reveals. Let a mystery finish on its reveal, a comparison on the difference, a joke on its punchline. Keep headings, directions and editorial notes out of the spoken paragraphs.
-${isChronicle(params) ? chronicleEdit : isStory(params) ? storyEdit : spokenVoice + "\n" + gymLesson + (isGainScan(params) ? "\nKeep one exercise per paragraph with its spoken sets and reps" + (hasBoard(params) ? " (a paragraph that explains without an exercise may stay)" : "") + ", and " + (noCta(params) ? "end on the practical takeaway with no mention of GainScan or any app." : "keep the closing GainScan call to action as the last paragraph.") : "") + (isChalkgym(params) ? "\n" + chalkgymBeats : "") + (isMotion(params) ? "\n" + motionEdit : "")}${learnedWords(params)}
+${isChronicle(params) ? chronicleEdit : isStory(params) ? storyEdit : spokenVoice + "\n" + gymLesson + (isGainScan(params) ? "\nKeep one exercise per paragraph with its spoken sets and reps" + (hasBoard(params) ? " (a paragraph that explains without an exercise may stay)" : "") + ", and " + (noCta(params) ? "end on the practical takeaway with no mention of GainScan or any app." : (isBeat(params) ? "keep the closing GainScan line as the last paragraph: it is the only one spoken, so make it land; the other paragraphs are short on-screen notes and the first is a 2–6 word title." : softClose(params) ? "keep the last paragraph a soft close: the takeaway, then a passing mention that the coach logs the sets in GainScan, with no instruction to download or try anything." : "keep the closing GainScan call to action as the last paragraph.")) : "") + (isChalkgym(params) ? "\n" + chalkgymBeats : "") + (isMotion(params) ? "\n" + motionEdit : "")}${learnedWords(params)}
 Read the lines as a listener hearing them once. Replace stiff explanations with something the presenter would actually say. Keep a joke if it sharpens the observation or makes the reveal land. Cut an interchangeable quip, forced slang, or a second explanation of the punchline. Preserve the speaker's point of view.
 For a lesson, read the answer as the viewer: what could I do or recognize now, and when would it help me? Check how the presenter knows the answer. If a record is missing a detail, an object seen later cannot establish what happened earlier. Show where the missing evidence comes from, or let the presenter acknowledge the uncertainty and fix what they do next time. Cut repeated questions, definitions or demonstrations once the point is clear. Keep an example that lets the listener apply the answer. For other genres identify what the audience discovers or experiences.
 Return JSON {"cut":"exact words from the draft","payoff":"the specific thing the audience learns or discovers","evidence":"a short verbatim quote from your final spoken copy that delivers it","beats":["final spoken paragraph","..."]}. ${lengthNote(length, draft.language)}

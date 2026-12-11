@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { gainscanCode, gainscanPrompt, parseGainScanBoard } from "../server/board/gainscan.js";
-import { gainscanAssets, gainscanBoardAssets, gainscanCharacter, loopCut, loopMode, motionPrompt, negativePrompt, peakFrame, targetKey, unionBox } from "../server/gainscan-art.js";
+import { gainscanAssets, gainscanBoardAssets, gainscanCharacter, loopCut, loopMode, motionPrompt, negativePrompt, peakFrame, screenTrack, targetKey, unionBox } from "../server/gainscan-art.js";
 import { fillWorkflow, videoModel, videoProvider, videoStatus } from "../server/video-provider.js";
 import { NEEDS } from "../server/requirements.js";
 import { STYLES } from "../server/styles.js";
@@ -67,7 +67,10 @@ test("the storyboard parser keeps valid boards and rejects invented doses, wrong
   assert.equal(own.muscle, "Quads");
   fails([board.shots[0], { ...board.shots[1], dose: "4x12" }, ...board.shots.slice(2)], /does not say/);
   fails([board.shots[0], { ...board.shots[1], dose: "heavy" }, ...board.shots.slice(2)], /needs a number/);
-  fails([board.shots[0], { ...board.shots[1], cue: "bananas" }, ...board.shots.slice(2)], /one exact word/);
+  // Variation 0 is cut to a beat and its demos are silent, so it drops cues; a narrated variation checks them.
+  assert.equal(parseGainScanBoard(answer({ ...board, shots: [board.shots[0], { ...board.shots[1], cue: "bananas" }, ...board.shots.slice(2)] }), { text }).shots[1].cue, undefined);
+  assert.throws(() => parseGainScanBoard(answer({ ...board, shots: [board.shots[0], { ...board.shots[1], cue: "bananas" }, ...board.shots.slice(2)] }), { text, theme: "gainscan3" }), /one exact word/);
+  assert.equal(parseGainScanBoard(answer(board), { text, theme: "gainscan3" }).shots[1].cue, "fifteen");
   fails([board.shots[0], { ...board.shots[1], pose: "" }, ...board.shots.slice(2)], /add pose/);
   fails(board.shots, /add title/, "");
   fails([board.shots[0], { ...board.shots[1], motion: "He lifts his hips without arching his back." }, ...board.shots.slice(2)], /says what must not happen \("without"\)/);
@@ -183,8 +186,8 @@ test("every GainScan variation has its own character, set, prompt, needs and loo
   const { GAINSCAN_LOOKS, gainscanLook, isGainScan } = await import("../server/gainscan-looks.js");
   const { agentGuide } = await import("../server/guide.js");
   const looks = fs.readFileSync(path.join("src", "gainscan", "looks.tsx"), "utf8");
-  assert.equal(GAINSCAN_LOOKS.length, 10);
-  assert.equal(new Set(GAINSCAN_LOOKS.map((l) => l.character)).size, 10, "one character per variation");
+  assert.equal(GAINSCAN_LOOKS.length, 5);
+  assert.equal(new Set(GAINSCAN_LOOKS.map((l) => l.character)).size, 5, "one character per variation");
   for (const look of GAINSCAN_LOOKS) {
     assert.ok(isGainScan(look.id) && gainscanLook(look.id) === look);
     assert.equal(requestStyle(look.id).format, "9:16");
@@ -202,11 +205,20 @@ test("every GainScan variation has its own character, set, prompt, needs and loo
   assert.ok(!isGainScan("gainscan10") && !isGainScan("chalkgym"));
 });
 
-test("Variation 0 keeps SCAN's storyboard prompt", () => {
+test("Variation 0 keeps SCAN's storyboard prompt, cut to a beat, with an animated end card", () => {
   const prompt = gainscanPrompt({ theme: "gainscan", text });
   assert.match(prompt, /^You are directing "GainScan Variation 0"/);
   assert.match(prompt, /All shots take place in one gym: /);
-  assert.match(prompt, /Studio adds a lime sets × reps tag, the exercise name and captions/);
+  assert.match(prompt, /Studio adds a lime sets × reps tag and the exercise name;/);
+  assert.match(prompt, /cut to a fast beat/);
+  assert.match(prompt, /over the end card while SCAN stands there/);
+  assert.match(prompt, /- end shot \(the LAST passage only, always\): \{"kind":"end","headline":"≤ 26 chars, the heart of the spoken closing line/);
+  assert.doesNotMatch(prompt, /"cue":"optional word"/);
+  // A narrated variation keeps its captions and spoken cues.
+  const narrated = gainscanPrompt({ theme: "gainscan3", text });
+  assert.match(narrated, /the exercise name and captions/);
+  assert.match(narrated, /"cue":"optional word"/);
+  assert.doesNotMatch(narrated, /cut to a fast beat/);
 });
 
 test("the hook freezes on the frame furthest from the pose and keys targets by muscle", () => {
@@ -253,4 +265,60 @@ test("a character with a board can explain on it: board shots play no clip", () 
   assert.deepEqual(gainscanAssets([built[2]]), {});
   assert.deepEqual(gainscanBoardAssets(built, "poppy"), { backdrop: "gainscan/poppy/board.png", area: poppy.board.area, caption: poppy.board.caption, figures: {} });
   assert.equal(gainscanBoardAssets([built[1]], "poppy"), undefined);
+  // AIKO (Variation 3) explains on her own board the same way.
+  const aiko = gainscanCharacter("aiko");
+  assert.ok(aiko.board && fs.existsSync(path.join("public", aiko.board.file)) && aiko.board.area.length === 4);
+  assert.match(gainscanPrompt({ ...params, theme: "gainscan3" }), /board shot/);
+  assert.deepEqual(parseGainScanBoard(answer(withBoard(muscles)), { ...params, theme: "gainscan3" }).shots[2], muscles);
+  assert.equal(gainscanBoardAssets(built, "aiko").backdrop, "gainscan/aiko/board.png");
+});
+
+test("GainScan: the held phone's blank screen is tracked through an end clip", () => {
+  const w = 60, h = 100;
+  const frame = (x, y, lit = 250) => {
+    const px = new Uint8Array(w * h * 3).fill(120);
+    for (let j = y; j < y + 20; j++) for (let i = x; i < x + 11; i++) px.fill(lit, (j * w + i) * 3, (j * w + i) * 3 + 3);
+    return px;
+  };
+  const track = screenTrack([frame(20, 40), frame(20, 40), frame(21, 40), frame(21, 41), frame(21, 41)], w, h);
+  assert.equal(track.length, 5);
+  assert.deepEqual(track[0], [20 / w, 0.4, 31 / w, 0.6].map((v) => +v.toFixed(4)));
+  assert.equal(screenTrack([frame(20, 40), frame(20, 40, 120)], w, h), null, "a screen missing from a frame is no screen");
+  assert.equal(screenTrack([frame(5, 40), frame(40, 40)], w, h), null, "a screen that jumps is not one screen");
+});
+
+test("Gorilla Coach closes softly: a habit shared, a quiet app tag and the hook held to four seconds", async () => {
+  const { writerGuide, writeTopicNarration } = await import("../server/topic-narration.js");
+  const { isSoftCta } = await import("../server/gainscan-looks.js");
+  assert.ok(isSoftCta("gainscan7") && !isSoftCta("gainscan2") && !isSoftCta("gainscan"));
+  // The narration brief: a soft close for BRUNO, the usual call to action elsewhere, a plain takeaway without the app.
+  assert.match(writerGuide({ theme: "gainscan7", text: "x" }), /soft close in the coach's own voice, never a pitch/);
+  assert.doesNotMatch(writerGuide({ theme: "gainscan7", text: "x" }), /call to action for GainScan/);
+  assert.match(writerGuide({ theme: "gainscan2", text: "x" }), /call to action for GainScan/);
+  assert.match(writerGuide({ theme: "gainscan7", text: "x", gainscanCta: false }), /Do not mention GainScan/);
+  // The storyboard: BRUNO holds up a phone for the app, and the end card's words give no command.
+  const prompt = gainscanPrompt({ theme: "gainscan7", text });
+  assert.match(prompt, /the reel closes softly: BRUNO stands relaxed and holds up a phone/);
+  assert.doesNotMatch(prompt, /Try GainScan free/);
+  const soft = (end) => ({ ...board, shots: [...board.shots.slice(0, 3), shot({ kind: "end", view: "front", ...end })] });
+  const parsed = parseGainScanBoard(answer(soft({ headline: "Beat last week", cta: "Logged in GainScan" })), { theme: "gainscan7", text });
+  assert.equal(parsed.shots[3].cta, "Logged in GainScan");
+  assert.throws(() => parseGainScanBoard(answer(soft({ headline: "Beat last week", cta: "Try GainScan free" })), { theme: "gainscan7", text }), /closes softly.*cannot say "Try"/);
+  assert.throws(() => parseGainScanBoard(answer(soft({ headline: "Download it now", cta: "Logged in GainScan" })), { theme: "gainscan7", text }), /closes softly/);
+  // Other variations keep their call to action.
+  assert.equal(parseGainScanBoard(answer(board), { theme: "gainscan2", text }).shots[3].cta, "Try GainScan free");
+  // A hook longer than about four seconds aloud is sent back to the writer.
+  const hook = "Your back rounds because your hips have nowhere to go.";
+  const long = "If your lower back rounds every single time you reach down for the kettlebell, it is because your hips have nowhere to go.";
+  const rest = ["Start with wall taps. Send your hips back until they touch the wall. Do two sets of six.",
+    "Then kettlebell deadlifts. Aim your hips at that same wall on the way down. Do three sets of eight.",
+    "Add one rep next week. I log every set in GainScan, so I always know the number to beat."];
+  const draft = (first) => ({ language: "en", brief: { viewer: "lifters", decision: "why the back rounds", detail: "hips", payoff: "a flat back" },
+    openings: [[first, rest[0], rest[1]], ["a", "b", "c"], ["d", "e", "f"]], choice: 1, reason: "specific", beats: [first, rest[0], rest[1], "Remember that this is filler.", rest[2]] });
+  const answers = [draft(long), draft(hook), { cut: "Remember that this is filler.", payoff: "Hinge to the wall.", evidence: "Send your hips back", beats: [hook, ...rest] }];
+  const retries = [];
+  const result = await writeTopicNarration({ theme: "gainscan7", text: "Hip hinge for a flat back", fromTopic: true, sourceLanguage: "en" },
+    async (prompt) => { assert.match(prompt, /soft close/); return JSON.stringify(answers.shift()); }, (stage, attempt, reason) => retries.push(reason));
+  assert.equal(result.text.split("\n\n")[0], hook);
+  assert.deepEqual(retries.map((r) => /hook: one line of 8–12 words/.test(r)), [true]);
 });

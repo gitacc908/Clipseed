@@ -16,6 +16,7 @@ import { lumeanText } from "../lumean.js";
 import { voiceApi } from "../voiceapi.js";
 import { bilingualVoice, hasMarks, stripMarks } from "../bilingual.js";
 import { metrics } from "../metrics.js";
+import { spokenParagraphs } from "./beat.js";
 
 /** ctx { job, P, dir, voicePath } → + chunks, durs, words, voiceDur, fileSegs; голос — в ctx.voicePath. */
 export async function voiceStage(ctx) {
@@ -38,37 +39,41 @@ export async function voiceStage(ctx) {
     if (P.theme === "stickman") job.shots = shotsForGeneration(P.code);
     for (const w of job.warnings) log(job, "💡 " + w);
   }
+  // A GainScan beat reel speaks only its closing line (server/pipeline/beat.js); its other paragraphs are on-screen
+  // notes for the exercise demos, so only that line is voiced.
+  const spoken = P.gainScan?.beat ? spokenParagraphs(chunks, P) : chunks;
+  const spokenText = spoken === chunks ? P.text : spoken.join("\n\n");
   // сервис озвучки (Lumean, ElevenLabs — server/voiceapi.js)
-  const V = chunks.length ? voiceApi(P) : null;
+  const V = spoken.length ? voiceApi(P) : null;
   if (V) job.controller ??= new AbortController();
   // «Урок»: вставки {ar: …} / {zh: …} — голосом носителя (второй голос), объяснение — первым; две озвучки и склейка
   // (server/bilingual.js) → файл + тайминги слов → дальше как «своя озвучка»
-  if (V && V.v2 && chunks.some(hasMarks)) {
+  if (V && V.v2 && spoken.some(hasMarks)) {
     setStage(job, `Озвучка ${V.name}: два голоса`, 1);
     const synth = async (text, which) => {
       const r = await V.file(text, which === "target" ? V.v2 : V.v1, (l) => log(job, (which === "target" ? "[носитель] " : "") + l), () => !!(job.cancelled || job.timedOut), { signal: job.controller.signal });
       return { file: path.join(VOICE_UPLOADS, r.audio), timing: r.timing ? path.join(VOICE_UPLOADS, r.timing) : "" };
     };
-    const r = await bilingualVoice(chunks, { synth, out: VOICE_UPLOADS, voicesKey: V.pairKey, log: (l) => log(job, l), job });
+    const r = await bilingualVoice(spoken, { synth, out: VOICE_UPLOADS, voicesKey: V.pairKey, log: (l) => log(job, l), job });
     Object.assign(P, { voiceMode: "file", voiceAudio: r.audio, voiceTiming: r.timing || "" });
   }
   // сервис: весь текст одной озвучкой (кэш по тексту и голосу) → файл + тайминги слов → дальше как «своя озвучка»
   if (V && P.voiceMode !== "file") {
     setStage(job, `Озвучка ${V.name}`, 1);
-    const r = await V.file(lumeanText(chunks.map(stripMarks)), V.v1, (l) => log(job, l), () => !!(job.cancelled || job.timedOut), { signal: job.controller.signal });
+    const r = await V.file(lumeanText(spoken.map(stripMarks)), V.v1, (l) => log(job, l), () => !!(job.cancelled || job.timedOut), { signal: job.controller.signal });
     Object.assign(P, { voiceMode: "file", voiceAudio: r.audio, voiceTiming: r.timing || "" });
   }
-  const voice = !chunks.length ? { durs: [], words: [], voiceDur: 0, fileSegs: null }
-    : P.voiceMode === "file" ? await fileVoice(job, P, chunks, voicePath, Boolean(V))
-    : await studioVoice(job, P, chunks, dir, voicePath);
+  const voice = !spoken.length ? { durs: [], words: [], voiceDur: 0, fileSegs: null }
+    : P.voiceMode === "file" ? await fileVoice(job, P, spoken, voicePath, Boolean(V), spokenText)
+    : await studioVoice(job, P, spoken, dir, voicePath);
   Object.assign(ctx, { chunks, ...voice });
 }
 
 /** Своя озвучка: абзацы части ищутся в общей озвучке по таймингам слов (нет файла таймингов — распознаются), отрезок вырезается. */
-async function fileVoice(job, P, chunks, voicePath, generatedForTheseChunks) {
+async function fileVoice(job, P, chunks, voicePath, generatedForTheseChunks, text = P.text) {
   if (!P.voiceTiming) {
     setStage(job, "Своя озвучка: распознаю тайминги слов", 2);
-    P.voiceTiming = await ensureTiming(P.voiceAudio, stripMarks(P.text), job, (l) => log(job, "🎧 " + l));
+    P.voiceTiming = await ensureTiming(P.voiceAudio, stripMarks(text), job, (l) => log(job, "🎧 " + l));
   }
   setStage(job, "Своя озвучка: поиск абзацев", 2);
   const all = readTimingWords(path.join(VOICE_UPLOADS, P.voiceTiming));

@@ -18,6 +18,17 @@ const shots: GainScanShot[] = [
 export const Scene: FC<BaseProps> = (props) => <GainScanReel {...props} shots={shots} />;
 ```
 
+## Variation 0 is cut to the beat
+
+Variation 0 (`beat: true` in `server/gainscan-looks.js`) is cut to a fast soundtrack instead of to narration. Its exercise demos are silent, and only the closing line is spoken.
+
+- Soundtrack: a reel left on the style's own track ("GainScan 0 - SCAN") gets a track from the beat set in `music/beats` (`server/beat-tracks.js`). The storyboard writer names the reel's aura: dark (phonk, for heavy strength work), hype (trap or drill, for power and conditioning), drive (techno or electro house, for steady sessions and flows) or smooth (boom bap or lo-fi, for mobility, recovery, form and nutrition). The reel then plays the track of that aura it played least recently (`.cache/beats/played.json`). Each track has a sidecar `<name>.json` with its aura and tempo. The tracks were made locally with ACE-Step 1.5 in ComfyUI, cut where their strongest 8 bars begin, and normalised to −11 LUFS. Picking any other track plays that track.
+- Timing (`server/pipeline/beat.js`): cuts land on a unit of the beat, halved or doubled until it lasts 0.3–0.5 s (0.4 s at 150 BPM). The hook lasts 8 units (3.2 s) and each exercise or coach shot about 2.4 s, rounded to an even number of units. The music starts on its first downbeat after any quiet intro, at full level from the first frame, and ducks to 28 % under the closing line.
+- Voice: only the last paragraph is synthesized (the style's Lumean voice). It starts one beat after the end card lands, and the card holds 0.9 s after it. "No narration" makes the reel music-only.
+- Narration: the hook paragraph is a 2–6 word title that must read in one second with the sound off. Each exercise paragraph is a short on-screen note (name, one cue, sets and reps). The last paragraph is one or two short, quietly profound sentences about progress that end on GainScan.
+- On screen: the title is up from the first frame (it is also the cover). The picture freezes on beat 1, the scan sweeps, the brackets lock on beat 2, and the reps resume on beat 4. Clips play at 1.25×, the picture bumps 2 % on every other beat, and exercise tags land half a unit after each cut, numbered 1/3, 2/3… There are no captions.
+- End card: the animated SCAN end clip in the lime-framed card, with the headline and the CTA under it. A black phone with a lime rim (ScanPhone in `src/gainscan/looks.tsx`) pops up in a free bottom corner, showing the GainScan app's workout log for the reel's last exercise with a dose: its sets turn lime one by one ("DID IT"), the rest timer starts and the trend line climbs. If SCAN holds up a phone, the same screen is drawn onto it.
+
 ## Writing the narration
 
 Teach one practical training goal: a muscle, a weak point, a skill, or a home or gym session. Use 2–4 exercises. Give each exercise its own short paragraph. Name it, give one form cue the viewer can check mid-rep, and say the dose aloud when it helps ("three sets of twelve"). Open with a one-line hook of about 8–12 words (3–4 seconds aloud) on the payoff or a common mistake; the reel opens on its most striking exercise while the scan locks onto the trained muscle. The last paragraph is always a short call to action for GainScan. Tracking those sets and scanning progress photos shows whether the plan is working. Keep that close to one or two sentences. Never promise medical results, body-fat readings or guaranteed results. GainScan gives visual progress estimates, not a diagnosis.
@@ -36,7 +47,7 @@ Studio replaces `pose` and `motion` with the clip id once the clip exists. The d
 
 ### Board shots
 
-A character whose pack has a `board` (POPPY so far: `public/gainscan/poppy/board.png`, an empty clay board drawn by Codex) can explain on it. A passage that explains instead of demonstrating becomes `kind: "board"`: the board fills the frame, the character is not on screen and no clip is animated. The look draws the words (`Board` in `src/gainscan/looks.tsx`) and reveals them one at a time, on their `cues` words or spread through the passage.
+A character whose pack has a `board` can explain on it. POPPY has an empty clay board (`public/gainscan/poppy/board.png`) and AIKO an empty whiteboard on her rooftop (`public/gainscan/aiko/board.png`), both drawn by Codex. A passage that explains instead of demonstrating becomes `kind: "board"`: the board fills the frame, the character is not on screen and no clip is animated. The look draws the words (its `Board` in `src/gainscan/looks.tsx`: `ClayBoard`, `AnimeBoard`) and reveals them one at a time, on their `cues` words or spread through the passage.
 
 - `board: "muscles"`: `heading` (≤ 20), `muscles` (1–2 names, ≤ 14 each), `view` (front or back), optional `note` (≤ 30). Codex draws a small mannequin in the character's medium with those muscles in the accent colour, on white; it is checked once, redrawn once if it fails, and registered in `assets/gainscan/library/figures/<id>/`.
 - `board: "compare"`: `heading`, `wrong` (1–2 mistakes, ≤ 20 each) and `right` (the fix for each).
@@ -82,7 +93,7 @@ A dose shows only sets, reps or seconds that the passage says aloud, written com
 - The exercise name appears in a lime block and the dose types in underneath in a wide lime face, on the cue word or early in the passage.
 - Lime scan brackets sit in the corners. A vertical GAINSCAN watermark runs along the edge away from SCAN's head.
 - Word captions sit low and move above SCAN when his head is near the bottom.
-- The end card frames the clip in a lime-edged card over its own blurred copy, with a lime scan line running down the card. The GainScan mark sits in the corner of the card, with the headline and a lime CTA pill below.
+- The end card frames the clip in a lime-edged card over its own blurred copy, with a lime scan line running down the card. The GainScan mark sits in the corner of the card, with the headline and a lime CTA pill below. POPPY's and AIKO's end cards (Variations 2 and 3) also show the app on a phone, in the look's own colours (`logPhone` in `src/gainscan/looks.tsx`): a workout log with the reel's last exercise and dose, its sets ticking off. The phone leans on a bottom corner of the card, on the side clear of her head. When she holds up a phone with a blank glowing screen, Studio finds that screen on every frame of the clip and the same app shows on it.
 
 ## Faces stay clear
 
@@ -94,4 +105,17 @@ SCAN is faceless, but his head counts as his face. He moves through each clip, a
 
 ## Variations
 
-GainScan Variation 0 (style `gainscan`) is one of ten variations that share this pipeline, so one account can post many GainScan reels without every reel looking the same. Variations 1–9 (styles `gainscan1`…`gainscan9`, listed in `server/gainscan-looks.js`) each have their own recurring character, set, art medium, palette and typography: a chrome robot coach, a claymation athlete, an anime trainer, an 80s aerobics instructor, a pixel-art lifter, a flat editorial illustration, a gorilla coach mascot, a pop-art comic hero and a hologram athlete. A variation's character lives in `prompts/packs/gainscan-<character>.json` with its reference sheet and set image in `public/gainscan/<character>/`. Its overlays are a look in `src/gainscan/looks.tsx`, keyed by style ID. The storyboard, narration rules, clip library and face-safe placement are the same for every variation. Unlike SCAN, the other characters have faces: Codex locates each character's head, face and hair through every clip, and titles, tags, captions, decorations and the end card's wordmark stay clear of it.
+GainScan Variation 0 (style `gainscan`) is one of five variations that share this pipeline, so one account can post many GainScan reels without every reel looking the same. Variations 2, 3, 6 and 7 (styles `gainscan2`, `gainscan3`, `gainscan6` and `gainscan7`, listed in `server/gainscan-looks.js`; the other numbers were retired) each have their own recurring character, set, art medium, palette and typography: a claymation athlete, an anime trainer, a flat editorial illustration and a gorilla coach mascot. A variation's character lives in `prompts/packs/gainscan-<character>.json` with its reference sheet and set image in `public/gainscan/<character>/`. Its overlays are a look in `src/gainscan/looks.tsx`, keyed by style ID. The storyboard, narration rules, clip library and face-safe placement are the same for every variation. Unlike SCAN, the other characters have faces: Codex locates each character's head, face and hair through every clip, and titles, tags, captions, decorations and the end card's wordmark stay clear of it.
+
+### Variation 3 · Anime Rooftop (AIKO)
+
+AIKO's reel follows Variation 2's concept: the same scan-lock hook (the default staging, with her pink brackets and TARGET ribbon), up to two explainer board shots on her rooftop whiteboard, and a "Try GainScan free" end card with the app's workout log on a phone. Her muscle-chart figures are cel-shaded mannequins with the muscles in hot pink.
+
+### Variation 7 · Gorilla Coach (BRUNO)
+
+BRUNO's reel is built around a hook that fills its 3–4 second line and a soft close.
+
+- The hook line is held to 8–12 words; the writer is sent back when it runs past 14 (about four seconds aloud), as for every narrated variation.
+- The hook is staged over that line (`hook` in the look): the title is on screen from the first frame, with a coach's whistle, set on one or two lines at the largest size that fits its band; the rep freezes at its peak at 0.5 s; the scan sweeps and BRUNO's telestrator draws an orange ring around the muscle with a TARGET scoreboard beside it; the reps play on at 1.9 s and the muscle's scoreboard tag drops in. The opening zoom is smaller than other looks' so the title holds its place clear of his face.
+- The close is soft (`softCta` in `server/gainscan-looks.js`). The last paragraph is the takeaway, then a passing mention that the coach logs the sets in GainScan; it never tells the viewer to download or try anything. The end shot has BRUNO holding up a phone with a blank glowing screen. The end card's headline is the takeaway and its tag names the app without a command ("Logged in GainScan"): Studio rejects "free", "try", "download", "get" or "now" there. The tag is a quiet pill with the app icon and does not pulse.
+- The end card's phone shows the app's own workout log (`AppPhone` in `src/gainscan/looks.tsx`, drawn from photos of the app: near-black, lime set rows, a cyan muscle chip, the Weight Trend line, the rest timer, the Today / Workout / Progress tabs). It logs the reel's last dosed exercise set by set, each with a soft tick. Reels give no weights, so a row shows its set number where the app shows the load. The phone is larger than POPPY's and steps down in size before it is left out for lack of room beside his head.

@@ -250,10 +250,12 @@ function chooseStyle(style) {
   draft.theme = style;
   if (
     previous !== style &&
-    (draft.musicTrack === (options.defaultMusicByTheme[previous] || '') ||
-      draft.musicTrack === null)
+    (!draft.musicPicked || draft.musicTrack === (options.defaultMusicByTheme[previous] || ''))
   )
     draft.musicTrack = options.defaultMusicByTheme[style] || '';
+  // A beat reel's soundtrack carries it (loud); other styles keep music under the voice. A level the user set stays.
+  const levels = options.defaultMusicLevelByTheme || {};
+  if (previous !== style && Number(draft.musicLevel) === (levels[previous] ?? 12)) draft.musicLevel = levels[style] ?? 12;
   if (previous !== style) styleVoice(previous);
   if (draft.input === 'premise' && style !== 'secondlook') draft.input = 'topic';
   if (draft.input === 'topic' && style === 'secondlook') draft.input = 'premise';
@@ -282,7 +284,10 @@ function initOptions() {
   options.voices.forEach((v) => addOption('edgeVoice', v.id, v.id));
   addOption('musicTrack', '', 'No music');
   options.music.forEach((file) => addOption('musicTrack', file, file.replace(/\.[^.]+$/, '')));
-  if (draft.musicTrack === null) draft.musicTrack = options.defaultMusicByTheme[draft.theme] || '';
+  // Until the user picks a track (or "No music") themselves, the style's own soundtrack plays.
+  const styleTrack = options.defaultMusicByTheme[draft.theme] || '';
+  if (!draft.musicPicked && draft.musicTrack && draft.musicTrack !== styleTrack) draft.musicPicked = true; // an older draft's own choice
+  if (!draft.musicPicked) draft.musicTrack = styleTrack;
   voiceLangs.forEach((id) => addOption('voiceLanguage', id, languages.of(id)));
   addOption('sourceLanguage', 'auto', 'Detect automatically');
   options.outputLanguages.forEach((l) => {
@@ -418,6 +423,8 @@ function fromStudio() {
     voiceAudio: 'voiceAudio',
   }))
     if (p[old] != null) draft[field] = p[old];
+  // A reel made without music does not switch the style's soundtrack off for the next one.
+  if (!draft.musicTrack && !draft.musicPicked) draft.musicTrack = options.defaultMusicByTheme[draft.theme] || '';
   if (['chatterbox', 'tts', 'file', 'silent', 'lumean', 'eleven'].includes(p.voiceMode))
     draft.voiceMode = p.voiceMode;
   draft.voiceFileName = read('motion-voicefiles', {}).voiceAudio?.name || draft.voiceFileName;
@@ -551,6 +558,7 @@ for (const id of fields) {
     if (id === 'sourceLanguage' && voiceLangs.includes(el.value)) draft.voiceLanguage = el.value;
     if (id === 'edgeVoice') draft.customVoice = '';
     if (id === 'voiceMode' || id === 'lumeanTemplate') draft.voicePicked = true;
+    if (id === 'musicTrack') draft.musicPicked = true;
     if (id === 'voiceMode' && el.value === 'lumean' && !draft.lumeanTemplate)
       draft.lumeanTemplate = lumeanByStyle[draft.theme] || lumeanTemplates[0]?.id || '';
     if (id === 'plot' && el.value) draft.plotMode = 'auto';
@@ -572,6 +580,7 @@ byId('newProject').onclick = () => byId('newDialog').showModal();
 byId('confirmNew').onclick = () => {
   draft = fresh();
   draft.musicTrack = options.defaultMusicByTheme[draft.theme] || '';
+  draft.musicLevel = (options.defaultMusicLevelByTheme || {})[draft.theme] ?? 12;
   styleVoice(draft.theme);
   persist();
   sync();

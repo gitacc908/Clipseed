@@ -385,6 +385,19 @@ def shutter(dur=0.22):
     return x
 
 
+def whistle(dur=0.42):
+    """Свисток тренера: короткая трель горошины около 2,9 кГц (GainScan · Gorilla Coach, первый кадр хука)."""
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    trill = np.sin(2 * np.pi * 34 * t)                      # горошина: ~34 Гц
+    f = 2900 + 120 * trill + 180 * np.exp(-t / 0.03)         # лёгкий заход сверху
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    body = np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.12 * np.sin(3 * ph)
+    air = svf_bandpass(nrng.standard_normal(n), np.full(n, 3000.0), 2.0) * 0.25
+    amp = (0.72 + 0.28 * trill) * np.clip(t / 0.012, 0, 1) * np.clip((dur - t) / 0.07, 0, 1)
+    return (body + air) * amp
+
+
 def niche():
     write("flap", flap())
     write("cash", cash())
@@ -400,6 +413,7 @@ def niche():
     write("pin", pin())
     write("boom_low", boom_low())
     write("shutter", shutter())
+    write("whistle", whistle())
     print("ok: niche sounds in", OUT)
 
 

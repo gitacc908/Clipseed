@@ -9,5 +9,17 @@
   "render": "Clean cel-shaded anime key-art style",
   "motion": "A pink-haired anime woman in a violet sports top and black leggings.",
   "subject": "The pink-haired anime woman",
-  "head": "AIKO's face and pink hair"
+  "head": "AIKO's face and pink hair",
+  "board": {
+    "image": "board",
+    "area": [
+      0.105,
+      0.1,
+      0.895,
+      0.655
+    ],
+    "caption": 1430,
+    "figure": "a simple cel-shaded anime mannequin with clean dark-violet outlines and plain athletic proportions (a smooth featureless oval head, simple shapes, no detailed anatomy), in one flat pale lilac-grey",
+    "accent": "flat hot pink (#FF5FA2)"
+  }
 }

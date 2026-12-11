@@ -9,6 +9,8 @@ import { dims } from "../params.js";
 import { DEMO } from "../demo.js";
 import { introBackground } from "../lint.js";
 import { makeSegments } from "./segments.js";
+import { beatTiming, DUCK } from "./beat.js";
+import { markBeatPlayed } from "../beat-tracks.js";
 import { stageStoryAssets } from "../secondlook-art.js";
 import { stageStickAssets } from "../stickstory-art.js";
 import { stageChronicleAssets } from "../chronicle-art.js";
@@ -29,11 +31,14 @@ export async function propsStage(ctx) {
   const { job, P, dir, voicePath, chunks, durs, words, voiceDur, fileSegs } = ctx;
   // 3. Длительность
   const intro = P.intro || 0;
-  const lead = LEAD + intro; // голос начинается после заставки
+  // A GainScan beat reel is timed by its soundtrack (./beat.js): its voice is the closing line, on the end card.
+  const beat = P.gainScan?.beat ? await beatTiming({ P, chunks, voiceDur, words, fileSegs, maxSeconds: maxSeconds(P.theme) }) : null;
+  const lead = beat ? beat.voiceAt ?? 0 : LEAD + intro; // голос начинается после заставки
   let duration;
   // Chronicle: the chosen length sets how long the script is written; the video ends with the narration.
   const manual = P.durationMode === "manual" && !(P.theme === "chronicle" && voiceDur);
-  if (manual || !voiceDur) duration = P.durationSeconds;
+  if (beat) duration = beat.duration;
+  else if (manual || !voiceDur) duration = P.durationSeconds;
   else duration = voiceDur + lead + (P.secondLook ? Math.max(1.5,TAIL) : TAIL);
   if (P.secondLook && P.artTopic && P.durationMode !== "manual") duration = Math.max(15,duration);
   if (P.secondLook && voiceDur && duration < lead + voiceDur)
@@ -42,6 +47,8 @@ export async function propsStage(ctx) {
   if (P.requireFullVoice && duration > MAX_SECONDS)
     throw new Error(`Языковая версия слишком длинная (${Math.ceil(duration)} с). Максимум ${MAX_SECONDS} с: сократите текст или создайте несколько частей.`);
   duration = clamp(duration, 3, MAX_SECONDS);
+  if (beat) markBeatPlayed(P.music);
+  if (beat) log(job, `🥁 ${P.gainScan.beat.aura ? P.gainScan.beat.aura + " · " : ""}${path.basename(P.music || "") || "No music"}: ${beat.grid.bpm} BPM, cut every ${beat.unit.toFixed(2)} s from ${beat.musicStart.toFixed(2)} s; ${chunks.length} shots, ${duration.toFixed(1)} s${beat.voiceAt === null ? ", no voice" : `, closing line at ${beat.voiceAt.toFixed(2)} s`}`);
   if (voiceDur && lead + voiceDur > duration + 0.05) {
     log(
       job,
@@ -51,8 +58,8 @@ export async function propsStage(ctx) {
   job.duration = +duration.toFixed(2);
   job.voiceSeconds = voiceDur ? +voiceDur.toFixed(2) : null;
 
-  // Без текста — тихий файл, чтобы <Audio> не падал и не играл старый голос
-  if (!P.text) {
+  // Без текста — тихий файл, чтобы <Audio> не падал и не играл старый голос (and a beat reel with nothing spoken)
+  if (!P.text || (beat && !voiceDur)) {
     await run(job, "ffmpeg", [
       "-y",
       "-f",
@@ -85,7 +92,7 @@ export async function propsStage(ctx) {
 
   // 5. Props для Remotion
   const [width, height] = dims(P.format, P.quality);
-  job.segments = !chunks.length
+  job.segments = beat ? beat.segments : !chunks.length
     ? []
     : fileSegs
       // своя озвучка: границы сцен — посередине пауз между абзацами, время слов — из таймингов сервиса
@@ -122,7 +129,9 @@ export async function propsStage(ctx) {
     ...(P.secondLook ? { secondLook:P.secondLook } : {}),
     ...(P.stickStory ? { stickStory:P.stickStory } : {}),
     ...(P.chronicle ? { chronicle:P.chronicle } : {}),
-    ...(P.gainScan ? { gainScan:P.gainScan } : {}),
+    ...(P.gainScan ? { gainScan: beat ? { ...P.gainScan, beat: { ...P.gainScan.beat, bpm: beat.grid.bpm, unit: beat.unit, voiceAt: beat.voiceAt } } : P.gainScan } : {}),
+    // A beat reel's soundtrack starts on its first downbeat and ducks under the closing line (the render mixes the same).
+    ...(beat ? { musicStart: beat.musicStart, musicDuck: beat.voiceAt === null ? undefined : { at: beat.voiceAt, level: DUCK } } : {}),
     ...(P.anime ? { anime: P.anime } : {}),
     ...(P.coach ? { coach: P.coach } : {}),
     niche: P.niche, // оформление ниши поверх paper (Stage берёт его сам)
@@ -136,5 +145,5 @@ export async function propsStage(ctx) {
   const propsPath = path.join(dir, "props.json");
   fs.writeFileSync(propsPath, JSON.stringify(props), "utf8");
 
-  Object.assign(ctx, { intro, lead, duration, musicFile, musicPath, publicDir, width, height, propsPath });
+  Object.assign(ctx, { intro, lead, duration, musicFile, musicPath, publicDir, width, height, propsPath, beat });
 }

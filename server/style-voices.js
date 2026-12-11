@@ -16,15 +16,10 @@ export const STYLE_VOICES = {
   stickstory: { voice: "h2xIjZ55vV0VPubOhQSe", name: "Jesse - Warm Storyteller", why: "warm, grounded male storyteller (Daniel)", ...steady },
   chronicle: { voice: "KMLpM4tgKxYUlv81Ue0p", name: "Christian - Documentary", why: "warm baritone documentary narrator", ...calm },
   gainscan: { voice: "F3hPNAbHQ6mTZdjfgZdb", name: "Marcus - Powerful Motivational", why: "deep, commanding male for SCAN's dark neon gym", ...lively },
-  gainscan1: { voice: "bAq8AI9QURijOtmeFFqT", name: "Sigma Centauri - AI Robot", why: "calm futuristic AI voice for the robot coach KILO", ...steady },
   gainscan2: { voice: "j0AZXresFSzazxkLuA7x", name: "Tatiana - Cheerful", why: "bright, upbeat young female for claymation POPPY", ...lively },
   gainscan3: { voice: "vGQNBgLaiM3EdZtxIiuY", name: "Aerisita - Bubbly", why: "bubbly, youthful anime-style female for AIKO", ...hype },
-  gainscan4: { voice: "SA7eD52NRr8WAehitVt1", name: "Tyler Cruz - Energetic DJ", why: "excited FM-radio host for 80s aerobics RICKY", ...hype },
-  gainscan5: { voice: "7zoixx2reelPHqsL6WsW", name: "Odom - Game Show Host", why: "upbeat, playful host for the pixel arcade BIT", ...hype },
   gainscan6: { voice: "l44xfhOdhk7oOVblkI8l", name: "Jessica - Calm British", why: "calm, polished British female for editorial MAYA", ...calm },
   gainscan7: { voice: "NuKmd2SdjmAFaiRGFW7W", name: "Maurice - Deep Bloke", why: "deep, slightly gruff, warm male for gorilla coach BRUNO", ...lively },
-  gainscan8: { voice: "GajVvhZvi2sVN7lYuhtB", name: "Chris - Powerful Announcer", why: "bold, high-energy announcer for comic hero DASH", ...hype },
-  gainscan9: { voice: "ckKmfA55w4oOeREP60LL", name: "Anastasia - Soft Meditation", why: "soft, grounding female for hologram NOVA's mobility reels", ...calm },
 };
 
 const templateName = (style) => `Clipseed · ${STYLES.find((s) => s.id === style)?.label ?? style}`;
