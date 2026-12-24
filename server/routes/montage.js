@@ -34,7 +34,7 @@ router.post("/api/montage", (req, res) => {
   if (refs.length < 2) return fail(res, new Error("для склейки нужно хотя бы два ролика"));
   const missing = refs.filter((r) => !montageFile(r));
   if (missing.length) return fail(res, new Error("не найдены: " + missing.join(", ")));
-  const m = { id: Date.now().toString(36) + crypto.randomBytes(4).toString("hex"), refs, trim: req.body?.trim !== false, status: "running", progress: 0 };
+  const m = { id: Date.now().toString(36) + crypto.randomBytes(4).toString("hex"), refs, cuts: req.body?.cuts, trim: req.body?.trim !== false, status: "running", progress: 0 };
   montages.set(m.id, m);
   runMontage(m).catch(() => {}); // статус и причина записываются общим исполнителем
   res.json({ id: m.id });

@@ -113,7 +113,7 @@ test("при ошибке отката смешанная версия не за
 });
 test("запрещены выход из папки, пользовательские данные, подмена ссылкой и активная рабочая копия", async () => {
   const f = fixture();
-  for (const rel of ["../outside", "server/../../outside", "C:/outside", "server\\a.js", ".cache/user-data.json", "voice-keys.json", "characters/own.png", ".git/config", "server./a.js", "public/con.txt", "public/voiceover.mp3", "public/music.mp3"]) assert.throws(() => programPath(f.root, rel));
+  for (const rel of ["../outside", "server/../../outside", "C:/outside", "server\\a.js", ".cache/user-data.json", ".long-form/studio.json", ".long-form/exports/a/episode.mp4", "voice-keys.json", "characters/own.png", ".git/config", "server./a.js", "public/con.txt", "public/voiceover.mp3", "public/music.mp3"]) assert.throws(() => programPath(f.root, rel));
   await assert.rejects(installUpdate({ ...f, src: f.root }, adapters(f)), /Папка пакета/);
   const external = path.join(path.dirname(f.root), "external"); fs.mkdirSync(external); put(external, "file.js", "не менять");
   fs.symlinkSync(external, path.join(f.root, "linked"), process.platform === "win32" ? "junction" : "dir"); assert.throws(() => programPath(f.root, "linked/file.js"), /ссылку/);

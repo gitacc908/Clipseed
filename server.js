@@ -10,6 +10,7 @@ import { PORT, HOST, RENDERS, SHOTS, PREVIEW, UI } from "./server/config.js";
 import assetRoutes from "./server/routes/assets.js";
 import jobRoutes from "./server/routes/jobs.js";
 import montageRoutes from "./server/routes/montage.js";
+import { longFormRoutes } from "./server/routes/long-form.js";
 import claudeRoutes from "./server/routes/claude.js";
 import batchEditRoutes from "./server/routes/batch-edit.js";
 import materialRoutes from "./server/routes/materials.js";
@@ -42,6 +43,10 @@ app.use("/preview", express.static(PREVIEW));
 app.get("/api/health", (_req, res) => res.json({ app: "Clipseed", instance: process.env.STUDIO_UPDATE_TOKEN || "" }));
 app.get("/", (_req, res) => res.sendFile(DEMO ? "index.html" : "clipseed/index.html", { root: UI }));
 app.get(["/studio", "/studio/"], (_req, res) => res.sendFile("index.html", { root: UI }));
+if (!DEMO) {
+  app.get("/long-form", (_req, res) => res.sendFile("long-form/index.html", { root: UI }));
+  app.use("/api/long-form", longFormRoutes());
+}
 app.use(express.static(UI));
 
 app.use(motionLabRoutes);

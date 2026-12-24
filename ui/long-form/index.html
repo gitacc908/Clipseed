@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Long-form · Clipseed Studio</title>
+  <link rel="icon" href="/clipseed/icon.png">
+  <link rel="stylesheet" href="/clipseed/studio.css">
+  <link rel="stylesheet" href="/clipseed/workspaces.css">
+  <link rel="stylesheet" href="/long-form/studio.css">
+  <script type="module" src="/long-form/studio.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/long-form"><img src="/clipseed/icon.png" alt="" width="34" height="34"><span>
+      <strong>Clipseed <em>Studio</em></strong><small>Long-form production</small>
+    </span></a>
+    <nav class="workspaces" aria-label="Video workspace">
+      <a href="/">Shorts</a>
+      <a href="/long-form" aria-current="page">Long-form</a>
+    </nav>
+    <div class="top-actions">
+      <button class="btn" id="history"><i data-icon="timer"></i>Jobs <span id="jobCount"></span></button>
+      <button class="icon-button" id="settings" title="Long-form settings" aria-label="Long-form settings"><i data-icon="sliders"></i></button>
+      <button class="icon-button" id="theme" title="Switch appearance" aria-label="Switch appearance"><i data-icon="sun"></i></button>
+      <button class="primary header-render" id="export"><i data-icon="download"></i>Export</button>
+    </div>
+  </header>
+  <main id="desk">
+    <section id="editor" aria-label="BeamNG episode editor">
+      <div class="projects row">
+        <div class="growing">
+          <span class="kicker" id="production">BeamNG.drive</span>
+          <select id="projects" aria-label="Current episode"></select>
+        </div>
+        <button id="new" class="btn"><i data-icon="plus"></i>New episode</button>
+      </div>
+      <nav id="tabs" aria-label="Production steps"></nav>
+      <div id="panel"></div>
+      <footer class="row" id="statusbar">
+        <span id="saved" role="status">Opening library…</span>
+        <button id="activity"></button>
+      </footer>
+    </section>
+    <section id="monitor" aria-label="Preview and timeline">
+      <div class="row preview-head">
+        <span id="previewLabel"></span>
+        <button id="return" hidden>Back to episode</button>
+        <span class="spacer"></span><span id="format"></span>
+      </div>
+      <div id="playerBox">
+        <div id="picture">
+          <video id="preview" preload="metadata" playsinline></video>
+          <div id="empty" hidden><i data-icon="camera"></i><strong>Preview your first take</strong>
+            <p>Choose a recording in Footage or start a new capture.</p></div>
+        </div>
+        <div id="transport">
+          <input id="scrub" type="range" min="0" max="1" value="0" step="0.01" aria-label="Playhead">
+          <div class="row">
+            <button id="play" aria-label="Play or pause"><i data-icon="play"></i></button>
+            <span id="time"></span><span id="playing" class="growing"></span>
+            <button id="mute" aria-label="Mute or unmute"><i data-icon="volume"></i></button>
+            <button id="full" aria-label="Fullscreen"><i data-icon="expand"></i></button>
+          </div>
+        </div>
+      </div>
+      <div class="timeline">
+        <div class="row"><h2>Chapter timeline</h2><span id="total"></span><span class="spacer"></span>
+          <button id="edit" class="mini"><i data-icon="sliders"></i>Edit cuts</button>
+        </div>
+        <div id="strip"></div>
+      </div>
+      <div class="outputs row">
+        <button id="renders" class="mini"><i data-icon="folder"></i>Exports</button>
+        <span id="latest" class="growing"></span>
+        <a id="download" download hidden><i data-icon="download"></i>Save MP4</a>
+      </div>
+    </section>
+  </main>
+  <dialog id="modal"><div class="row"><h2 id="dialogTitle"></h2>
+    <button id="close" class="btn" aria-label="Close dialog">×</button></div><div id="dialogBody"></div></dialog>
+  <div id="notice" hidden role="status"></div>
+</body>
+</html>

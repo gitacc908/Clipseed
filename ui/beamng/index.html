@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BeamNG.drive · Clipseed</title>
+  <link rel="icon" href="/favicon.png">
+  <link rel="stylesheet" href="studio.css">
+  <script type="module" src="studio.js"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <a class="brand" href="/"><img src="/favicon.png" width="25" height="25" alt="">Clipseed</a>
+    <span class="divider"></span> BeamNG.drive
+    <span class="local">Local project</span>
+  </div></header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <div class="eyebrow">Episode 01 &nbsp; / &nbsp; YouTube &nbsp; · &nbsp; 16∶9</div>
+        <h1>Who can cross the tipping bridge?</h1>
+      </div>
+      <button id="export" class="action" disabled>Export MP4 <span>↗</span></button>
+    </div>
+    <div id="feedback" role="status" hidden></div>
+    <div class="workspace">
+      <section class="card player">
+        <div class="screen">
+          <div id="empty">
+            <div class="eyebrow" id="model"></div>
+            <h2 id="angle"></h2>
+            <button id="choose" class="action">＋ Add recording</button>
+            <small>Videos / BeamNG / Recordings</small>
+          </div>
+          <video id="preview" controls playsinline hidden></video>
+        </div>
+        <div class="controls">
+          <div class="row"><strong id="name"></strong><button id="replace" hidden>Change file</button></div>
+          <p id="cue"></p>
+          <div class="row" id="marker" hidden>
+            <label>Moment <input id="time" type="number" min="0" step="0.001" placeholder="Seconds"> s</label>
+            <button id="mark">Mark current frame</button>
+          </div>
+          <div id="hint"></div>
+        </div>
+        <input type="file" id="file" accept=".mkv,.mp4,.mov,.webm" hidden>
+      </section>
+      <aside class="card">
+        <div class="row"><h2>Recordings</h2><span id="count"></span></div>
+        <p>Choose a take for each shot, then mark the moment to cut around.</p>
+        <div id="list"></div>
+        <p class="note">Film at 1080p and 60 fps. Record only the game window and mute other apps.</p>
+      </aside>
+    </div>
+    <section class="card timeline">
+      <div class="row"><h2>Automatic edit</h2><strong>01:30</strong></div>
+      <div id="strip"></div>
+      <p>Open just before the truck hits. Show all four attempts, replay the impact at half speed and hold on the aftermath.</p>
+    </section>
+    <details class="card">
+      <summary>YouTube title and description</summary>
+      <h3>Can a Loaded Truck Cross a Tipping Bridge? | BeamNG.drive</h3>
+      <p>One tipping bridge. Four vehicles. A hatchback, a van and a pickup go first. Then the car hauler tries the same crossing with a car on its back. Which one would you bet on?</p>
+    </details>
+  </main>
+</body>
+</html>

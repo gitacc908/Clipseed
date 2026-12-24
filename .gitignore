@@ -64,3 +64,6 @@ Thumbs.db
 
 # Voice API keys (Lumean, ElevenLabs): each machine its own, never in git
 voice-keys.json
+
+# Local episode drafts, jobs, footage proxies and outputs
+/.long-form/

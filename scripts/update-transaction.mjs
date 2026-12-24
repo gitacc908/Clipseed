@@ -6,7 +6,7 @@ import { styleAsset } from "./release-files.mjs";
 import { planCheckout, applyCheckout, restoreCheckout } from "./git-update.mjs";
 export const TERMINAL = new Set(["committed", "rolled_back", "preparation_failed"]);
 const STATUSES = new Set([...TERMINAL, "preparing", "backed_up", "applying", "validating", "rolling_back", "rollback_failed"]);
-const PROTECTED = new Set([".git", ".cache", ".jobs", "node_modules", "renders", "screenshots", "people", "characters", "backgrounds", "clipart", "footage", "memes", "music", "sfx", "agent-workspace", "feedback", ".claude", ".claude-memory", ".codex", ".agents", ".aws"]);
+const PROTECTED = new Set([".git", ".cache", ".jobs", ".long-form", "node_modules", "renders", "screenshots", "people", "characters", "backgrounds", "clipart", "footage", "memes", "music", "sfx", "agent-workspace", "feedback", ".claude", ".claude-memory", ".codex", ".agents", ".aws"]);
 const PRIVATE = new Set(["stock-keys.json", "voice-keys.json", "studio-private.json", "demo.json"]);
 export function atomicJson(file, data) {
   fs.mkdirSync(path.dirname(file), { recursive: true });

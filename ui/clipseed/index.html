@@ -7,6 +7,7 @@
     <title>Clipseed Studio</title>
     <link rel="icon" href="/clipseed/icon.png" />
     <link rel="stylesheet" href="/clipseed/studio.css" />
+    <link rel="stylesheet" href="/clipseed/workspaces.css" />
     <script type="module" src="/clipseed/studio.js"></script>
   </head>
   <body data-pane="create">
@@ -15,8 +16,11 @@
         ><img src="/clipseed/icon.png" width="35" height="35" alt="" /><span
           ><strong>Clipseed <em>Studio</em></strong
           ><small id="projectName">Untitled reel</small></span
-        ></a
-      >
+        ></a>
+      <nav class="workspaces" aria-label="Video workspace">
+        <a href="/" aria-current="page">Shorts</a>
+        <a href="/long-form">Long-form</a>
+      </nav>
       <nav class="steps" aria-label="Creation steps">
         <button data-step="topic" aria-current="step"><b>1</b> Topic &amp; mode</button><i>›</i
         ><button data-step="creative"><b>2</b> Creative &amp; voice</button><i>›</i

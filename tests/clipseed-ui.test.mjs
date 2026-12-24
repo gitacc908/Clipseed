@@ -64,9 +64,15 @@ test(
       );
     }
     await page.setViewport({ width: 1280, height: 720 });
+    // Quick picks depend on weekly usage, the viewport and recent selections.
+    async function chooseStyle(tile) {
+      if (!(await page.$('#styleCards ' + tile))) await page.click('#browseStyles');
+      await page.click(tile);
+      await page.waitForSelector('#styleCards ' + tile + '[aria-pressed="true"]');
+    }
     for (const style of ['chalkgym', 'secondlook', 'anime', 'gymmotion', 'gymcomic', 'stickstory', 'gainscan']) {
       const tile = `[data-style="${style}"]`;
-      await page.click(tile);
+      await chooseStyle(tile);
       assert.equal(await page.$eval(tile + ' img', (image) => image.getAttribute('src')), '/examples/' + style + '.jpg');
       assert.deepEqual(
         await page.$eval('#player', (video) => [video.getAttribute('poster'), video.getAttribute('src')]),
@@ -85,7 +91,10 @@ test(
     }
     async function make(path, button = '#make') {
       const count = requests.length;
-      await page.click(button);
+      await Promise.all([
+        page.waitForRequest(req => req.method() === 'POST' && new URL(req.url()).pathname === path),
+        page.click(button),
+      ]);
       await page.waitForFunction(
         () =>
           document.querySelector('#renderStatus').textContent === 'Stopped' &&
@@ -95,6 +104,7 @@ test(
       assert.equal(requests.at(-1).path, path);
       return requests.at(-1).data;
     }
+    await chooseStyle('[data-style="anime"]');
     await replaceBrief('How to pace a repetition');
     const topic = await make('/api/claude/auto', '#headerRender');
     assert.equal(topic.animeCharacter, 'mira');
@@ -105,7 +115,7 @@ test(
     const story = await make('/api/claude/auto');
     assert.equal(story.theme, 'secondlook');
     assert.equal(story.format, '9:16');
-    await page.click('[data-style="chalkgym"]');
+    await chooseStyle('[data-style="chalkgym"]');
     await page.click('[data-input="script"]');
     await replaceBrief('FIRST SET\n\nCount each rep.');
     const batch = await make('/api/batch');

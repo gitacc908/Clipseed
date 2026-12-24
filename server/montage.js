@@ -45,6 +45,18 @@ export function cancelMontage(m) {
   killAll(m);
 }
 
+// Explicit cuts use source seconds. A repeated ref can supply both a shot and its replay.
+export function montageCuts(cuts, infos) {
+  if (!Array.isArray(cuts) || cuts.length !== infos.length) throw new Error("Choose one cut per clip.");
+  return infos.map(({ duration }, i) => {
+    const { start, end, speed = 1 } = cuts[i] ?? {};
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 ||
+        Math.round((end - start) * 1000) < 100 || !Number.isFinite(duration) || end > duration || ![0.5, 1].includes(speed))
+      throw new Error(`Check the start, end and playback speed of clip ${i + 1}.`);
+    return { a: start, b: end, speed };
+  });
+}
+
 async function renderMontage(m) {
   const files = m.refs.map(montageFile);
   if (!files.length || files.some((f) => !f)) throw new Error("Не найдены исходные части для склейки");
@@ -55,7 +67,7 @@ async function renderMontage(m) {
   const W = infos[0].width, H = infos[0].height, F = Math.round(infos[0].fps) || 30;
   metrics.context(m, { width: W, height: H, fps: F });
   // отрезки частей: на стыках паузы короче (по сведениям о сборке; у чужих файлов — целиком)
-  const segs = files.map((f, i) => {
+  const segs = m.cuts !== undefined ? montageCuts(m.cuts, infos) : files.map((f, i) => {
     const meta = m.refs[i].startsWith("up:") ? null : readRenderMeta(f);
     let a = 0, b = infos[i].duration;
     if (m.trim && meta) {
@@ -64,15 +76,32 @@ async function renderMontage(m) {
     }
     return { a, b: Math.max(a + 0.1, b), meta };
   });
-  const total = segs.reduce((x, sg) => x + sg.b - sg.a, 0);
+  const seconds = (sg) => (sg.b - sg.a) / (sg.speed ?? 1);
+  const total = segs.reduce((x, sg) => x + seconds(sg), 0);
   const args = ["-y"];
-  files.forEach((f) => args.push("-i", f));
+  files.forEach((f, i) => {
+    // Seek in long recordings before decoding. The filter then starts at zero.
+    const sg = segs[i];
+    if (sg.speed) args.push("-ss", sg.a.toFixed(3), "-t", (sg.b - sg.a).toFixed(3));
+    args.push("-i", f);
+  });
   let extra = files.length, filter = "";
   const labels = [];
   segs.forEach((sg, i) => {
-    filter += `[${i}:v]trim=start=${sg.a.toFixed(3)}:end=${sg.b.toFixed(3)},setpts=PTS-STARTPTS,scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${F}[v${i}];`;
-    if (infos[i].audio) filter += `[${i}:a]atrim=start=${sg.a.toFixed(3)}:end=${sg.b.toFixed(3)},asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo[a${i}];`;
-    else { args.push("-f", "lavfi", "-t", (sg.b - sg.a).toFixed(3), "-i", "anullsrc=r=48000:cl=stereo"); filter += `[${extra++}:a]anull[a${i}];`; }
+    const range = sg.speed ? "" : `start=${sg.a.toFixed(3)}:end=${sg.b.toFixed(3)}`;
+    const length = seconds(sg).toFixed(3);
+    const video = sg.speed ? `setpts=(PTS-STARTPTS)/${sg.speed}` : `trim=${range},setpts=PTS-STARTPTS`;
+    // Fractional source timestamps can add or drop one frame at each cut.
+    const align = sg.speed ? `,tpad=stop_mode=clone:stop=2,trim=duration=${length}` : "";
+    filter += `[${i}:v]${video},scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${F}${align}[v${i}];`;
+    if (infos[i].audio) {
+      const tempo = sg.speed === 0.5 ? ",atempo=0.5" : "";
+      const audio = sg.speed
+        ? `asetpts=PTS-STARTPTS${tempo},apad,atrim=duration=${length}`
+        : `atrim=${range},asetpts=PTS-STARTPTS`;
+      filter += `[${i}:a]${audio},aformat=sample_rates=48000:channel_layouts=stereo[a${i}];`;
+    }
+    else { args.push("-f", "lavfi", "-t", length, "-i", "anullsrc=r=48000:cl=stereo"); filter += `[${extra++}:a]anull[a${i}];`; }
     labels.push(`[v${i}][a${i}]`);
   });
   filter += `${labels.join("")}concat=n=${files.length}:v=1:a=1[v][a]`;
