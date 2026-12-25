@@ -128,11 +128,11 @@ Return JSON only: {"newPanels":[...],"shots":[...]}. Shot fields:
 {"layout":"splash|stack|grid|closeup","art":["ID"],"bubble":"≤ 40 chars","bubbleKind":"speech|shout|think","caption":"≤ 46 chars","sfx":"≤ 6 chars","stat":{"value":"≤ 6 chars","label":"≤ 14 chars"},"count":1–6,"cue":"word","tone":"fired|steady|proud"}
 - splash: one full-page panel (art has 1 ID). Use it for the hook and big moments.
 - stack: two panels stacked (art has 2 IDs; repeat the same ID for a close-up of the same moment). The second panel lands on the cue.
-- grid: a tall art panel plus a red stat panel (stat required) and optionally a black count panel (count = seconds or reps to count). Use it for numbers.
+- grid: a tall art panel plus a red stat panel (stat required) and optionally a black count panel (count = seconds or reps to count, integers 1 to 6 only). For larger numbers use stat and omit count.
 - closeup: one tight dramatic close-up (art has 1 ID).
 - bubble is what ${pack.name} says in that moment, a punchy paraphrase of the passage (a shout for commands and shocks). caption is an optional narration box. Use at most one of bubble or caption when the page is busy.
 - tone is how ${pack.name} reads the page aloud, judged from what the passage does: fired for challenges, commands, warnings and shocks; steady for explaining and demonstrating; proud for encouragement, praise and the payoff. Vary it the way a real coach would; not every page is a shout.
-- sfx is manga onomatopoeia in katakana (ドン, ゴゴゴ, ズン, バン, ゴッ) or short English (BAM, THUD), only when an impact or tension fits.
+- sfx is manga onomatopoeia in katakana (ドン, ゴゴゴ, ズン, バン, ゴッ) or short English (BAM, THUD), only when an impact or tension fits. Use at most 3 katakana characters or 6 English letters. Each Japanese character counts twice.
 ${RULES}
 Registered panels for ${pack.name}: ${JSON.stringify(Object.fromEntries(Object.entries(pack.poses).map(([id, p]) => [id, p.description])))}
 Show what the narration names. When a passage names a muscle, body part, mistake, piece of equipment or a joke, the page shows that thing: pumped glutes when it says glutes, a sagging back when it describes the sag. Use a registered panel when one already shows it. Otherwise request a new panel in "newPanels" (up to ${MAX_NEW_PANELS}; it is drawn before the reel renders, then reused by later reels) and use its id in "art" like a registered one:

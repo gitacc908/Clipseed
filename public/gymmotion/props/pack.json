@@ -38,6 +38,216 @@
     700
    ],
    "description": "a slice of golden toast drizzled with amber honey"
+  },
+  "protein-shaker": {
+   "size": [
+    336,
+    700
+   ],
+   "description": "A protein shaker bottle with a screw lid and flip cap, filled with a pale shake"
+  },
+  "white-rice-bowl": {
+   "size": [
+    700,
+    559
+   ],
+   "description": "A round bowl heaped with fluffy steamed white rice"
+  },
+  "grilled-chicken-breast": {
+   "size": [
+    700,
+    438
+   ],
+   "description": "A palm-sized grilled chicken breast with char lines"
+  },
+  "bean-burrito": {
+   "size": [
+    700,
+    361
+   ],
+   "description": "A giant bean burrito wrapped in a tortilla, cut to show beans and cheese"
+  },
+  "gallon-water-jug": {
+   "size": [
+    412,
+    700
+   ],
+   "description": "A clear one-gallon plastic water jug with a handle, filled with water"
+  },
+  "bathroom-scale-solid": {
+   "size": [
+    700,
+    554
+   ],
+   "description": "A square digital bathroom scale with a solid outline, fully in frame, seen from above"
+  },
+  "creatine-tub": {
+   "size": [
+    616,
+    606
+   ],
+   "description": "A white creatine powder tub with the lid off and a small scoop of white powder"
+  },
+  "piggy-bank": {
+   "size": [
+    664,
+    542
+   ],
+   "description": "A pink ceramic piggy bank with a coin slot on its back"
+  },
+  "coffee-mug": {
+   "size": [
+    484,
+    700
+   ],
+   "description": "A ceramic mug of hot black coffee with a little steam"
+  },
+  "glass-of-water": {
+   "size": [
+    417,
+    665
+   ],
+   "description": "A clear tall drinking glass filled with plain water"
+  },
+  "half-built-brick-wall": {
+   "size": [
+    700,
+    481
+   ],
+   "description": "A half-finished red brick wall with uneven top rows and loose bricks"
+  },
+  "fried-eggs-plate": {
+   "size": [
+    700,
+    683
+   ],
+   "description": "A plate with two sunny-side-up fried eggs"
+  },
+  "oatmeal-bowl": {
+   "size": [
+    625,
+    700
+   ],
+   "description": "A full bowl of warm oatmeal"
+  },
+  "orange-juice-glass": {
+   "size": [
+    488,
+    585
+   ],
+   "description": "A small glass of orange juice"
+  },
+  "alarm-clock": {
+   "size": [
+    534,
+    700
+   ],
+   "description": "A classic twin-bell alarm clock seen from the front"
+  },
+  "single-bed": {
+   "size": [
+    700,
+    425
+   ],
+   "description": "A made single bed with a pillow and a folded-back blanket, seen from the side"
+  },
+  "whey-tub-scoop": {
+   "size": [
+    696,
+    700
+   ],
+   "description": "A tub of whey protein powder with the lid off and a heaped scoop resting on top"
+  },
+  "rusty-folding-chair": {
+   "size": [
+    574,
+    700
+   ],
+   "description": "An old rusty metal folding chair, half-folded and creaky, seen from the side"
+  },
+  "parked-car": {
+   "size": [
+    700,
+    299
+   ],
+   "description": "A compact hatchback car parked side-on, viewed from the side"
+  },
+  "coffee-bucket": {
+   "size": [
+    511,
+    700
+   ],
+   "description": "A metal bucket filled to the brim with black coffee, a little steam"
+  },
+  "milkshake": {
+   "size": [
+    266,
+    700
+   ],
+   "description": "A tall diner milkshake with whipped cream, a cherry and a striped straw"
+  },
+  "leather-belt": {
+   "size": [
+    700,
+    241
+   ],
+   "description": "A brown leather belt with a metal buckle and a row of punched holes"
+  },
+  "greek-yogurt-banana": {
+   "size": [
+    700,
+    530
+   ],
+   "description": "A bowl of thick white Greek yogurt topped with sliced banana rounds"
+  },
+  "eggs-on-toast": {
+   "size": [
+    700,
+    418
+   ],
+   "description": "A slice of golden toast topped with two fried eggs on a small plate"
+  },
+  "tequila-shot": {
+   "size": [
+    482,
+    587
+   ],
+   "description": "A small tequila shot glass with a lime wedge beside it"
+  },
+  "beer-pint": {
+   "size": [
+    336,
+    700
+   ],
+   "description": "A tall pint glass of golden lager with a white foam head"
+  },
+  "sandbag": {
+   "size": [
+    617,
+    427
+   ],
+   "description": "A heavy, lumpy khaki canvas sandbag with two handles, slumped on the floor"
+  },
+  "greek-yogurt-bowl": {
+   "size": [
+    700,
+    627
+   ],
+   "description": "A big bowl of plain thick white Greek yogurt"
+  },
+  "cottage-cheese-tub": {
+   "size": [
+    700,
+    502
+   ],
+   "description": "An open tub of cottage cheese with lumpy white curds"
+  },
+  "french-fries-carton": {
+   "size": [
+    613,
+    700
+   ],
+   "description": "A red carton overflowing with golden french fries"
   }
  }
 }

@@ -6,9 +6,13 @@ import { MUSIC } from "../config.js";
 import { beatGrid, cutUnit } from "../beats.js";
 
 /** About how long each kind of shot lasts, in seconds; rounded to an even number of cut units (four at least). */
-const TARGET = { hook: 3.2, exercise: 2.4, coach: 2.4, board: 4 };
-/** The voice starts this many cut units after the end card lands, and the card holds this long after it. */
-const VOICE_IN = 1, TAIL = 0.9;
+// A demo of about 4 s shows the 5-second clip, sped up, about once through (2.4 s left reels of 20-odd seconds).
+const TARGET = { hook: 4, exercise: 4, coach: 4, board: 4.5 };
+/**
+ * The voice starts this many cut units after the end card lands, and the card holds this long after it, and for at
+ * least END cut units in all (about 6 s), so the end clip plays once through and then holds still.
+ */
+const VOICE_IN = 1, TAIL = 1.5, END = 14;
 /** The soundtrack's level under the closing line, as a share of its level elsewhere. */
 export const DUCK = 0.28;
 
@@ -50,7 +54,7 @@ export async function beatTiming({ P, chunks, voiceDur, words, fileSegs, maxSeco
   if (ends) {
     const spoken = voiceDur > 0 ? VOICE_IN + (voiceDur + TAIL) / u : 0;
     if (voiceDur > 0) voiceAt = at(units + VOICE_IN);
-    units += Math.max(8, 2 * Math.ceil(spoken / 2));
+    units += Math.max(END, 2 * Math.ceil(spoken / 2));
   }
   const duration = Math.min(at(units), maxSeconds);
   const lineWords = voiceAt === null ? [] : voiceWords(words, fileSegs);

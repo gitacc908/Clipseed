@@ -1,6 +1,6 @@
 // Gym Motion: pictures of the foods and objects the narration names (a banana, a cheeseburger, a shaker). They live in
 // their own cutout pack, public/gymmotion/props, drawn in Dex's flat vector style from prompts/packs/gymmotion-props.json.
-// A storyboard may request pictures the pack lacks; they are drawn by scripts/muapi_pack.py, checked by a vision
+// A storyboard may request pictures the pack lacks; they use the coach image provider, are checked by a vision
 // review, and stay registered for later reels.
 import fs from "node:fs";
 import os from "node:os";
@@ -52,11 +52,11 @@ async function review(prop, file, task) {
   }
 }
 
-const kit = {
+export const propsKit = {
   specFile: propsSpecFile, noun: "picture", review,
   entry: (p) => ({ aspect: "1:1", description: p.description, prompt: p.prompt }),
   accept: (entry) => entry,
 };
 
 /** Draws the requested pictures and registers the ones that pass review; returns [{id, problem}] for the rest. */
-export const drawNewProps = (props, task, log) => drawNewPanels(props, task, log, kit);
+export const drawNewProps = (props, task, log) => drawNewPanels(props, task, log, propsKit);

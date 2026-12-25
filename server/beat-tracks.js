@@ -1,7 +1,8 @@
 // A GainScan beat reel's soundtrack comes from a set of beat tracks in music/beats, each with an aura: the mood it
 // suits. The storyboard writer names the reel's aura (server/board/gainscan.js), and the reel gets the track of that
 // aura it played least recently, so consecutive reels do not repeat a track. A track's sidecar <name>.json gives its
-// aura and tempo ({ "aura": "dark", "bpm": 150 }); server/beats.js reads the tempo from it.
+// aura and tempo ({ "aura": "dark", "bpm": 140 }); server/beats.js reads the tempo from it. The set is royalty-free
+// Mixkit music (free licence, no credit needed); each sidecar's "made" names the source track.
 import fs from "fs";
 import path from "path";
 import { MUSIC, mk } from "./config.js";
@@ -9,10 +10,10 @@ import { MUSIC, mk } from "./config.js";
 export const BEATS = "beats";
 /** The auras, in the order the writer sees them, with what each one suits. */
 export const AURAS = {
-  dark: "menacing drift or Brazilian phonk: heavy strength work, legs, back, grip, a grind",
-  hype: "explosive trap or drill: power, speed, conditioning, a challenge, athletic moves",
-  drive: "driving techno or electro house: a steady full-body session, calisthenics flows, cardio, a weekly plan",
-  smooth: "laid-back boom bap or lo-fi with punchy drums: mobility, recovery, form fixes, nutrition, beginners",
+  dark: "dark, menacing trap and dark EDM: heavy strength work, legs, back, grip, a grind",
+  hype: "punchy, energetic trap and breakbeat: power, speed, conditioning, a challenge, athletic moves",
+  drive: "driving EDM, techno and house: a steady full-body session, calisthenics flows, cardio, a weekly plan",
+  smooth: "groovy hip hop and funk with punchy drums: mobility, recovery, form fixes, nutrition, beginners",
 };
 const PLAYED = path.join(mk(".cache", "beats"), "played.json");
 

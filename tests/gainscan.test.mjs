@@ -213,7 +213,8 @@ test("Variation 0 keeps SCAN's storyboard prompt, cut to a beat, with an animate
   assert.match(prompt, /Studio adds a lime sets × reps tag and the exercise name;/);
   assert.match(prompt, /cut to a fast beat/);
   assert.match(prompt, /over the end card while SCAN stands there/);
-  assert.match(prompt, /- end shot \(the LAST passage only, always\): \{"kind":"end","headline":"≤ 26 chars, the heart of the spoken closing line/);
+  assert.match(prompt, /- end shot \(the LAST passage only, always\): \{"kind":"end","headline":"≤ 20 chars, 2–4 plain words/);
+  assert.match(prompt, /Studio shows SCAN in a fixed calm pose, so the end shot has no view, pose or motion/);
   assert.doesNotMatch(prompt, /"cue":"optional word"/);
   // A narrated variation keeps its captions and spoken cues.
   const narrated = gainscanPrompt({ theme: "gainscan3", text });
@@ -241,7 +242,7 @@ test("a character with a board can explain on it: board shots play no clip", () 
   const muscles = { kind: "board", board: "muscles", heading: "What it works", muscles: ["Glutes"], view: "back", cues: ["glutes"] };
   const { shots } = parseGainScanBoard(answer(withBoard(muscles)), params);
   assert.deepEqual(shots[2], muscles);
-  // Only spoken numbers, only exact cue words, and never without a board, first, last or twice in a row.
+  // Only spoken numbers, only exact cue words, and never without a board, first or last.
   assert.throws(() => parseGainScanBoard(answer(withBoard({ ...muscles, heading: "3 muscles" })), params), /number/);
   assert.throws(() => parseGainScanBoard(answer(withBoard({ ...muscles, cues: ["hips"] })), params), /exact word/);
   assert.throws(() => parseGainScanBoard(answer(withBoard({ kind: "board", board: "compare", heading: "Fix it", wrong: ["Ribs up"], right: [] })), params), /right/);
@@ -250,7 +251,13 @@ test("a character with a board can explain on it: board shots play no clip", () 
   assert.throws(() => parseGainScanBoard(answer({ title: board.title, shots: [board.shots[0], board.shots[1], { ...board.shots[1], dose: undefined, cue: undefined }, week] }), { ...params, gainscanCta: false }), /last passage/);
   assert.deepEqual(parseGainScanBoard(answer(withBoard(week)), params).shots[2].days, [2, 5]);
   const five = { ...params, text: [...passages.slice(0, 3), passages[2], passages[3]].join("\n\n") };
-  assert.throws(() => parseGainScanBoard(answer({ title: board.title, shots: [board.shots[0], board.shots[1], muscles, week, board.shots[3]] }), five), /follow each other/);
+  // Every explaining passage goes on the board, so two may follow each other.
+  assert.deepEqual(parseGainScanBoard(answer({ title: board.title, shots: [board.shots[0], board.shots[1], muscles, week, board.shots[3]] }), five).shots.map((s) => s.kind),
+    ["hook", "exercise", "board", "board", "end"]);
+  // With a board, the character is on screen only to demonstrate: explaining is the board's job, not a coach shot's.
+  assert.match(gainscanPrompt(params), /never a coach shot: POPPY is on screen only to demonstrate/);
+  assert.doesNotMatch(gainscanPrompt(params), /for a hook, a tip or a mistake/);
+  assert.match(gainscanPrompt({ theme: "gainscan6", text }), /for a hook, a tip or a mistake/);
   // Any explanation fits a points or fact board; a spoken compound number may be shown.
   const rest = { ...params, text: [passages[0], passages[1], "Give them forty-eight hours of rest, because muscle grows between sessions.", passages[3]].join("\n\n") };
   const fact = { kind: "board", board: "fact", heading: "Rest", value: "48 h", note: "between sessions", cues: ["hours"] };
@@ -258,6 +265,10 @@ test("a character with a board can explain on it: board shots play no clip", () 
   assert.throws(() => parseGainScanBoard(answer(withBoard({ ...fact, value: "72 h" })), rest), /number/);
   const points = { kind: "board", board: "points", heading: "Why rest", points: ["Muscle grows after", "Not during"] };
   assert.deepEqual(parseGainScanBoard(answer(withBoard(points)), rest).shots[2], points);
+  // A flow board joins two or three links with arrows.
+  const flow = { kind: "board", board: "flow", heading: "How it grows", flow: ["Rest", "Repair", "Growth"], cues: ["rest", "muscle", "grows"] };
+  assert.deepEqual(parseGainScanBoard(answer(withBoard(flow)), rest).shots[2], flow);
+  assert.throws(() => parseGainScanBoard(answer(withBoard({ ...flow, flow: ["Rest"], cues: undefined })), rest), /flow must be a list of 2–3/);
   // The built scene is a storyboard whose board shot has no clip, and the render gets the board image.
   const built = shots.map(({ pose: _p, motion: _m, anchor: _a, oneWay: _o, from: _f, ...rest }, i) => (rest.kind === "board" ? rest : { ...rest, clip: String(i).repeat(32) }));
   const scene = inspectScene(gainscanCode(built), "gainscan2");
@@ -272,6 +283,13 @@ test("a character with a board can explain on it: board shots play no clip", () 
   assert.match(gainscanPrompt({ ...params, theme: "gainscan3" }), /board shot/);
   assert.deepEqual(parseGainScanBoard(answer(withBoard(muscles)), { ...params, theme: "gainscan3" }).shots[2], muscles);
   assert.equal(gainscanBoardAssets(built, "aiko").backdrop, "gainscan/aiko/board.png");
+  // BRUNO (Variation 7) explains on the coach's whiteboard in his gym.
+  const bruno = gainscanCharacter("bruno");
+  assert.ok(bruno.board && fs.existsSync(path.join("public", bruno.board.file)) && bruno.board.area.length === 4);
+  assert.match(gainscanPrompt({ ...params, theme: "gainscan7" }), /board shot/);
+  const soft = { ...withBoard(muscles), shots: [...withBoard(muscles).shots.slice(0, 3), { ...board.shots[3], cta: "Logged in GainScan" }] };
+  assert.deepEqual(parseGainScanBoard(answer(soft), { ...params, theme: "gainscan7" }).shots[2], muscles);
+  assert.equal(gainscanBoardAssets(built, "bruno").backdrop, "gainscan/bruno/board.png");
 });
 
 test("GainScan: the held phone's blank screen is tracked through an end clip", () => {
@@ -309,19 +327,36 @@ test("Gorilla Coach closes softly: a habit shared, a quiet app tag and the hook 
   // Other variations keep their call to action.
   assert.equal(parseGainScanBoard(answer(board), { theme: "gainscan2", text }).shots[3].cta, "Try GainScan free");
   // A hook longer than about four seconds aloud is sent back to the writer.
-  const hook = "Your back rounds because your hips have nowhere to go.";
+  // BRUNO's slow voice: one sentence of at most eight words (ten words in two sentences ran five seconds).
+  const hook = "Your back rounds because your hips are stuck.";
+  assert.match(writerGuide({ theme: "gainscan7", text: "x" }), /ONE sentence of 6–8 words/);
+  assert.doesNotMatch(writerGuide({ theme: "gainscan2", text: "x" }), /ONE sentence of 6–8 words/);
   const long = "If your lower back rounds every single time you reach down for the kettlebell, it is because your hips have nowhere to go.";
   const rest = ["Start with wall taps. Send your hips back until they touch the wall. Do two sets of six.",
     "Then kettlebell deadlifts. Aim your hips at that same wall on the way down. Do three sets of eight.",
     "Add one rep next week. I log every set in GainScan, so I always know the number to beat."];
   const draft = (first) => ({ language: "en", brief: { viewer: "lifters", decision: "why the back rounds", detail: "hips", payoff: "a flat back" },
     openings: [[first, rest[0], rest[1]], ["a", "b", "c"], ["d", "e", "f"]], choice: 1, reason: "specific", beats: [first, rest[0], rest[1], "Remember that this is filler.", rest[2]] });
-  const answers = [draft(long), draft(hook), { cut: "Remember that this is filler.", payoff: "Hinge to the wall.", evidence: "Send your hips back", beats: [hook, ...rest] }];
+  const two = "Light dumbbells build shoulders. Heavy ones build ego.";
+  const answers = [draft(long), draft(two), draft(hook), { cut: "Remember that this is filler.", payoff: "Hinge to the wall.", evidence: "Send your hips back", beats: [hook, ...rest] }];
   const retries = [];
   const result = await writeTopicNarration({ theme: "gainscan7", text: "Hip hinge for a flat back", fromTopic: true, sourceLanguage: "en" },
     async (prompt) => { assert.match(prompt, /soft close/); return JSON.stringify(answers.shift()); }, (stage, attempt, reason) => retries.push(reason));
   assert.equal(result.text.split("\n\n")[0], hook);
-  assert.deepEqual(retries.map((r) => /hook: one line of 8–12 words/.test(r)), [true]);
+  assert.equal(retries.length, 2);
+  assert.match(retries[0], /ONE sentence of 6–8 words.*It has 23 words;/);
+  assert.match(retries[1], /It has 8 words in more than one sentence/);
+});
+
+test("GainScan: POPPY's end shot keeps her hands empty (no phone)", () => {
+  const text = "Glutes first.\n\nGlute bridge. Three sets of twelve.\n\nLog it in GainScan.";
+  const board = (pose) => JSON.stringify({ title: "Glutes", shots: [
+    { kind: "hook", from: 2, muscle: "Glutes" },
+    { kind: "exercise", exercise: "Glute Bridge", view: "side", pose: "lying on her back, knees bent", motion: "She lifts her hips, then lowers them.", dose: "3x12" },
+    { kind: "end", headline: "Scan your progress", cta: "Try GainScan free", view: "front", pose, motion: "She raises one arm to flex, then lowers it." }] });
+  assert.match(gainscanPrompt({ theme: "gainscan2", text }), /POPPY stands relaxed and smiling with both hands on her hips/);
+  assert.throws(() => parseGainScanBoard(board("standing, holding a phone with a blank glowing screen"), { text, theme: "gainscan2" }), /no phone in hand/);
+  assert.equal(parseGainScanBoard(board("standing relaxed, both hands on her hips"), { text, theme: "gainscan2" }).shots.at(-1).kind, "end");
 });
 
 test("the movement library hands a finished clip to a later reel instead of animating it again", async () => {
@@ -334,7 +369,7 @@ test("the movement library hands a finished clip to a later reel instead of anim
       fs.mkdirSync(path.join(root, "clips", id(n)), { recursive: true });
       fs.writeFileSync(path.join(root, "stills", id(n), "still.json"), JSON.stringify({ design: { v: 2, character: "aiko", note: aiko.note, set: aiko.set,
         kind: "exercise", exercise: "Glute Bridge", view: "side", pose: "AIKO lies on her back on the mat, knees bent, feet flat.", ...still } }));
-      fs.writeFileSync(path.join(root, "clips", id(n), "clip.json"), JSON.stringify({ design: { motion: "She lifts her hips until her body is straight, then lowers them to the mat.", anchor: "Her shoulders stay on the mat." },
+      fs.writeFileSync(path.join(root, "clips", id(n), "clip.json"), JSON.stringify({ design: { motion: "She lifts her hips until her body is straight, then lowers them to the mat.", anchor: "Her shoulders stay on the mat.", face: aiko.face },
         still: id(n), frames: 60, fps: 30, loop: "reps", check: { problems: [], seam: 1.2 }, head: [0.1, 0.5, 0.3, 0.6], targets: { glutes: { frame: 20, box: null } }, ...clip }));
       fs.writeFileSync(path.join(root, "clips", id(n), "clip.mp4"), "");
     };
@@ -344,6 +379,7 @@ test("the movement library hands a finished clip to a later reel instead of anim
     register(4, { exercise: "Squat", note: "AIKO as she was drawn before" }, {}); // an older look
     register(5, { exercise: "Squat", character: "poppy" }, {}); // another character
     register(6, { exercise: "Old Squat" }, { loop: "pingpong", check: undefined }); // never checked
+    register(7, { exercise: "Talking Squat" }, { design: { motion: "She squats down, then stands back up." } }); // made before her face was held still
     const moves = gainscanMovements("aiko");
     assert.deepEqual(moves.map((m) => [m.id, m.exercise, m.view]), [[id(2), "Glute Bridge", "side"]]);
     assert.deepEqual(gainscanMovements("scan"), []);

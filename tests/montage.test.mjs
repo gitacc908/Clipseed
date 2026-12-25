@@ -17,6 +17,8 @@ const { montages, MONTAGE_UP, runMontage, cancelMontage } = await import("../ser
 const { default: montageRoutes } = await import("../server/routes/montage.js");
 const { default: jobRoutes } = await import("../server/routes/jobs.js");
 const { resumeBatch, stopBatch, listBatches, BATCHES } = await import("../server/batch.js");
+// The fake MP4s here are not real video; the clean-up has its own test (tests/clean-video.test.mjs).
+(await import("../server/render-output.js")).videoCleaner.clean = async () => {};
 const { writes } = await import("../server/writer.js");
 
 test("Склейка: статусы, busy и продолжение пакета после сбоя", { timeout: 15000 }, async (t) => {

@@ -1,115 +1,60 @@
 import type { FC } from "react";
 import type { BaseProps } from "../src/types";
-import { GymMotion, type MotionShot } from "../src/gymmotion";
-const shots: MotionShot[] = [
+import { GainScanReel, type GainScanShot } from "../src/gainscan";
+const shots: GainScanShot[] = [
   {
-    "kind": "title",
-    "pose": "think",
-    "headline": "6 p.m. lift, noon fuel",
-    "accent": "noon",
-    "props": [
-      "noon-sandwich"
-    ],
-    "cue": "noon"
+    "kind": "hook",
+    "muscle": "Upper back",
+    "exercise": "Chest-Supported Row",
+    "view": "side",
+    "title": "Lighter isn't backwards",
+    "clip": "e226ff51dd24271d5d3518140b97d4ec"
   },
   {
-    "kind": "stat",
-    "pose": "squat",
-    "headline": "Legs quit by set three",
-    "value": "6h",
-    "unit": "since eating",
-    "cue": "six"
+    "kind": "board",
+    "board": "compare",
+    "heading": "Who's pulling?",
+    "wrong": [
+      "Leaning moves weight"
+    ],
+    "right": [
+      "Pinned, back pulls"
+    ],
+    "cues": [
+      "balanceo",
+      "Pegado"
+    ]
   },
   {
-    "kind": "pose",
-    "pose": "point",
-    "headline": "The fix: easy carbs",
-    "accent": "carbs",
-    "tags": [
-      "easy carbs",
-      "sized to timing"
-    ],
-    "cue": "carbs"
+    "kind": "exercise",
+    "view": "side",
+    "exercise": "Chest-Supported Row",
+    "dose": "3x10",
+    "cue": "codos",
+    "clip": "e226ff51dd24271d5d3518140b97d4ec"
   },
   {
-    "kind": "pose",
-    "pose": "deadlift",
-    "headline": "Hard sets run on carbs",
-    "accent": "carbs",
-    "tags": [
-      "fuel: carbs",
-      "sandwich: gone"
-    ],
-    "cue": "carbs"
+    "kind": "exercise",
+    "view": "front",
+    "exercise": "Band lat pulldown",
+    "clip": "1a0bf955ce64c38f5d225a39d33541fa",
+    "dose": "3x12",
+    "cue": "codos"
   },
   {
-    "kind": "stat",
-    "pose": "talk",
-    "headline": "Hours away? Real meal",
-    "value": "2–3h",
-    "unit": "out: real meal",
-    "props": [
-      "rice-chicken-plate"
-    ],
-    "cue": "meal"
+    "kind": "exercise",
+    "view": "front",
+    "exercise": "Band Pull-Apart",
+    "dose": "2x15",
+    "cue": "banda",
+    "clip": "dfd782ceab578ce75c0e3c95effde7f2"
   },
   {
-    "kind": "show",
-    "pose": "point",
-    "headline": "Minutes out? Go small",
-    "props": [
-      "banana",
-      "toast-with-honey"
-    ],
-    "items": [
-      "Banana",
-      "Toast + honey"
-    ],
-    "cue": "small"
-  },
-  {
-    "kind": "stat",
-    "pose": "think",
-    "headline": "Double cheeseburger?",
-    "value": "40 min",
-    "unit": "before leg day",
-    "props": [
-      "double-cheeseburger"
-    ],
-    "cue": "cheeseburger"
-  },
-  {
-    "kind": "pose",
-    "pose": "squat",
-    "headline": "Fat digests slowly",
-    "accent": "slowly",
-    "tags": [
-      "fat = slow",
-      "still there"
-    ],
-    "cue": "slowly"
-  },
-  {
-    "kind": "show",
-    "pose": "thumbsup",
-    "headline": "Noon sandwich? Banana at 5",
-    "props": [
-      "banana"
-    ],
-    "items": [
-      "Banana at 5"
-    ],
-    "cue": "banana"
-  },
-  {
-    "kind": "steps",
-    "pose": "point",
-    "headline": "Check the clock first",
-    "items": [
-      "Hours away: real meal",
-      "Minutes away: banana"
-    ],
-    "cue": "clock"
+    "kind": "end",
+    "view": "three-quarter",
+    "headline": "Beat it by one rep",
+    "cta": "Logged in GainScan",
+    "clip": "b8b6fb2840f17f01a1ceba3595738dff"
   }
 ];
-export const Scene: FC<BaseProps> = (props) => <GymMotion {...props} shots={shots} />;
+export const Scene: FC<BaseProps> = (props) => <GainScanReel {...props} shots={shots} />;

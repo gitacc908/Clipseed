@@ -2,18 +2,24 @@ import './locale.js';
 import './updates.js';
 import { api, byId, clock, icon, notify, pane, read, save, view } from './common.js';
 import { loadExports, stylePreview } from './player.js';
-import { bindStylePicker } from './style-picker.js';
+import { bindStylePicker, formOf } from './style-picker.js';
 import { bindNeedsDialog, checkStyleNeeds } from './needs.js';
 import { bindTools } from './tools.js';
 import { bindSceneEditor, sceneFor } from './scene-editor.js';
 import { currentTask, resetTask, restoreTask, routeFor, sceneKey, start } from './tasks.js';
-const draftKey = 'clipseed.draft.v1';
-function fresh() {
+const activeKey = 'clipseed.form';
+const draftKey = form => 'clipseed.draft.' + form;
+const catalogStyle = id => options?.themes.find(style => style.id === id);
+const formFor = id => formOf(catalogStyle(id));
+let form = 'short';
+const drafts = {};
+function fresh(group = form) {
+  const style = catalogStyle(group === 'short' ? 'anime' : 'whatif') || options?.themes.find(s => formOf(s) === group);
   return {
     mode: 'auto',
     input: 'topic',
     briefs: { topic: '', premise: '', script: '' },
-    theme: options?.themes.find(style => style.id === 'anime')?.id || options?.themes[0]?.id || 'anime',
+    theme: style?.id || 'anime',
     cast: 'mira',
     palette: 'amber',
     camera: 'dynamic',
@@ -23,11 +29,11 @@ function fresh() {
     title: '',
     subtitle: '',
     introSeconds: 3,
-    format: '9:16',
+    format: style?.format || '9:16',
     quality: '720',
-    fps: '30',
+    fps: String(style?.fps || 30),
     durationMode: 'auto',
-    durationSeconds: 30,
+    durationSeconds: style?.defaultSeconds || 30,
     voiceMode: 'chatterbox',
     edgeVoice: 'en-US-AriaNeural',
     voiceLanguage: 'en',
@@ -58,12 +64,78 @@ function lumeanVoiceName() {
   if (style && lumeanVoices[style]) return lumeanVoices[style].name.split(' - ')[0];
   return lumeanTemplates.find((t) => t.id === draft.lumeanTemplate)?.name || 'Lumean';
 }
-let draft = { ...fresh(), ...read(draftKey, {}) },
+let draft = fresh(),
   syncStylePicker,
   samplePlayer,
   plotPending = false,
   initialized = false;
-const persist = () => save(draftKey, draft);
+function persist() {
+  drafts[form] = draft;
+  save(draftKey(form), draft);
+  save(activeKey, form);
+}
+function openDraft(group) {
+  form = group;
+  const saved = drafts[group] || read(draftKey(group), {});
+  draft = { ...fresh(), ...saved };
+  if (!catalogStyle(draft.theme) || formFor(draft.theme) !== form) draft.theme = fresh().theme;
+  if (form === 'long' && draft.input === 'premise') draft.input = 'topic';
+  if (draft.lumeanTemplate && ![...byId('lumeanTemplate').options].some(o => o.value === draft.lumeanTemplate))
+    addOption('lumeanTemplate', draft.lumeanTemplate, 'Saved template');
+  const track = options.defaultMusicByTheme[draft.theme] || '';
+  if (!draft.musicPicked && draft.musicTrack && draft.musicTrack !== track) draft.musicPicked = true;
+  if (!draft.musicPicked) draft.musicTrack = track;
+  if (saved.musicLevel == null) draft.musicLevel = options.defaultMusicLevelByTheme?.[draft.theme] ?? 12;
+  styleVoice(draft.theme);
+}
+function switchForm(group) {
+  if (!initialized || form === group) return;
+  persist();
+  samplePlayer?.pause();
+  openDraft(group);
+  persist();
+  byId('plotStatus').textContent = '';
+  sync();
+  stylePreview(draft.theme, true);
+  view('preview', false);
+  setStep('topic');
+}
+function syncForm() {
+  const long = form === 'long', style = catalogStyle(draft.theme);
+  document.body.dataset.form = form;
+  for (const b of document.querySelectorAll('[data-form]:is(button)')) {
+    b.setAttribute('aria-pressed', String(b.dataset.form === form));
+    b.disabled = !options.themes.some(s => formOf(s) === b.dataset.form);
+  }
+  document.querySelector('[data-input="premise"]').hidden = long;
+  document.querySelector('[data-dialog="titleDialog"]').hidden = long;
+  byId('newHeading').textContent = long ? 'Start a new video?' : 'Start a new reel?';
+  byId('confirmNew').textContent = long ? 'New video' : 'New reel';
+  byId('targetField').hidden = !long || draft.input === 'script';
+  byId('longHint').hidden = !long;
+  byId('whatIfCheck').hidden=draft.theme!=='whatif';
+  byId('fps').disabled = !!style.fps;
+  byId('durationSeconds').min = style.minSeconds ?? 3;
+  if (!long) return;
+  draft.format = style.format;
+  draft.fps = String(style.fps || draft.fps);
+  const manual = draft.durationMode === 'manual';
+  const seconds = manual ? Number(draft.durationSeconds) : style.defaultSeconds;
+  const length = byId('targetLength');
+  const max = options.maxSecondsByTheme?.[style.id] ?? options.maxSeconds;
+  if (length.dataset.style !== style.id) {
+    length.dataset.style = style.id;
+    length.replaceChildren();
+    const suffix = document.documentElement.lang === 'ru' ? ' мин' : ' min';
+    for (const n of [1, 1.5, 3, 5, 8, 10, 15, 20, 25, 30])
+      if (n * 60 <= max) length.add(new Option(n + suffix, String(n * 60)));
+    length.add(new Option('Custom…', 'custom'));
+  }
+  length.value = String(seconds);
+  if (!length.value) length.value = 'custom';
+  byId('longHint').textContent = draft.input === 'script' ? 'Match script'
+    : seconds > 360 ? 'Chapter outline' : 'Continuous story';
+}
 const fields = [
   'cast',
   'palette',
@@ -116,7 +188,7 @@ function payload() {
     idea: draft.mode === 'manual' ? draft.cueText : '',
     plot: draft.plot,
     plotMode: draft.plotMode,
-    format: ['secondlook', 'gymmotion', 'gymcomic', 'stickstory'].includes(draft.theme) || /^gainscan\d?$/.test(draft.theme) ? '9:16' : draft.theme === 'chronicle' ? '16:9' : draft.format,
+    format: form === 'long' ? catalogStyle(draft.theme).format : ['secondlook', 'gymmotion', 'gymcomic', 'stickstory'].includes(draft.theme) || /^gainscan\d?$/.test(draft.theme) ? '9:16' : draft.format,
     quality: draft.quality,
     fps: Number(draft.fps),
     durationMode: draft.durationMode,
@@ -149,6 +221,8 @@ function payload() {
   return p;
 }
 function sync() {
+  if (!options || !syncStylePicker) return;
+  syncForm();
   const story = draft.theme === 'secondlook',
     anime = draft.theme === 'anime',
     p = payload();
@@ -156,7 +230,7 @@ function sync() {
     if (byId(id).value !== String(draft[id] ?? '')) byId(id).value = draft[id] ?? '';
   const brief = draft.briefs[draft.input] || '';
   if (byId('brief').value !== brief) byId('brief').value = brief;
-  byId('brief').placeholder = placeholders[draft.input];
+  byId('brief').placeholder = form === 'long' && draft.input === 'topic' ? 'What story should this video tell?' : placeholders[draft.input];
   byId('brief').setAttribute('aria-label', labels[draft.input]);
   document
     .querySelectorAll('[data-mode]')
@@ -208,15 +282,16 @@ function sync() {
   byId('lumeanTemplate').value = draft.lumeanTemplate;
   byId('secondsField').hidden = draft.durationMode !== 'manual';
   if (options) byId('durationSeconds').max = options.maxSecondsByTheme?.[draft.theme] ?? options.maxSeconds;
-  byId('format').disabled = story;
+  byId('format').disabled = story || form === 'long';
   if (story) byId('format').value = '9:16';
-  byId('framingNote').hidden = !story;
+  byId('framingNote').hidden = !story && form !== 'long';
+  byId('framingNote').textContent = story ? 'Clue & Choice renders in portrait.' : 'The style sets the frame and frame rate.';
   byId('langChip').textContent =
     (draft.sourceLanguage === 'auto' ? 'Auto' : languages.of(draft.sourceLanguage)) +
     (draft.outputLanguages.length ? ' +' + draft.outputLanguages.length : '');
   document.querySelectorAll('#languageList input').forEach((c) => {
     c.checked = draft.outputLanguages.includes(c.value);
-    c.disabled = !['chatterbox', 'tts', 'silent'].includes(draft.voiceMode);
+    c.disabled = !['chatterbox', 'tts', 'lumean', 'silent'].includes(draft.voiceMode);
   });
   byId('musicPicker').textContent = draft.musicTrack
     ? draft.musicTrack.replace(/\.[^.]+$/, '')
@@ -228,12 +303,13 @@ function sync() {
     p.format + ({ '9:16': ' Reel', '16:9': ' Wide', '1:1': ' Square' }[p.format] || '');
   byId('qualityChip').textContent =
     (draft.quality === '2160' ? '4K' : draft.quality + 'p') + ' · ' + draft.fps + ' fps';
-  byId('projectName').textContent = draft.title || selectedText().split('\n')[0] || 'Untitled reel';
+  byId('projectName').textContent = draft.title || selectedText().split('\n')[0] || (form === 'long' ? (document.documentElement.lang === 'ru' ? 'Видео без названия' : 'Untitled video') : 'Untitled reel');
   const seconds = Math.round(selectedText().length / 14);
   byId('inputInfo').replaceChildren(
     icon('timer'),
     document.createTextNode(
-      draft.input === 'script' && seconds ? '~' + clock(seconds) + ' voice' : 'Auto length',
+      draft.input === 'script' && seconds ? '~' + clock(seconds) + ' voice' :
+        form === 'long' && draft.input === 'topic' ? clock(draft.durationMode === 'manual' ? Number(draft.durationSeconds) : catalogStyle(draft.theme).defaultSeconds) : 'Auto length',
     ),
   );
   byId('makeMode').textContent = p.outputLanguages.length
@@ -246,6 +322,7 @@ function sync() {
   byId('draftState').textContent = selectedText() ? 'Draft saved' : 'New draft';
 }
 function chooseStyle(style) {
+  if (!catalogStyle(style) || formFor(style) !== form) return;
   const previous = draft.theme;
   draft.theme = style;
   if (
@@ -257,6 +334,10 @@ function chooseStyle(style) {
   const levels = options.defaultMusicLevelByTheme || {};
   if (previous !== style && Number(draft.musicLevel) === (levels[previous] ?? 12)) draft.musicLevel = levels[style] ?? 12;
   if (previous !== style) styleVoice(previous);
+  if (form === 'long') {
+    if (draft.durationMode === 'auto') draft.durationSeconds = catalogStyle(style).defaultSeconds;
+    else draft.durationSeconds = Math.min(Number(draft.durationSeconds), options.maxSecondsByTheme?.[style] ?? options.maxSeconds);
+  }
   if (draft.input === 'premise' && style !== 'secondlook') draft.input = 'topic';
   if (draft.input === 'topic' && style === 'secondlook') draft.input = 'premise';
   stylePreview(style, true);
@@ -266,6 +347,7 @@ function chooseStyle(style) {
   if (previous !== style) checkStyleNeeds(style, draft.voiceMode);
 }
 function chooseInput(type) {
+  if (type === 'premise' && form !== 'short') return;
   if (type === 'premise' && draft.theme !== 'secondlook') chooseStyle('secondlook');
   if (type === 'topic' && draft.theme === 'secondlook') chooseStyle('anime');
   draft.input = type;
@@ -284,10 +366,6 @@ function initOptions() {
   options.voices.forEach((v) => addOption('edgeVoice', v.id, v.id));
   addOption('musicTrack', '', 'No music');
   options.music.forEach((file) => addOption('musicTrack', file, file.replace(/\.[^.]+$/, '')));
-  // Until the user picks a track (or "No music") themselves, the style's own soundtrack plays.
-  const styleTrack = options.defaultMusicByTheme[draft.theme] || '';
-  if (!draft.musicPicked && draft.musicTrack && draft.musicTrack !== styleTrack) draft.musicPicked = true; // an older draft's own choice
-  if (!draft.musicPicked) draft.musicTrack = styleTrack;
   voiceLangs.forEach((id) => addOption('voiceLanguage', id, languages.of(id)));
   addOption('sourceLanguage', 'auto', 'Detect automatically');
   options.outputLanguages.forEach((l) => {
@@ -315,6 +393,7 @@ function toStudio() {
     secondLookTopic: draft.input === 'premise' ? p.text : '',
     animeTopic: draft.input === 'topic' && draft.theme === 'anime' ? p.text : '',
     gymTopic: draft.input === 'topic' && draft.theme === 'chalkgym' ? p.text : '',
+    longTopic: form === 'long' && draft.input === 'topic' ? p.text : '',
     animeCharacter: draft.cast,
     animePalette: draft.palette,
     animeMotion: draft.camera,
@@ -369,9 +448,10 @@ function fromStudio() {
   sessionStorage.removeItem('clipseed.handoff');
   const p = read('motion-studio', null);
   if (!p || !options.themes.some(style => style.id === p.theme)) return;
+  if (formFor(p.theme) !== form) openDraft(formFor(p.theme));
   draft.theme = p.theme;
   const story = p.theme === 'secondlook';
-  const studioTopic = story ? p.secondLookTopic : p.theme === 'anime' ? p.animeTopic : p.gymTopic;
+  const studioTopic = form === 'long' ? p.longTopic : story ? p.secondLookTopic : p.theme === 'anime' ? p.animeTopic : p.gymTopic;
   const sameBrief = handoff.theme === p.theme &&
     handoff.text === p.text && handoff.topic === studioTopic &&
     (!story || (p.secondLookSource === 'premise') === (handoff.input === 'premise' && !handoff.generated));
@@ -383,9 +463,7 @@ function fromStudio() {
         ? p.text || ''
         : draft.input === 'premise'
           ? p.secondLookTopic || ''
-          : p.theme === 'anime'
-            ? p.animeTopic || ''
-            : p.gymTopic || '';
+          : studioTopic || '';
   }
   for (const id of [
     'title',
@@ -432,7 +510,7 @@ function fromStudio() {
     p.sfx === 'off' ? 0 : Number(p.sfxVolume) === 0.5 ? 1 : Number(p.sfxVolume) === 1.5 ? 3 : 2;
   const editions = read('motion-language-options', {});
   draft.languageVoices = editions.languageVoices || {};
-  draft.outputLanguages = ['chatterbox', 'tts', 'silent'].includes(draft.voiceMode)
+  draft.outputLanguages = ['chatterbox', 'tts', 'lumean', 'silent'].includes(draft.voiceMode)
     ? editions.outputLanguages || []
     : [];
   if (p.idea) {
@@ -537,6 +615,19 @@ document.querySelectorAll('a[href="/studio/"]').forEach((a) =>
 );
 bindTools({ payload, getDraft: () => draft, persist, sync, paintProvider });
 bindSceneEditor({ payload, getDraft: () => draft, persist });
+document.querySelectorAll('button[data-form]').forEach(b => b.onclick = () => switchForm(b.dataset.form));
+byId('targetLength').onchange = e => {
+  const custom = e.target.value === 'custom';
+  if (!custom) draft.durationSeconds = Number(e.target.value);
+  else if (draft.durationMode === 'auto') draft.durationSeconds = catalogStyle(draft.theme).defaultSeconds;
+  draft.durationMode = 'manual';
+  persist();
+  sync();
+  if (custom) {
+    byId('renderDialog').showModal();
+    byId('durationSeconds').select();
+  }
+};
 byId('cueEdit').onclick = () => byId('cuesDialog').showModal();
 byId('themeToggle').onclick = () => {
   const night = document.documentElement.dataset.theme !== 'dark';
@@ -562,7 +653,7 @@ for (const id of fields) {
     if (id === 'voiceMode' && el.value === 'lumean' && !draft.lumeanTemplate)
       draft.lumeanTemplate = lumeanByStyle[draft.theme] || lumeanTemplates[0]?.id || '';
     if (id === 'plot' && el.value) draft.plotMode = 'auto';
-    if (id === 'voiceMode' && !['chatterbox', 'tts', 'silent'].includes(el.value))
+    if (id === 'voiceMode' && !['chatterbox', 'tts', 'lumean', 'silent'].includes(el.value))
       draft.outputLanguages = [];
     persist();
     sync();
@@ -595,9 +686,11 @@ byId('upload').onclick = () => byId('voiceFile').click();
 byId('voiceFile').onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
+  const owner = draft;
   byId('upload').disabled = true;
   try {
     const r = await api('/api/upload-voice?name=' + encodeURIComponent(file.name), file, true);
+    if (draft !== owner) return notify('Upload finished for an earlier draft.');
     if (r.kind !== 'audio') throw new Error('Choose a narration audio file.');
     draft.voiceAudio = r.id;
     draft.voiceTiming = '';
@@ -625,6 +718,7 @@ byId('sample').onclick = async () => {
     const text =
       selectedText().slice(0, 145) || 'Welcome to Clipseed. This is your narration sample.';
     const data = await api('/api/voice-preview', { ...p, text });
+    if (p.theme !== draft.theme) return;
     samplePlayer = new Audio(data.url);
     await samplePlayer.play();
   } catch (error) {
@@ -650,7 +744,7 @@ byId('writePlot').onclick = async () => {
     for (;;) {
       const state = await api('/api/claude/write/' + encodeURIComponent(t.id));
       if (state.status === 'done') {
-        if (draft.plot === original && selectedText() === p.text) {
+        if (draft.theme === p.theme && draft.plot === original && selectedText() === p.text) {
           draft.plot = state.plot;
           persist();
           sync();
@@ -680,7 +774,7 @@ byId('make').onclick = async () => {
   if (!selectedText()) {
     pane('create');
     byId('brief').focus();
-    notify('Add a topic, premise or script to make a video.');
+    notify(form === 'long' ? 'Add a topic or script to make a video.' : 'Add a topic, premise or script to make a video.');
     return;
   }
   if (draft.voiceMode === 'file' && draft.input !== 'script') {
@@ -693,7 +787,8 @@ byId('make').onclick = async () => {
     byId('durationSeconds').reportValidity();
     return;
   }
-  if (!(await checkStyleNeeds(draft.theme, draft.voiceMode, { blocking: true }))) return;
+  const owner = draft;
+  if (!(await checkStyleNeeds(draft.theme, draft.voiceMode, { blocking: true })) || owner !== draft) return;
   setStep('render');
   await start(payload());
 };
@@ -708,7 +803,6 @@ function styleVoice(previous) {
   if (!draft.voicePicked || followed) {
     draft.voiceMode = 'lumean';
     draft.lumeanTemplate = voice;
-    draft.outputLanguages = [];
   }
 }
 /** Lumean voice templates (the key lives in voice-keys.json on this machine); without a key Lumean stays hidden. */
@@ -732,11 +826,15 @@ async function loadLumean() {
 async function init() {
   options = await api('/api/options');
   if (!options.themes.length) throw new Error('No visual styles are available.');
+  const legacy = read('clipseed.draft.v1', null);
+  if (legacy && !read(draftKey(formFor(legacy.theme)), null)) drafts[formFor(legacy.theme)] = legacy;
+  const preferred = read(activeKey, formFor(legacy?.theme));
+  openDraft(options.themes.some(s => formOf(s) === preferred) ? preferred : formOf(options.themes[0]));
   syncStylePicker = bindStylePicker(options.themes, chooseStyle);
   bindNeedsDialog(() => ({ theme: draft.theme, voiceMode: draft.voiceMode }));
   fromStudio();
-  if (!options.themes.some(style => style.id === draft.theme)) draft.theme = options.themes[0].id;
   initOptions();
+  persist();
   sync();
   stylePreview(draft.theme);
   initialized = true;
@@ -758,3 +856,57 @@ init().catch((error) => {
   byId('make').disabled = true;
   notify('Studio could not load: ' + error.message);
 });
+
+// Optional silent blocking preview. Keep the checked board when the user chooses Render.
+const staging=byId('whatIfDialog');
+let stopPreview,planning,previewScene;
+staging.addEventListener('close',()=>{
+  stopPreview?.();
+  stopPreview=undefined;
+  if(planning?.id) api('/api/claude/write/'+planning.id+'/cancel',{}).catch(()=>{});
+  planning=undefined;
+});
+byId('whatIfCheck').onclick=async()=>{
+  const p=payload(),message=byId('whatIfStatus'),render=byId('whatIfRender');
+  const request={};
+  planning=request;
+  previewScene=null;
+  staging.showModal();
+  byId('whatIfPlayer').hidden=byId('whatIfControls').hidden=true;
+  render.disabled=true;
+  message.textContent='Preparing the storyboard…';
+  try {
+    let scene=sceneFor(draft,p);
+    if(!scene?.code) {
+      if(!p.text)throw Error('Add a topic or script to plan a preview.');
+      scene=await api('/api/claude/write',p);
+      if(request!==planning) { await api('/api/claude/write/'+scene.id+'/cancel',{});return; }
+      request.id=scene.id;
+      while(scene.status==='running'){
+        message.textContent=scene.stage;
+        await new Promise(resolve=>setTimeout(resolve,1200));
+        if(request!==planning)return;
+        scene=await api('/api/claude/write/'+request.id);
+        if(request!==planning)return;
+      }
+      request.id=null;
+      if(scene.status!=='done')throw Error(scene.error||'Planning stopped.');
+    }
+    const data=await api('/api/whatif/preview',{code:scene.code,text:scene.text});
+    const {play}=await import('/whatif-stage.js');
+    if(request!==planning)return;
+    byId('whatIfPlayer').hidden=byId('whatIfControls').hidden=false;
+    stopPreview=play(byId('whatIfPlayer'),data,byId('whatIfAction'),byId('whatIfToggle'),byId('whatIfSeek'));
+    const count=scene.whatIfPlan?.newDrawings??0;
+    const places=data.places.map(name=>name[0].toUpperCase()+name.slice(1));
+    message.textContent=[data.assets.cast.length===2?'Hero + Sister':'Hero',...places,'Estimated timing','All moves available',count+(count===1?' new drawing':' new drawings')].join(' · ');
+    previewScene={...p,fromTopic:false,text:scene.text,code:scene.code};
+    render.disabled=false;
+  } catch(e){if(request===planning)message.textContent=e.message}
+};
+byId('whatIfRender').onclick=()=>{
+  if(!previewScene)return;
+  staging.close();
+  setStep('render');
+  start(previewScene,sceneKey(payload()));
+};

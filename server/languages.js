@@ -23,8 +23,11 @@ export function languageSelection(body) {
   return [...new Set(ids)].map((id) => {
     const language = OUTPUT_LANGUAGES.find((l) => l.id === id);
     if (!language) throw new Error(`Язык «${id}» пока не поддерживается.`);
-    const selected = body.languageVoices?.[id];
-    const voice = selected || (requestedVoiceMode(body) === "chatterbox" ? "Chatterbox" : language.voices[0].id);
+    // Lumean and Chatterbox voices speak every listed language, so an edition keeps the original narrator's voice.
+    // A per-language pick names a Studio (TTS) voice, so Lumean ignores it.
+    const mode = requestedVoiceMode(body);
+    const selected = mode === "lumean" ? "" : body.languageVoices?.[id];
+    const voice = selected || (mode === "chatterbox" ? "Chatterbox" : mode === "lumean" ? "Lumean" : language.voices[0].id);
     if (selected && !language.voices.some((v) => v.id === selected)) throw new Error(`Выберите голос для ${language.label} из списка.`);
     return { language: id, label: language.label, voice, status: "queued" };
   });

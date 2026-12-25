@@ -20,6 +20,39 @@ const lang = russian ? 'ru' : 'en';
 document.documentElement.lang = lang;
 if (preference === 'auto') selector.options[0].textContent = lang.toUpperCase() + ' · Auto';
 const terms = {
+  'What If': 'Что, если',
+  'Preview action': 'Проверить движение',
+  'What If rehearsal': 'Репетиция «Что, если»',
+  'Action to preview': 'Движение для просмотра',
+  'Action frame': 'Кадр движения',
+  'Pause': 'Пауза',
+  'Play': 'Смотреть',
+  'Render this storyboard': 'Собрать по этому плану',
+  'Preparing the storyboard…': 'Готовим раскадровку…',
+  'Add a topic or script to plan a preview.': 'Для просмотра добавьте тему или сценарий.',
+  'Estimated timing': 'Примерный хронометраж',
+  'All moves available': 'Все движения есть',
+  'Hero + Sister': 'Герой и сестра',
+  'Hero': 'Герой',
+  'Kitchen': 'Кухня',
+  'Hall': 'Прихожая',
+  'Insert': 'Вставка',
+  'Short form': 'Короткие',
+  'Long form': 'Длинные',
+  'Video type': 'Формат видео',
+  'Video brief': 'Задание для видео',
+  'Video languages': 'Языки видео',
+  'Target length': 'Длительность',
+  'Custom…': 'Вручную…',
+  'Chapter outline': 'План по главам',
+  'Continuous story': 'Цельный рассказ',
+  'Match script': 'По сценарию',
+  'What story should this video tell?': 'Какую историю рассказать в видео?',
+  'Untitled video': 'Видео без названия',
+  'Start a new video?': 'Начать новое видео?',
+  'New video': 'Новое видео',
+  'The style sets the frame and frame rate.': 'Формат и частоту кадров задаёт стиль.',
+  'Add a topic or script to make a video.': 'Добавьте тему или сценарий для создания видео.',
   Progress: 'Ход работы',
   'Generating scene artwork': 'Создание иллюстрации сцены',
   'Matching artwork to scenes': 'Подбор иллюстраций для сцен',
@@ -130,7 +163,7 @@ const terms = {
   'Auto length': 'По голосу',
   'Scene plan': 'План сцен',
   'Title card': 'Заставка',
-  Assets: 'Материалы',
+  'Style assets': 'Материалы стиля',
   'Visual style': 'Стиль видео',
   'Chalkboard Gym': 'Зал с мелом',
   'Anime Explainer': 'Аниме',
@@ -283,6 +316,7 @@ const dynamic = (s) => {
   const count = s.match(/^(Parts ready|Editions ready|Frames|Render|Assembly) (\d+(?:\/\d+|%))$/);
   if (count) return terms[count[1]] + ' ' + count[2];
   const list = s.split(' · ');
+  if (/^\d+ new drawings?$/.test(s)) return 'Новых рисунков ' + s.split(' ')[0];
   if (list.length > 1) return list.map(dynamic).join(' · ');
   return s;
 };

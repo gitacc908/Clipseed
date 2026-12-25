@@ -370,8 +370,8 @@ p {
   background: var(--soft);
   padding: 1px 6px;
 }
+.style-assets,
 #browseStyles {
-  margin-left: auto;
   gap: 5px;
   padding: 4px 7px;
   border: 1px solid var(--line);
@@ -380,6 +380,7 @@ p {
   font-weight: 600;
   background: var(--field);
 }
+.style-assets { margin-left: auto; }
 .style-card .card-line {
   justify-content: flex-start;
   gap: 7px;
@@ -458,13 +459,6 @@ input::placeholder {
 }
 @container (min-width: 920px) {
   #styleCards { --style-slots: 6; }
-}
-.style-placeholder {
-  border: 1px dashed var(--line);
-  border-radius: 9px;
-  background: repeating-linear-gradient(135deg, transparent 0 6px,
-    color-mix(in srgb, var(--muted) 5%, transparent) 6px 7px), var(--field);
-  pointer-events: none;
 }
 .styles {
   display: grid;
@@ -1238,6 +1232,30 @@ dialog {
   overflow: auto;
   box-shadow: 0 20px 80px #0003;
 }
+#whatIfDialog {
+  width: min(740px, calc(100vw - 24px), 108dvh);
+}
+#whatIfPlayer {
+  position: relative;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  border-radius: 8px;
+}
+#whatIfControls:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-block: 12px;
+}
+#whatIfControls input[type="range"] {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--rail-accent);
+  cursor: pointer;
+}
+#whatIfStatus { font-size: 13px; }
 dialog::backdrop {
   background: #11191888;
 }
@@ -1395,7 +1413,7 @@ dialog small {
     border: 0;
     box-shadow: none;
   }
-  .mode-note, .text-button, .library, #browseStyles { font-size: 12px; }
+  .mode-note, .text-button, .library, .style-assets, #browseStyles { font-size: 12px; }
   .switcher button, .tabs button { padding: 6px 10px; font-size: 12px; }
   .idea-card textarea {
     height: clamp(72px, calc(28vh - 175px), 116px);
@@ -1403,7 +1421,7 @@ dialog small {
     font-size: 15px;
   }
   .shortcuts { gap: 8px; margin-top: 10px; }
-  .shortcuts button, .output-options button, #browseStyles { padding: 5px 9px; font-size: 12px; }
+  .shortcuts button, .output-options button, .style-assets, #browseStyles { padding: 5px 9px; font-size: 12px; }
   #inputInfo { padding: 3px 8px; }
   #styleCards { column-gap: 12px; }
   #styleCards .style-tile {
@@ -1902,6 +1920,7 @@ dialog small {
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tool-content { display: grid; }
 .tool-content iframe { display: block; width: 100%; height: 100%; min-height: 0; border: 0; }
+.tool-dialog[data-tool="materials"][open] { width: min(1080px, calc(100vw - 32px)); height: min(820px, calc(100dvh - 32px)); }
 .tool-dialog[data-tool="account"][open] { width: min(490px, calc(100vw - 24px)); height: min(380px, calc(100dvh - 32px)); }
 @media (max-width: 600px) {
   .tool-dialog[open] { width: calc(100vw - 16px); height: calc(100dvh - 16px); margin: auto; }
@@ -1949,6 +1968,7 @@ dialog small {
     color: var(--teal);
     background: var(--hover-surface);
   }
+  .style-assets:hover,
   #browseStyles:enabled:hover,
   :is(.btn, .icon-button, .studio-link, .provider, .style-tile,
       .shortcuts button, .output-options button, .stage-nav button):not(:disabled):hover {
@@ -2013,4 +2033,47 @@ dialog small {
   background: var(--soft);
   border-radius: 4px;
   padding: 0 4px;
+}
+
+/* Group the video type and writing controls without adding a row on desktop. */
+.mode-card { display: flex; align-items: center; gap: 10px; }
+.mode-card .switcher { flex: 1 1 0; }
+.form-switch [aria-pressed='true'] { background: var(--teal); color: var(--card); }
+.mode-card .mode-note { margin: 0; }
+.mode-card #modeNote, .mode-card .mode-note > .ico { display: none; }
+.mode-card .mode-note:has(#cueEdit[hidden]) { display: none; }
+body[data-form='long'] .style-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
+}
+body[data-form='long'] .style-card .card-line { grid-column: 1 / -1; }
+body[data-form='long'] #styleCards { --style-slots: 2; }
+body[data-form='long'] .style-options { flex-direction: column; justify-content: center; gap: 6px; margin: 0; }
+body[data-form='long'] #styleCards .style-tile { display: flex; flex-direction: column; gap: 3px; align-items: stretch; }
+body[data-form='long'] #styleCards .style-sample { width: 100%; height: clamp(44px, 9vh, 110px); }
+body[data-form='long'] #styleCards .style-sample :is(img,video) { object-fit: contain; background: var(--soft); }
+@media (min-width: 1120px) {
+  body[data-form='long'] #styleCards .style-tile { flex-direction: row; align-items: center; gap: 6px; }
+  body[data-form='long'] #styleCards .style-sample { width: 55%; aspect-ratio: 16/9; height: auto; }
+  body[data-form='long'] #styleCards .style-caption { flex-direction: column; align-items: flex-start; }
+}
+body[data-form='long'] #styleCards .style-caption { display: flex; gap: 4px; justify-content: space-between; align-items: center; padding: 2px; }
+#targetLength { color: var(--teal); font-weight: 600; }
+@media (max-width: 1120px) {
+  .mode-card .switcher .ico, .mode-card .switcher small { display: none; }
+  .mode-card .switcher button { padding-inline: 4px; }
+}
+@media (max-width: 540px) {
+  .mode-card { flex-wrap: wrap; gap: 5px; }
+  .mode-card .form-switch { flex-basis: 100%; }
+  body[data-form='long'] .style-card { display: block; }
+  body[data-form='long'] .style-options { flex-direction: row; margin-top: 6px; }
+}
+@media (max-width: 540px) {
+  .cards .card:not(.mode-card) { padding-block: 9px; }
+}
+@media (min-width: 1041px) and (min-height: 850px) and (max-height: 940px) {
+  .cards { gap: 10px; padding-block: 12px; }
+  #styleCards .style-sample { max-height: 88px; }
 }

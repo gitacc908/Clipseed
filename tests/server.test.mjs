@@ -70,7 +70,8 @@ after(() => {
 // ───────── окно студии ─────────
 test("options: стили студии, голоса, лимит длительности", async () => {
   const o = await api("/api/options");
-  assert.deepEqual(o.themes.map((t) => t.id), ["chalkgym", "anime", "secondlook", "gymmotion", "gymcomic", "stickstory", "chronicle", "gainscan", "gainscan2", "gainscan3", "gainscan6", "gainscan7"]);
+  assert.deepEqual(o.themes.map((t) => t.id), ["chalkgym", "anime", "secondlook", "gymmotion", "gymcomic", "stickstory", "whatif", "ifyou", "chronicle", "gainscan", "gainscan2", "gainscan3", "gainscan6", "gainscan7"]);
+  assert.deepEqual(o.themes.filter(t => t.contentForm === "long").map(t => t.id), ["whatif", "ifyou", "chronicle"]);
   assert.ok(o.voices.length > 5);
   assert.ok(o.maxSeconds >= 300);
 });

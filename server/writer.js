@@ -2,6 +2,8 @@ import { repairStoryArt } from "./secondlook-art.js";
 import { storyCode, storyPrompt, writeStory } from "./board/secondlook.js";
 import { isCoachStyle, coachPrompt, writeCoachBoard } from "./board/coach.js";
 import { stickPrompt, writeStickBoard } from "./board/stickstory.js";
+import { whatIfPrompt, writeWhatIf } from "./board/whatif.js";
+import { ifYouPrompt, writeIfYou } from "./board/ifyou.js";
 import { chroniclePrompt, writeChronicleBoard } from "./board/chronicle.js";
 import { gainscanPrompt, writeGainScanBoard } from "./board/gainscan.js";
 // Задачи фонового Claude (до MAX_PARALLEL_TASKS одновременно; у каждой свои файлы и свой id, окно опрашивает ход по id;
@@ -86,6 +88,8 @@ export function writePrompt(params, locked = false) {
   if (style.id === "secondlook") return storyPrompt(params);
   if (isCoachStyle(style.id)) return coachPrompt(params);
   if (style.id === "stickstory") return stickPrompt(params);
+  if (style.id === "whatif") return whatIfPrompt(params);
+  if (style.id === "ifyou") return ifYouPrompt(params);
   if (style.id === "chronicle") return chroniclePrompt(params);
   if (isGainScan(style.id)) return gainscanPrompt(params);
   return style.id === "anime" ? animePrompt({ ...params, keepBeats: locked }) : gymPrompt(params);
@@ -157,6 +161,8 @@ async function writeStoryboard(params, task, onStage, locked) {
   }
   if (isCoachStyle(params.theme)) return writeCoachBoard(params, task, onStage);
   if (params.theme === "stickstory") return writeStickBoard(params, task, onStage);
+  if (params.theme === "whatif") return writeWhatIf(params, task, onStage);
+  if (params.theme === "ifyou") return writeIfYou(params, task, onStage);
   if (params.theme === "chronicle") return writeChronicleBoard(params, task, onStage);
   if (isGainScan(params.theme)) return writeGainScanBoard(params, task, onStage);
   return writeStyleBoard(params, task, onStage, { locked });
@@ -486,6 +492,7 @@ export function fixPrompt({ theme, niche, text, code, round, error, warnings = [
 
 export const writeView = (t) => ({
   id: t.id, kind: t.kind, status: t.status, stage: t.stage, model: t.model, text: t.text, code: t.code, plot: t.plot, error: t.error,
+  ...(t.whatIfPlan ? { whatIfPlan: t.whatIfPlan } : {}),
   artworkPreview: t.artworkPreview, jobId: t.jobId, round: t.round, left: t.left, review: t.review, log: t.log, seconds: Math.round(((t.ended ?? Date.now()) - t.started) / 1000),
 });
 
@@ -625,7 +632,7 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
     }
   };
   // правка до сборки: замечания проверки кода известны без рендера — Claude правит их сразу, и сборок (самое долгое) меньше
-  if (params.theme !== "secondlook" && params.theme !== "stickstory" && params.theme !== "chronicle" && !isGainScan(params.theme) && !isCoachStyle(params.theme) && !archived && !prev && code && !params.outputLanguage && !isFitness(params)) {
+  if (params.theme !== "secondlook" && params.theme !== "stickstory" && params.theme !== "whatif" && params.theme !== "ifyou" && params.theme !== "chronicle" && !isGainScan(params.theme) && !isCoachStyle(params.theme) && !archived && !prev && code && !params.outputLanguage && !isFitness(params)) {
     try {
       const pre0 = fixable(lintScene(code, splitText(text, true).length, params.theme, params.niche || "", text, params.langTarget || ""));
       if (pre0.length) {
@@ -652,7 +659,7 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
   keep(job);
   for (let round = 1; !archived && round <= MAX_FIXES; round++) {
     // Studio builds these scenes from a validated storyboard; a code edit cannot improve them.
-    if (isCoachStyle(params.theme) || params.theme === "stickstory" || params.theme === "chronicle" || isGainScan(params.theme)) break;
+    if (isCoachStyle(params.theme) || params.theme === "stickstory" || params.theme === "whatif" || params.theme === "ifyou" || params.theme === "chronicle" || isGainScan(params.theme)) break;
     if (params.theme === "secondlook") {
       if (!job.storyIssue) break;
       recordCheck(task, "repair", "retry", { attempt: round, reason: job.storyIssue.reason });

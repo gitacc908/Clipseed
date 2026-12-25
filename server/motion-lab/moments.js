@@ -9,12 +9,12 @@ import { jobDir } from "../workspace.js";
 import { labRoot } from "./rules.js";
 import { isGainScan } from "../gainscan-looks.js";
 
-const componentName = style => isGainScan(style) ? "GainScanReel" : ({chalkgym:"ChalkGym", anime:"AnimeExplainer", secondlook:"SecondLook", gymmotion:"GymMotion", gymcomic:"GymComic", stickstory:"StickStory", chronicle:"Chronicle", gainscan:"GainScanReel"})[style];
+const componentName = style => isGainScan(style) ? "GainScanReel" : ({chalkgym:"ChalkGym", anime:"AnimeExplainer", secondlook:"SecondLook", gymmotion:"GymMotion", gymcomic:"GymComic", stickstory:"StickStory", whatif:"WhatIf", ifyou:"IfYou", chronicle:"Chronicle", gainscan:"GainScanReel"})[style];
 export const hasPoseEditor = style => style === "chalkgym" || style === "anime";
 // Gym Motion and Gym Comic reels open in a read-only passage viewer.
-export const isBoardReel = style => style === "gymmotion" || style === "gymcomic" || style === "stickstory" || style === "chronicle" || isGainScan(style);
+export const isBoardReel = style => style === "gymmotion" || style === "gymcomic" || style === "stickstory" || style === "whatif" || style === "ifyou" || style === "chronicle" || isGainScan(style);
 export const isStyle = style => hasPoseEditor(style) || style === "secondlook" || isBoardReel(style);
-const shotKey = style => isGainScan(style) ? "kind" : ({anime:"pose", gymmotion:"kind", gymcomic:"layout", stickstory:"tone", chronicle:"mood", gainscan:"kind"})[style] ?? "view";
+const shotKey = style => isGainScan(style) ? "kind" : ({anime:"pose", gymmotion:"kind", gymcomic:"layout", stickstory:"tone", whatif:"place", ifyou:"place", chronicle:"mood", gainscan:"kind"})[style] ?? "view";
 const jobId = /^[a-z0-9_-]{1,80}$/i;
 const outputName = /^[a-z0-9_-]+\.mp4$/i;
 const read = file => JSON.parse(fs.readFileSync(file,"utf8"));

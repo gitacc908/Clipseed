@@ -14,6 +14,7 @@ export const STYLE_VOICES = {
   gymmotion: { voice: "090Dmfuv9RdHjOyxdwPd", name: "Coach Kevin", why: "bold, direct, energetic male coach (Dex)", ...hype },
   gymcomic: { voice: "TxWZERZ5Hc6h9dGxVmXa", name: "Jerry B. - Gruff Commander", why: "gruff drill-coach male (Coach Goro)", ...lively },
   stickstory: { voice: "h2xIjZ55vV0VPubOhQSe", name: "Jesse - Warm Storyteller", why: "warm, grounded male storyteller (Daniel)", ...steady },
+  ifyou: { voice: "h2xIjZ55vV0VPubOhQSe", name: "Jesse - Warm Storyteller", why: "warm, grounded male storyteller with a dry delivery, read quickly", stability: 0.5, speed: 1.15, variant: "quick" },
   chronicle: { voice: "KMLpM4tgKxYUlv81Ue0p", name: "Christian - Documentary", why: "warm baritone documentary narrator", ...calm },
   gainscan: { voice: "F3hPNAbHQ6mTZdjfgZdb", name: "Marcus - Powerful Motivational", why: "deep, commanding male for SCAN's dark neon gym", ...lively },
   gainscan2: { voice: "j0AZXresFSzazxkLuA7x", name: "Tatiana - Cheerful", why: "bright, upbeat young female for claymation POPPY", ...lively },
@@ -33,7 +34,7 @@ export function styleTemplates(templates) {
     const list = templates ?? await lumeanTemplates();
     const out = {};
     for (const [style, v] of Object.entries(STYLE_VOICES)) {
-      const name = templateName(style);
+      const name = templateName(style) + (v.variant ? ` · ${v.variant}` : "");
       const found = list.find((t) => t.voice === v.voice && t.name === name);
       out[style] = found?.id ?? (await createLumeanTemplate(v.voice, name, { stability: v.stability, speed: v.speed }, name)).id;
     }

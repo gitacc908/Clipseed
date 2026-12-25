@@ -1,8 +1,8 @@
-// Gym Comic: panels the storyboard asks for that Goro's pack does not have yet. They are added to the pack spec
-// (prompts/packs/gymcomic-goro.json) and drawn by the character's asset pipeline, scripts/muapi_pack.py, from the
-// master image, so Goro stays on-model. A vision review then checks each new panel and finds Goro's face, which
-// lettering must not cover. Accepted panels stay registered, so later reels reuse them. The pack spec draws them with nano-banana-2-1-edit (its
-// `editModel`): in a test the default edit model could not draw a hip thrust, and this one drew it correctly.
+// Studio draws new panels, props and poses from the pack master. The local pack utility
+// converts PNGs to the same WebP format as uploads and rebuilds the list of reviewed images.
+import { recordCheck } from "../runlog.js";
+import { askCodex } from "../codex.js";
+import { coachArtProvider } from "../coach-art-provider.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -84,7 +84,7 @@ async function review(panel, file, task) {
  */
 // A kit names the pack being extended: its spec file, the noun for the log, the review of a new drawing,
 // and what the spec keeps about an accepted one. Gym Motion's food and object pictures use their own kit (motion-props.js).
-const comicKit = {
+export const comicKit = {
   specFile: comicSpecFile, noun: "panel", review,
   entry: (p) => ({ aspect: p.aspect, focus: [0.5, 0.3], description: p.description, prompt: p.prompt }),
   accept(entry, checked) {
@@ -93,44 +93,102 @@ const comicKit = {
   },
 };
 
+const drawing = new Set();
+const manifests = new Map();
+
+// Two reels can finish their reviews together. Rebuild from disk in order so the last
+// manifest always sees both sets of accepted pictures.
+async function refreshManifest(task, file, log) {
+  const next = (manifests.get(file) ?? Promise.resolve()).catch(() => {})
+    .then(() => pack(task, file, ["--manifest-only"], log));
+  manifests.set(file, next);
+  try { await next; } finally { if (manifests.get(file) === next) manifests.delete(file); }
+}
+
+export function coachImagePrompt(spec, panel) {
+  const orientation = { "1:1": "square", "3:4": "portrait", "4:3": "landscape" }[panel.aspect];
+  return [
+    "Use the image generation tool exactly once. Make one " + orientation + " image, aspect ratio " + panel.aspect + ".",
+    "Use the attached pack master as the visual reference. " + spec.styleNote,
+    panel.prompt,
+    "Return the generated PNG path.",
+  ].join("\n");
+}
+
 export async function drawNewPanels(panels, task, log = () => {}, kit = comicKit) {
   if (!panels.length) return [];
+  throwIfStopped(task);
   const specFile = kit.specFile(), noun = kit.noun;
   const spec = JSON.parse(fs.readFileSync(specFile, "utf8"));
   const out = path.join(PUBLIC, spec.style, spec.character);
-  // Pending until the review accepts it, so an interrupted run never leaves unchecked art registered. A pending
-  // drawing left by an interrupted run is redrawn, because its prompt may have changed.
+  const provider = coachArtProvider();
+  const failed = [], fresh = [];
   for (const p of panels) {
+    const key = path.join(out, p.id + ".webp");
+    if (drawing.has(key)) {
+      failed.push({ id: p.id, problem: "another reel is drawing this " + noun });
+    } else if (!spec.poses[p.id] || spec.poses[p.id].pending || !fs.existsSync(key)) {
+      fresh.push(p);
+    }
+  }
+  if (!fresh.length) {
+    if (panels.length > failed.length) await refreshManifest(task, specFile, log);
+    return failed;
+  }
+  for (const p of fresh) {
     if (spec.poses[p.id]?.pending) fs.rmSync(path.join(out, p.id + ".webp"), { force: true });
     spec.poses[p.id] = { ...kit.entry(p), pending: true };
   }
   writeSpec(spec, specFile);
-  throwIfStopped(task);
-  log(`drawing ${panels.length} new ${noun}${panels.length > 1 ? "s" : ""}: ${panels.map((p) => p.id).join(", ")}`);
+  const files = fresh.map(p => path.join(out, p.id + ".webp"));
+  files.forEach(file => drawing.add(file));
   try {
-    await pack(task, specFile, ["--only", panels.map((p) => p.id).join(",")], log);
-  } catch (error) {
-    if (task?.cancelled) throw error;
-    log(noun + " drawing failed: " + error.message);
-  }
-  const failed = [];
-  const current = JSON.parse(fs.readFileSync(specFile, "utf8"));
-  for (const p of panels) {
-    throwIfStopped(task);
-    const file = path.join(out, p.id + ".webp");
-    const checked = fs.existsSync(file) ? await kit.review(p, file, task) : { ok: false, problem: "the artwork service did not return it" };
-    if (!checked.ok) {
-      fs.rmSync(file, { force: true });
-      delete current.poses[p.id];
-      failed.push({ id: p.id, problem: checked.problem });
-      log(`${noun} ${p.id} rejected: ${checked.problem}`);
-      continue;
+    log(`drawing ${fresh.length} new ${noun}${fresh.length > 1 ? "s" : ""} with ${provider}: ${fresh.map(p => p.id).join(", ")}`);
+    if (provider === "muapi") {
+      try {
+        await pack(task, specFile, ["--only", fresh.map(p => p.id).join(",")], log);
+      } catch (error) {
+        throwIfStopped(task);
+        log(noun + " drawing failed: " + error.message);
+      }
     }
-    delete current.poses[p.id].pending;
-    current.poses[p.id] = kit.accept(current.poses[p.id], checked);
-    log(`${noun} ${p.id} added` + (checked.unreviewed ? " (not reviewed: " + checked.unreviewed.slice(0, 80) + ")" : ""));
+    for (const [i, p] of fresh.entries()) {
+      throwIfStopped(task);
+      const file = files[i];
+      let problem;
+      if (provider === "codex") {
+        log(p.id + ": Codex image generation from the master");
+        try {
+          const result = await askCodex({ system: "", user: coachImagePrompt(spec, p) }, task, {
+            generateImage: true, imageReference: path.join(out, spec.master + ".webp"),
+          });
+          await pack(task, specFile, ["--import-image", p.id, result.image], log);
+        } catch (error) {
+          throwIfStopped(task);
+          problem = String(error.tail?.at(-1) || error.message).slice(0, 240);
+          log(p.id + " failed: " + problem);
+        }
+      }
+      const checked = !problem && fs.existsSync(file) ? await kit.review(p, file, task)
+        : { ok: false, problem: problem || "the artwork service did not return it" };
+      throwIfStopped(task);
+      // Never write a snapshot taken before an asynchronous drawing or review.
+      const current = JSON.parse(fs.readFileSync(specFile, "utf8"));
+      if (!checked.ok) {
+        fs.rmSync(file, { force: true });
+        delete current.poses[p.id];
+        failed.push({ id: p.id, problem: checked.problem });
+        log(`${noun} ${p.id} rejected: ${checked.problem}`);
+      } else {
+        current.poses[p.id] = kit.accept(kit.entry(p), checked);
+        recordCheck(task, "drawing", checked.unreviewed ? "note" : "pass", { model: provider, reason: p.id });
+        log(`${noun} ${p.id} added` + (checked.unreviewed ? " (not reviewed: " + checked.unreviewed.slice(0, 80) + ")" : ""));
+      }
+      writeSpec(current, specFile);
+      if (checked.ok || i === fresh.length - 1) await refreshManifest(task, specFile, log);
+    }
+    return failed;
+  } finally {
+    files.forEach(file => drawing.delete(file));
   }
-  writeSpec(current, specFile);
-  await pack(task, specFile, ["--manifest-only"], log);
-  return failed;
 }

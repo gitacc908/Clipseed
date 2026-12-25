@@ -215,6 +215,23 @@ def save(raw: bytes, spec: dict, target: pathlib.Path) -> list[int]:
     return list(image.size)
 
 
+def import_image(source: pathlib.Path, spec: dict, target: pathlib.Path) -> list[int]:
+    """Register a picture the owner uploaded in the Assets window. A cutout that already has a transparent
+    background keeps it; anything else goes through the pack's usual cutout or trim."""
+    image = Image.open(source)
+    if spec["kind"] in ("cutout", "matte") and (image.mode in ("RGBA", "LA", "PA") or "transparency" in image.info):
+        rgba = image.convert("RGBA")
+        alpha = rgba.split()[3]
+        box = alpha.getbbox()
+        if box and alpha.getextrema()[0] < 250:
+            rgba = rgba.crop((max(0, box[0] - 8), max(0, box[1] - 8), min(rgba.width, box[2] + 8), min(rgba.height, box[3] + 8)))
+            size = spec.get("maxSize", 1100)
+            rgba.thumbnail((size, size))
+            rgba.save(target, "WEBP", quality=86)
+            return list(rgba.size)
+    return save(source.read_bytes(), spec, target)
+
+
 def main() -> None:
     global KEY
     parser = argparse.ArgumentParser()
@@ -223,8 +240,15 @@ def main() -> None:
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--manifest-only", action="store_true", help="rewrite pack.json from the existing images")
     parser.add_argument("--recut", action="store_true", help="redo the background cutout of existing cutout images")
+    parser.add_argument("--import-image", nargs=2, metavar=("POSE", "FILE"), help="save a local picture as a pose and print its size; pack.json is left alone")
     args = parser.parse_args()
     spec = json.loads(pathlib.Path(args.spec).read_text())
+    if args.import_image:
+        pose, source = args.import_image
+        target = ROOT / "public" / spec["style"] / spec["character"] / f"{pose}.webp"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        print(json.dumps({"size": import_image(pathlib.Path(source), spec, target)}))
+        return
     SPEC_BACKGROUND[:] = spec.get("background", [255, 255, 255])
     out = ROOT / "public" / spec["style"] / spec["character"]
     out.mkdir(parents=True, exist_ok=True)

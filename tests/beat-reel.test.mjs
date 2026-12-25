@@ -61,24 +61,24 @@ test("a beat reel cuts on the beat and speaks only its closing line on the end c
   assert.deepEqual(spokenParagraphs(chunks.slice(0, 4), { ...P, gainScan: { beat: { kinds: kinds.slice(0, 4) } } }), []);
   const words = [[{ w: "You", s: 0, e: 0.2 }, { w: "GainScan", s: 2.6, e: 3.2 }]];
   const r = await beatTiming({ P, chunks, voiceDur: 3.4, words, fileSegs: null, maxSeconds: 60 });
-  // No music: a steady 150 BPM, cut every 0.4 s. The hook lasts 8 steps, each demo 6.
+  // No music: a steady 150 BPM, cut every 0.4 s. The hook and each demo last 10 steps (4 s).
   assert.equal(r.unit, 0.4);
-  assert.equal(beatSpan("hook", 0.4), 8);
-  assert.equal(beatSpan("exercise", 0.4), 6);
-  assert.deepEqual(r.segments.map((s) => s.start), [0, 3.2, 5.6, 8, 10.4]);
+  assert.equal(beatSpan("hook", 0.4), 10);
+  assert.equal(beatSpan("exercise", 0.4), 10);
+  assert.deepEqual(r.segments.map((s) => s.start), [0, 4, 8, 12, 16]);
   for (const s of r.segments) assert.ok(Math.abs(s.start / 0.4 - Math.round(s.start / 0.4)) < 1e-6, `cut at ${s.start} is on the grid`);
-  assert.equal(r.voiceAt, 10.8);
-  assert.deepEqual(r.segments[4].words, [{ w: "You", start: 10.8, end: 11 }, { w: "GainScan", start: 13.4, end: 14 }]);
-  assert.ok(r.duration >= r.voiceAt + 3.4 + 0.9 - 1e-9, `holds after the line (${r.duration})`);
+  assert.equal(r.voiceAt, 16.4);
+  assert.deepEqual(r.segments[4].words, [{ w: "You", start: 16.4, end: 16.6 }, { w: "GainScan", start: 19, end: 19.6 }]);
+  assert.ok(r.duration >= r.voiceAt + 3.4 + 1.5 - 1e-9, `holds after the line (${r.duration})`);
   assert.equal(r.segments[4].end, r.duration);
   assert.equal(r.segments.slice(0, 4).some((s) => s.words), false);
-  // Nothing spoken: the end card still holds for two bars.
+  // Nothing spoken: the end card still holds for 14 steps, so its clip plays once through.
   const quiet = await beatTiming({ P, chunks, voiceDur: 0, words: [], fileSegs: null, maxSeconds: 60 });
   assert.equal(quiet.voiceAt, null);
-  assert.equal(quiet.duration, 13.6);
+  assert.equal(quiet.duration, 21.6);
 });
 
-test("Variation 0's end shot is animated, and its storyboard names the soundtrack's aura", (t) => {
+test("Variation 0's end shot is a fixed calm pose, and its storyboard names the soundtrack's aura", (t) => {
   const text = ["Bigger glutes in 2 moves.", "Glute bridge. Three sets of 15.", "Hip thrust. Three sets of 10.", "You won't see it day to day. GainScan does."].join("\n\n");
   const shot = (extra) => ({ view: "side", pose: "He lies on his back.", motion: "He drives his hips up and lowers them.", ...extra });
   const board = (aura) => "```json\n" + JSON.stringify({ title: "Bigger glutes in 2 moves", aura, shots: [{ kind: "hook", from: 2, muscle: "Glutes" },
@@ -87,8 +87,12 @@ test("Variation 0's end shot is animated, and its storyboard names the soundtrac
   const auras = beatAuras();
   if (!auras.length) return t.skip("no beat tracks in music/beats");
   const { shots } = parseGainScanBoard(board(auras[0]), { text, theme: "gainscan" });
-  assert.deepEqual(shots[3], { kind: "end", headline: "See what the mirror misses", cta: "Try GainScan free", view: "front", pose: "He stands.", motion: "He nods." });
+  // The end shot always gets the same calm pose (its clip is made once and reused), whatever the writer sends.
+  assert.deepEqual(shots[3], { kind: "end", view: "front", pose: "standing facing the camera, feet shoulder-width apart, hands on his hips, chest up, relaxed and confident",
+    motion: "He takes one slow, deep breath, his chest and shoulders rising gently and settling back.", headline: "See what the mirror misses", cta: "Try GainScan free" });
   assert.equal(shots[0].aura, auras[0]);
+  // The storyboard keeps the track it chose, so a language version of the reel plays the same one.
+  assert.ok(beatTracks().some((t) => t.file === shots[0].track && t.aura === auras[0]), shots[0].track);
   assert.throws(() => parseGainScanBoard(board("sparkly"), { text, theme: "gainscan" }), /"aura" must be one of/);
   assert.equal(parseGainScanBoard(board(undefined), { text, theme: "gainscan" }).shots[0].aura, undefined);
 });
@@ -111,4 +115,28 @@ test("a beat reel plays the track of its aura it played least recently", () => {
   // An aura the set has no track for draws from the whole set; an empty set gives nothing.
   assert.equal(pickBeatTrack("hype", tracks, { "beats/a 150 BPM.mp3": 5 }), "beats/b 140 BPM.mp3");
   assert.equal(pickBeatTrack("dark", [], {}), "");
+});
+
+test("Variation 0's spoken line is sent back until it is one short, plain sentence naming GainScan", async () => {
+  const { writeTopicNarration, writerGuide } = await import("../server/topic-narration.js");
+  assert.match(writerGuide({ theme: "gainscan", text: "x" }), /one short, plain sentence \(6–12 words/);
+  assert.match(writerGuide({ theme: "gainscan", text: "x" }), /5–6 exercises/);
+  const hook = "Strong core, zero crunches.";
+  const notes = ["Plank. Keep your hips level. Three sets of thirty seconds.", "Dead bug. Keep your low back flat. Three sets of ten.",
+    "Side plank. Hold a straight line. Three sets of twenty seconds.", "Bird dog. Reach long. Three sets of ten per side.", "Glute bridge. Squeeze at the top. Three sets of fifteen."];
+  const close = "Track every set and watch your progress with GainScan.";
+  const filler = "Remember that this is filler.";
+  const draft = (last) => ({ language: "en", brief: { viewer: "home trainees", decision: "which core moves", detail: "no crunches", payoff: "a stronger core" },
+    openings: [[hook, notes[0], notes[1]], ["a", "b", "c"], ["d", "e", "f"]], choice: 1, reason: "plain", beats: [hook, ...notes, filler, last] });
+  // The wordy line from a real reel (2026-12-11), then one without the app, then a good one.
+  const wordy = "Five moves, zero crunches, and your neck finally gets the day off. Log every hold and rep in GainScan and watch the numbers climb.";
+  const answers = [draft(wordy), draft("Log every single rep you do."), draft(close),
+    { cut: filler, payoff: "Five core moves.", evidence: "Dead bug", beats: [hook, ...notes, close] }];
+  const retries = [];
+  const result = await writeTopicNarration({ theme: "gainscan", text: "A stronger core with no equipment", fromTopic: true, sourceLanguage: "en" },
+    async () => JSON.stringify(answers.shift()), (stage, attempt, reason) => retries.push(reason));
+  assert.equal(result.text.split("\n\n").at(-1), close);
+  assert.equal(retries.length, 2);
+  assert.match(retries[0], /ONE short, plain sentence of 6–12 everyday words.*It has 24 words\./);
+  assert.match(retries[1], /It has 6 words and does not name GainScan/);
 });

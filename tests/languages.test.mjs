@@ -53,6 +53,25 @@ test("Chatterbox defaults to each edition's language and respects a named Studio
   assert.deepEqual(current.outputs.map(o => o.voice), ["Chatterbox", "Chatterbox", "es-ES-ElviraNeural"]);
 });
 
+test("Lumean narrates every edition with the original's own voice and ignores Studio voice picks", async () => {
+  const p = { ...params, voiceMode: "lumean", lumeanTemplate: "tpl-coach", outputLanguages: ["ru", "ja"],
+    languageVoices: { ru: "ru-RU-SvetlanaNeural" } };
+  assert.throws(() => validateLanguageRequest({ ...p, lumeanTemplate: "" }), /Lumean/);
+  const current = { ...task(), outputs: validateLanguageRequest(p) };
+  const voices = [];
+  await runLanguages(current, p, {
+    ensurePlot: async (source) => source, save() {},
+    translateScene: async (source) => source,
+    polish: async (_task, source) => {
+      const normalized = normalize(source);
+      voices.push([source.outputLanguage, normalized.voiceMode, normalized.lumeanTemplate]);
+      return { code: source.code, job: { id: source.outputLanguage, status: "done" } };
+    },
+  });
+  assert.deepEqual(voices, [["ru", "lumean", "tpl-coach"], ["ja", "lumean", "tpl-coach"]]);
+  assert.deepEqual(current.outputs.map(o => o.voice), ["Lumean", "Lumean"]);
+});
+
 test("translation preserves CJK, scene structure and assets; bad answers never reach TTS", () => {
   for (const translated of [["你好。", "每一组都重要。"], ["こんにちは。", "一セットずつ記録しましょう。"], ["안녕하세요.", "모든 세트가 중요해요."]]) {
     assert.equal(parseTranslation(answer(translated), params).text, translated.join("\n\n"));
@@ -66,12 +85,67 @@ test("translation preserves CJK, scene structure and assets; bad answers never r
 
 test("invalid translation is retried once, then reported", async () => {
   let calls = 0;
-  const edition = languageSelection(params)[1];
+  const edition = { ...languageSelection(params)[1], scope: "full" };
   const result = await translateScene(params, edition, {}, async () => ({ text: ++calls === 1 ? "incomplete" : answer(["你好。", "每一组都重要。"]), model: "fixture" }));
   assert.equal(calls, 2); assert.match(result.text, /你好/);
   calls = 0;
   await assert.rejects(translateScene(params, edition, {}, async () => { calls++; return { text: "bad" }; }), /полный код/);
   assert.equal(calls, 2);
+});
+
+test("a language version translates only the voice by default: the scene and its on-screen text stay the original's", async () => {
+  const edition = languageSelection(params)[1];
+  const prompts = [];
+  const result = await translateScene(params, edition, {}, async (prompt) => {
+    prompts.push(prompt);
+    return { text: "```json\n" + JSON.stringify({ paragraphs: ["你好。", "每一组都重要。"] }) + "\n```", model: "fixture" };
+  });
+  assert.match(prompts[0], /Only the voice changes: everything on screen stays exactly as it is/);
+  assert.doesNotMatch(prompts[0], /tsx/);
+  assert.equal(result.code, params.code);
+  assert.equal(result.title, params.title);
+  assert.equal(result.text, "你好。\n\n每一组都重要。");
+  // A wrong number of paragraphs is sent back once, then reported.
+  let calls = 0;
+  await assert.rejects(translateScene(params, edition, {}, async () => { calls++; return { text: "```json\n{\"paragraphs\":[\"x\"]}\n```" }; }), /количество абзацев/);
+  assert.equal(calls, 2);
+});
+
+test("a voice-only translation moves the scene's spoken trigger words to the translated narration", async () => {
+  const scene = `import React from "react";
+const shots = [{ "kind": "title", "headline": "Every set counts", "cue": "set" }, { kind: "board", cues: ["Every", 'counts'] }];
+export const Scene = () => null;`;
+  const source = { ...params, theme: "gymmotion", text: "Hello set.\n\nEvery set counts.", code: scene };
+  const edition = languageSelection({ ...source, outputLanguages: ["ja"] })[0];
+  const prompts = [];
+  const reply = (anchors) => ({ text: "```json\n" + JSON.stringify({ paragraphs: ["こんにちはセット。", "毎回のセットが大事。"], anchors }) + "\n```" });
+  let first = true;
+  const result = await translateScene(source, edition, {}, async (prompt) => {
+    prompts.push(prompt);
+    // The first answer quotes a word that is not in its paragraph and is sent back once.
+    if (first) { first = false; return reply(["セット", "毎日", "大事"]); }
+    return reply(["セット", "毎回", "大事"]);
+  });
+  assert.match(prompts[0], /"word":"set","paragraph":1/);
+  assert.match(prompts[0], /"word":"counts","paragraph":2/);
+  assert.match(prompts[1], /Trigger 2/);
+  assert.equal(result.code, scene.replace('"set"', '"セット"').replace('"Every"', '"毎回"').replace("'counts'", '"大事"'));
+  assert.match(result.code, /"headline": "Every set counts"/);
+});
+
+test("a translation that runs well past the original is translated more tightly and made once more", async () => {
+  const p = { ...params, outputLanguages: ["ja"], sourceSeconds: 50 };
+  const current = { ...task(), outputs: languageSelection(p) };
+  const asked = [], durations = [70, 55];
+  await runLanguages(current, p, {
+    ensurePlot: async (source) => source, save() {},
+    translateScene: async (source, edition) => { asked.push(edition.tighter); return source; },
+    polish: async (_task, source) => ({ code: source.code, job: { id: "j" + asked.length, status: "done", duration: durations[asked.length - 1] } }),
+  });
+  assert.deepEqual(asked, [undefined, 40]);
+  assert.equal(current.outputs[0].duration, 55);
+  assert.equal(current.outputs[0].jobId, "j2");
+  assert.ok(current.outputs[0].ended >= current.outputs[0].started);
 });
 
 test("every edition starts from the source, gets its own voice and speech duration; partial failures preserve completed outputs", async () => {

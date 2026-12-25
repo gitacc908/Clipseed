@@ -13,14 +13,21 @@ export type TitleProps = { title: string; t: number; top: number; size: number }
 /** `role` says what the name is: the hook's muscle, an exercise or a coach's tip, for a look that heads its tag with it. */
 export type TagProps = { name?: string; value?: string; count?: string; role?: "muscle" | "move" | "tip"; at: number; t: number; box: Rect; align: "left" | "right" };
 /** A board shot (server/board/gainscan.js): an explainer drawn on the character's board instead of a clip. */
-export type BoardShot = { kind: "board"; board: "muscles" | "compare" | "week" | "steps" | "points" | "fact"; heading: string; muscles?: string[];
-  view?: string; note?: string; wrong?: string[]; right?: string[]; days?: number[]; steps?: string[]; points?: string[]; value?: string;
+export type BoardShot = { kind: "board"; board: "muscles" | "compare" | "week" | "steps" | "points" | "fact" | "flow"; heading: string; muscles?: string[];
+  view?: string; note?: string; wrong?: string[]; right?: string[]; days?: number[]; steps?: string[]; points?: string[]; flow?: string[]; value?: string;
   cues?: string[]; figure?: string };
 /**
  * `area` is the board's surface; `at` is when the shot starts and `reveal` when each item appears, in the order
- * muscles, wrong then right lines, training days, steps, points, or the fact's value. `figure` is the muscles board's mannequin, on white.
+ * muscles, wrong then right lines, training days, steps, points, the flow's links, or the fact's value. `figure` is the muscles board's mannequin, on white.
  */
 export type BoardProps = { shot: BoardShot; area: Rect; t: number; at: number; reveal: number[]; figure?: ReactNode; days: string[] };
+/** A thick arrow pointing down, outlined, that grows in from its tail at `at`: it joins the links of a flow board. */
+const flowArrow = (t: number, at: number, fill: string, edge: string, size = 96) => {
+  const k = t < at ? 0 : settle((t - at) / 0.25);
+  return <svg width={size} height={size} viewBox="0 0 40 40" style={{ display: "block", margin: "0 auto", opacity: k > 0 ? 1 : 0,
+    transform: `scaleY(${k})`, transformOrigin: "center top", overflow: "visible" }}>
+    <path d="M14 2 H26 V20 H35 L20 38 L5 20 H14 Z" fill={fill} stroke={edge} strokeWidth="3.5" strokeLinejoin="round" /></svg>;
+};
 /** `at` is when the phone lands; `exercise` and `dose` are the reel's last dosed exercise, when it has one. */
 /** `bare` draws only the screen, with no body around it: it goes on the phone the character holds in the clip. */
 /** `muscle` is the muscle the reel trains and `count` the logged exercise's place among the reel's exercises ("3/3"). */
@@ -64,6 +71,8 @@ export type Look = {
     cta: (text: string) => ReactNode;
     /** The app on a phone, leaning on a bottom corner of the card (index.tsx picks the corner clear of the head). Drawn in a 330 × 640 box. */
     Phone?: FC<PhoneProps>;
+    /** False keeps the app off a phone the character holds in the clip; the look's end pose then has empty hands. */
+    heldScreen?: boolean;
     /** How large the phone shows (index.tsx, PHONE.scale by default). */
     phoneScale?: number;
     /** When the phone logs each set, in seconds after it lands, so each lands with a sound. */
@@ -292,6 +301,13 @@ const ClayBoard: FC<BoardProps> = ({ shot, area, t, at, reveal, figure, days }) 
         font: `700 ${[...(shot.value ?? "")].length > 5 ? 150 : 210}px/1 ${F2}`, ...popIn(t, reveal[0], -3) }}>{shot.value}</div>
       {shot.note && <div style={{ font: `600 64px/1.15 ${F2}`, marginTop: 70, ...popIn(t, (reveal[0] ?? at) + 0.4) }}>{shot.note}</div>}
     </>;
+    if (shot.board === "flow") return <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: w }}>
+      {(shot.flow ?? []).map((text, i) => <Fragment key={i}>
+        {i > 0 && <div style={{ margin: "14px 0" }}>{flowArrow(t, reveal[i] - 0.2, C2.mint, C2.cocoa, 104)}</div>}
+        <div style={{ ...clayChip, background: i === (shot.flow?.length ?? 0) - 1 ? C2.teal : "#fff", color: i === (shot.flow?.length ?? 0) - 1 ? "#fff" : C2.cocoa,
+          boxShadow: `0 10px 0 ${C2.cocoa}`, font: `700 66px/1.1 ${F2}`, ...popIn(t, reveal[i], i % 2 ? 2 : -2) }}>{text}</div>
+      </Fragment>)}
+    </div>;
     if (shot.board === "points") return <div style={{ display: "flex", flexDirection: "column", gap: 50, width: w, textAlign: "left" }}>
       {(shot.points ?? []).map((line, i) => <div key={i} style={{ display: "flex", alignItems: "center", gap: 30, transformOrigin: "left center", ...popIn(t, reveal[i]) }}>
         <div style={{ flex: "none", width: 70, height: 70, borderRadius: "50%", border: `7px solid ${C2.cocoa}`, background: C2.teal, boxShadow: `0 6px 0 ${C2.cocoa}` }} />
@@ -352,7 +368,7 @@ const clay: Look = {
     headline: (words) => <div style={{ font: `700 100px/1.02 ${F2}`, color: C2.cocoa }}>{lastAccent(words, { color: C2.teal })}</div>,
     cta: (text) => <div style={{ display: "inline-block", background: C2.teal, color: "#fff", border: `6px solid ${C2.cocoa}`, borderRadius: 40,
       boxShadow: `0 10px 0 ${C2.cocoa}`, padding: "20px 44px", font: `700 50px/1 ${F2}` }}>{text}</div>,
-    Phone: ClayPhone,
+    Phone: ClayPhone, heldScreen: false,
   },
 };
 
@@ -415,6 +431,13 @@ const AnimeBoard: FC<BoardProps> = ({ shot, area, t, at, reveal, figure, days })
         font: `400 ${[...(shot.value ?? "")].length > 5 ? 220 : 300}px/1 ${B3}`, whiteSpace: "nowrap" }}>{shot.value}</div></div>
       {shot.note && note(shot.note, 60, 80, reveal[0] ?? at)}
     </>;
+    if (shot.board === "flow") return <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: w - 20 }}>
+      {(shot.flow ?? []).map((text, i) => <Fragment key={i}>
+        {i > 0 && <div style={{ margin: "16px 0" }}>{flowArrow(t, reveal[i] - 0.2, C3.pink, C3.night, 100)}</div>}
+        <div style={slideIn(t, reveal[i], i % 2 ? 1 : -1)}><div style={{ ...ribbon(i === (shot.flow?.length ?? 0) - 1 ? C3.pink : C3.violet, C3.night),
+          padding: "8px 36px", font: `400 88px/1.05 ${B3}`, whiteSpace: "nowrap" }}>{text}</div></div>
+      </Fragment>)}
+    </div>;
     if (shot.board === "points") return <div style={{ display: "flex", flexDirection: "column", gap: 58, width: w - 20, textAlign: "left" }}>
       {(shot.points ?? []).map((text, i) => <div key={i} style={{ display: "flex", alignItems: "center", gap: 40, ...slideIn(t, reveal[i]) }}>
         <div style={{ flex: "none", width: 54, height: 54, marginLeft: 14, background: C3.pink, boxShadow: `8px 8px 0 ${C3.night}`, transform: "rotate(45deg)" }} />
@@ -651,8 +674,104 @@ function headlineFit(title: string, width: number, height: number, max: number) 
   }).sort((a, b) => b.size - a.size || a.lines.length - b.lines.length || a.longest - b.longest)[0];
 }
 
+/** The largest size, up to `max`, at which a line of Archivo Black fits `width` (capsWidth overestimates lower case, so it is safe). */
+const fitLine = (line: string, width: number, max: number) => Math.floor(Math.min(max, width / Math.max(1, capsWidth(line) * 0.9)));
+/** A board item dropping in at `at`, like the look's scoreboard tags. */
+const dropIn = (t: number, at: number): CSSProperties => {
+  const k = t < at ? 0 : settle((t - at) / 0.25);
+  return { opacity: t < at ? 0 : clamp01((t - at) / 0.1), transform: `translateY(${(1 - k) * -40}px)` };
+};
+/** The small Nunito label that heads a scoreboard panel (TARGET, MISTAKE, FIX). */
+const panelLabel = (text: string, color: string = C7.navy) => <div style={{ font: `900 30px/1 ${N7}`, letterSpacing: "0.12em", color }}>{text}</div>;
+/**
+ * BRUNO's explainer on the coach's whiteboard in his gym: navy Archivo Black with orange accents, white scoreboard
+ * panels with a navy rim and an orange drop, and a navy LED-style panel for a big number.
+ */
+const GorillaBoard: FC<BoardProps> = ({ shot, area, t, at, reveal, figure, days }) => {
+  const w = area.x1 - area.x0, last = reveal[reveal.length - 1] ?? at, n = (k: number) => reveal[k] ?? at;
+  const panel: CSSProperties = { background: "#fff", border: `8px solid ${C7.navy}`, boxShadow: `0 12px 0 ${C7.orange}` };
+  const text = (line: string, width: number, max = 64): CSSProperties => ({ font: `400 ${fitLine(line, width, max)}px/1.12 ${A7}`, color: C7.navy });
+  const note = (line: string, gap: number, after: number) =>
+    <div style={{ font: `900 50px/1.15 ${N7}`, color: C7.navy, marginTop: gap, ...dropIn(t, after + 0.35) }}>{line}</div>;
+  const square = (bg: string, side: number, inner: ReactNode, color = "#fff") => <div style={{ flex: "none", width: side, height: side, background: bg,
+    border: `6px solid ${C7.navy}`, display: "grid", placeItems: "center", color, font: `400 ${Math.round(side * 0.6)}px/1 ${A7}` }}>{inner}</div>;
+  const body = (() => {
+    if (shot.board === "muscles") return <>
+      <div style={{ flex: "0 1 520px", minHeight: 0, width: 520, mixBlendMode: "multiply", opacity: clamp01((t - at - 0.3) / 0.2) }}>{figure}</div>
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "24px 28px", marginTop: 14 }}>
+        {(shot.muscles ?? []).map((m, i) => <div key={i} style={{ background: C7.navy, color: "#fff", boxShadow: `0 10px 0 ${C7.orange}`, padding: "12px 28px 14px",
+          textAlign: "left", ...dropIn(t, n(i)) }}>
+          {panelLabel("TARGET", C7.orange)}<div style={{ font: `400 ${fitLine(m.toUpperCase(), w - 120, 64)}px/1.1 ${A7}`, textTransform: "uppercase", marginTop: 6, whiteSpace: "nowrap" }}>{m}</div></div>)}
+      </div>
+      {shot.note && note(shot.note, 40, last)}
+    </>;
+    if (shot.board === "compare") {
+      const wrong = shot.wrong ?? [], right = shot.right ?? [];
+      const card = (lines: string[], from: number, good: boolean) =>
+        <div style={{ ...panel, width: w - 30, display: "flex", textAlign: "left", ...(good ? {} : { boxShadow: `0 12px 0 ${C7.navy}` }), ...dropIn(t, n(from) - 0.25) }}>
+          <div style={{ flex: "none", width: 130, background: good ? C7.orange : C7.navy, display: "grid", placeItems: "center", borderRight: `8px solid ${C7.navy}` }}>
+            <svg width="76" height="76" viewBox="0 0 32 32"><path d={good ? "M5 17 L13 25 L27 8" : "M8 8 L24 24 M24 8 L8 24"} fill="none"
+              stroke={good ? C7.navy : C7.orange} strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
+          <div style={{ padding: "22px 26px 26px", minWidth: 0 }}>
+            {panelLabel(good ? "FIX" : "MISTAKE", good ? C7.orange : C7.navy)}
+            {lines.map((line, i) => <div key={i} style={{ ...text(line, w - 230, 62), marginTop: 12, ...dropIn(t, n(from + i)) }}>{line}</div>)}
+          </div>
+        </div>;
+      return <div style={{ display: "flex", flexDirection: "column", gap: 54, alignItems: "center" }}>{card(wrong, 0, false)}{card(right, wrong.length, true)}</div>;
+    }
+    if (shot.board === "week") {
+      const on = shot.days ?? [];
+      return <>
+        <div style={{ display: "flex", gap: 10, width: w - 20, marginTop: 20 }}>
+          {days.map((d, i) => {
+            const k = on.indexOf(i + 1), lit = k >= 0 && t >= reveal[k], p = lit ? pop((t - reveal[k]) / 0.3) : 0;
+            return <div key={i} style={{ flex: 1, height: 260, display: "flex", alignItems: "center", justifyContent: "center", font: `400 72px/1 ${A7}`,
+              border: `7px solid ${C7.navy}`, background: lit ? C7.orange : "#fff", color: C7.navy,
+              boxShadow: lit ? `0 10px 0 ${C7.navy}` : undefined, transform: `translateY(${-22 * p}px)` }}>{d}</div>;
+          })}
+        </div>
+        {shot.note && note(shot.note, 70, last)}
+      </>;
+    }
+    if (shot.board === "fact") {
+      const value = shot.value ?? "";
+      return <>
+        <div style={{ background: C7.navy, border: "8px solid #fff", boxShadow: `0 0 0 8px ${C7.navy}, 0 18px 0 8px ${C7.orange}`, padding: "18px 50px 26px", ...dropIn(t, n(0)) }}>
+          <div style={{ font: `400 ${fitLine(value, w - 160, 250)}px/1 ${A7}`, color: C7.orange, whiteSpace: "nowrap", textShadow: "0 0 26px rgba(255,122,26,.55)" }}>{value}</div></div>
+        {shot.note && note(shot.note, 80, n(0))}
+      </>;
+    }
+    if (shot.board === "flow") return <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: w }}>
+      {(shot.flow ?? []).map((line, i, all) => <Fragment key={i}>
+        {i > 0 && <div style={{ margin: "18px 0 22px" }}>{flowArrow(t, n(i) - 0.2, C7.orange, C7.navy, 100)}</div>}
+        <div style={{ ...panel, ...(i === all.length - 1 ? { background: C7.orange, boxShadow: `0 12px 0 ${C7.navy}` } : {}), padding: "16px 34px 20px", ...dropIn(t, n(i)) }}>
+          <div style={{ ...text(line.toUpperCase(), w - 110, 64), textTransform: "uppercase", whiteSpace: "nowrap" }}>{line}</div></div>
+      </Fragment>)}
+    </div>;
+    const items = shot.board === "points" ? shot.points ?? [] : shot.steps ?? [];
+    return <div style={{ display: "flex", flexDirection: "column", gap: 46, width: w - 10, textAlign: "left" }}>
+      {items.map((line, i) => <div key={i} style={{ display: "flex", alignItems: "center", gap: 30, ...dropIn(t, n(i)) }}>
+        {shot.board === "points" ? <div style={{ flex: "none", width: 46, height: 46, marginLeft: 20, background: C7.orange, border: `6px solid ${C7.navy}` }} />
+          : square(C7.navy, 110, i + 1, C7.orange)}
+        <div style={text(line, w - (shot.board === "points" ? 120 : 160), 64)}>{line}</div>
+      </div>)}
+    </div>;
+  })();
+  const head = headlineFit(shot.heading, w - 20, 230, 110), lastLine = head.lines.length - 1;
+  return <div style={{ ...abs, left: area.x0, top: area.y0, width: w, height: area.y1 - area.y0, display: "flex", flexDirection: "column",
+    alignItems: "center", justifyContent: "center", textAlign: "center", color: C7.navy }}>
+    <div style={{ marginBottom: 50, ...dropIn(t, at + 0.12) }}>
+      <div style={{ font: `400 ${Math.floor(head.size)}px/1.04 ${A7}`, textTransform: "uppercase", whiteSpace: "nowrap" }}>
+        {head.lines.map((line, i) => <div key={i}>{i === lastLine ? lastAccent(line, { color: C7.orange }) : line.join(" ")}</div>)}</div>
+      <div style={{ height: 12, width: "62%", margin: "18px auto 0", background: C7.orange, boxShadow: `0 6px 0 ${C7.navy}` }} />
+    </div>
+    {body}
+  </div>;
+};
+
 const gorilla: Look = {
   background: C7.navy,
+  Board: GorillaBoard,
   fonts: () => { loadFont("Archivo Black", "ArchivoBlack.ttf"); loadFont("Nunito", "Nunito.ttf", "200 1000"); loadFont("DM Sans", "DMSans.ttf", "100 1000"); },
   Title: ({ title, t, top, size }) => {
     const p = pop(t / 0.35);

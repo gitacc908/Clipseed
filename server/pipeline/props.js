@@ -13,6 +13,10 @@ import { beatTiming, DUCK } from "./beat.js";
 import { markBeatPlayed } from "../beat-tracks.js";
 import { stageStoryAssets } from "../secondlook-art.js";
 import { stageStickAssets } from "../stickstory-art.js";
+import { inspectPerformance } from "../board/whatif-check.js";
+import { compileTracks } from "../../shared/whatif.ts";
+import { stageWhatIf } from "../whatif-art.js";
+import { stageIfYou } from "../ifyou-art.js";
 import { stageChronicleAssets } from "../chronicle-art.js";
 import { stageGainScanAssets, stageGainScanBoard } from "../gainscan-art.js";
 import { preparePublic } from "../workspace.js";
@@ -36,7 +40,7 @@ export async function propsStage(ctx) {
   const lead = beat ? beat.voiceAt ?? 0 : LEAD + intro; // голос начинается после заставки
   let duration;
   // Chronicle: the chosen length sets how long the script is written; the video ends with the narration.
-  const manual = P.durationMode === "manual" && !(P.theme === "chronicle" && voiceDur);
+  const manual = P.durationMode === "manual" && !(["chronicle", "whatif", "ifyou"].includes(P.theme) && voiceDur);
   if (beat) duration = beat.duration;
   else if (manual || !voiceDur) duration = P.durationSeconds;
   else duration = voiceDur + lead + (P.secondLook ? Math.max(1.5,TAIL) : TAIL);
@@ -87,6 +91,8 @@ export async function propsStage(ctx) {
 
   if (P.secondLook) stageStoryAssets(P.secondLook.art, publicDir);
   if (P.stickStory) stageStickAssets(P.stickStory.art, publicDir);
+  if (P.whatIf) stageWhatIf(P.whatIf, publicDir);
+  if (P.ifYou) stageIfYou(P.ifYou, publicDir);
   if (P.chronicle) stageChronicleAssets(P.chronicle, publicDir);
   if (P.gainScan) { stageGainScanAssets(P.gainScan.clips, publicDir); stageGainScanBoard(P.gainScan.board, publicDir); }
 
@@ -128,6 +134,7 @@ export async function propsStage(ctx) {
     ...(P.chalkGym ? { chalkGym: P.chalkGym } : {}),
     ...(P.secondLook ? { secondLook:P.secondLook } : {}),
     ...(P.stickStory ? { stickStory:P.stickStory } : {}),
+    ...(P.whatIf?.board ? {whatIf:{assets:P.whatIf.assets,tracks:compileTracks(P.whatIf.board,job.segments,P.fps)}} : {}),
     ...(P.chronicle ? { chronicle:P.chronicle } : {}),
     ...(P.gainScan ? { gainScan: beat ? { ...P.gainScan, beat: { ...P.gainScan.beat, bpm: beat.grid.bpm, unit: beat.unit, voiceAt: beat.voiceAt } } : P.gainScan } : {}),
     // A beat reel's soundtrack starts on its first downbeat and ducks under the closing line (the render mixes the same).
@@ -142,6 +149,15 @@ export async function propsStage(ctx) {
     introBg: P.theme === "stickman" && P.code ? introBackground(P.code) : undefined,
     introCast: P.theme === "stickman" && P.code ? introCast(P.code) : undefined,
   };
+  if (props.whatIf) {
+    const check = inspectPerformance(props.whatIf, Math.round(duration * P.fps));
+    fs.writeFileSync(path.join(dir, "whatif-check.json"), JSON.stringify(check));
+    if (check.issues.length) {
+      const { frame, reason } = check.issues[0];
+      throw Error(`What If frame ${frame}: ${reason}. Review the staging before rendering.`);
+    }
+    log(job, `What If · ${props.whatIf.tracks.views.length} views, ${check.grips} grip checks, ${check.visibleFaces} face checks`);
+  }
   const propsPath = path.join(dir, "props.json");
   fs.writeFileSync(propsPath, JSON.stringify(props), "utf8");
 

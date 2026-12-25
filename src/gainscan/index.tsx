@@ -26,7 +26,7 @@ export type GainScanShot = (
   | { kind: "exercise"; exercise: string; view: string; dose?: string; cue?: string; muscle?: string; clip: string }
   | { kind: "coach"; label?: string; view: string; cue?: string; clip: string }
   | BoardShot
-  | { kind: "end"; headline: string; cta: string; view?: string; clip?: string }) & { title?: string; aura?: string };
+  | { kind: "end"; headline: string; cta: string; view?: string; clip?: string }) & { title?: string; aura?: string; track?: string };
 type Clips = NonNullable<BaseProps["gainScan"]>["clips"];
 
 /** The margin added around the measured head; effects fade back in across it (ClearOf). */
@@ -73,9 +73,13 @@ const fill: CSSProperties = { ...abs, inset: 0, width: "100%", height: "100%", o
  * A clip that repeats for as long as its passage lasts. Each loop restarts the video at its first frame; `offset`
  * starts the first pass that many frames into the clip.
  */
-const LoopClip: FC<{ src: string; frames: number; startFrame: number; frame: number; offset?: number; speed?: number; style?: CSSProperties }> =
-  ({ src, frames, startFrame, frame, offset = 0, speed = 1, style }) => {
+const LoopClip: FC<{ src: string; frames: number; startFrame: number; frame: number; offset?: number; speed?: number; once?: boolean; style?: CSSProperties }> =
+  ({ src, frames, startFrame, frame, offset = 0, speed = 1, once = false, style }) => {
     const length = Math.max(1, frames - 1);
+    // A clip played once holds its last frame.
+    if (once) return <Freeze frame={Math.min(length, Math.max(0, frame - startFrame))}>
+      <OffthreadVideo src={staticFile(src)} muted style={{ ...fill, ...style }} />
+    </Freeze>;
     // A sped-up clip shows the clip frame each moment calls for (a beat reel plays its reps a little fast).
     if (speed !== 1) return <Freeze frame={Math.floor((Math.max(0, frame - startFrame) * speed + offset) % length)}>
       <OffthreadVideo src={staticFile(src)} muted style={{ ...fill, ...style }} />
@@ -311,32 +315,36 @@ const HeldScreen: FC<{ box: number[]; opacity: number; children: ReactNode }> = 
   </div>;
 };
 
+/** How long a card that animates once shows its card effect (a look's scan line sweeps once in it). */
+const CARD_FX_ONCE = 2.4;
 const EndCard: FC<{ look: Look; shot: Extract<GainScanShot, { kind: "end" }>; head: Rect | null; src: string; frames: number; start: number; frame: number; t: number; at: number; until: number;
-  screen?: number[][]; log?: { exercise: string; dose?: string; muscle?: string; count?: string } }> =
-  ({ look, shot, head, src, frames, start, frame, t, at, until, screen, log }) => {
+  screen?: number[][]; log?: { exercise: string; dose?: string; muscle?: string; count?: string }; once?: boolean }> =
+  ({ look, shot, head, src, frames, start, frame, t, at, until, screen, log, once = false }) => {
     const m = cardMotion(t, at, until), p = m.p, q = pop((t - at - 0.35) / 0.35);
     const { end } = look;
-    // The call to action pulses while the card holds, unless the look closes softly.
-    const pulse =t >= at + 0.7 && !end.soft ? 1 + 0.035 * Math.sin((t - at) * 5.2) : 1;
+    // The call to action pulses while the card holds, unless the look closes softly or the card animates once.
+    // Every variation's card animates once (2026-12-12): its clip, card effect and phone play once, then the card holds
+    // still however long the closing line runs, so the end never visibly repeats. Only the slow push-in keeps going.
+    const pulse = t >= at + 0.7 && !end.soft && !once ? 1 + 0.035 * Math.sin((t - at) * 5.2) : 1;
     // A look's larger phone steps down to the usual size, then a small one, before it is left out for lack of room.
     const sizes = [...new Set([end.phoneScale ?? PHONE.scale, PHONE.scale, 0.76])].filter((x) => x <= (end.phoneScale ?? PHONE.scale));
     const fits = end.Phone ? sizes.flatMap((size) => { const spot = phoneSpot(head, at, until, size); return spot ? [{ ...spot, size }] : []; })[0] : undefined;
     const phone = fits ?? null, ps = fits?.size ?? PHONE.scale, phoneAt = at + PHONE_AT, k = pop((t - phoneAt) / 0.4);
     // The phone the character holds shows the same app: its blank screen was found on every frame of the clip (LoopClip's frame).
-    const held = end.Phone && screen?.[Math.max(0, frame - start) % Math.max(1, frames - 1)];
+    const held = end.Phone && end.heldScreen !== false && screen?.[once ? Math.min(Math.max(0, frame - start), Math.max(0, frames - 2)) : Math.max(0, frame - start) % Math.max(1, frames - 1)];
     return <>
-      <LoopClip src={src} frames={frames} startFrame={start} frame={frame} style={{ filter: end.backdrop, transform: "scale(1.15)" }} />
+      <LoopClip src={src} frames={frames} startFrame={start} frame={frame} once={once} style={{ filter: end.backdrop, transform: "scale(1.15)" }} />
       {end.tint && <div style={{ ...abs, inset: 0, background: end.tint }} />}
       <div style={{ ...abs, left: CARD.x, top: CARD.y, width: CARD.w, height: CARD.h, overflow: "hidden", ...end.frame,
         transform: `scale(${m.card})`, opacity: p }}>
-        <LoopClip src={src} frames={frames} startFrame={start} frame={frame} style={{ transform: `scale(${m.clip})` }} />
+        <LoopClip src={src} frames={frames} startFrame={start} frame={frame} once={once} style={{ transform: `scale(${m.clip})` }} />
         {end.Phone && held && t >= phoneAt && <div style={{ ...abs, inset: 0, transform: `scale(${m.clip})` }}>
           <HeldScreen box={held} opacity={clamp01((t - phoneAt) / 0.25)}><end.Phone t={t} at={phoneAt} {...log} bare /></HeldScreen></div>}
-        {end.CardFx && <ClearOf hole={cardHead(head, m).inside}><end.CardFx t={t} at={at} /></ClearOf>}
+        {end.CardFx && (!once || t < at + CARD_FX_ONCE) && <ClearOf hole={cardHead(head, m).inside}><end.CardFx t={t} at={at} /></ClearOf>}
         <div style={{ ...abs, ...brandCorner(head, phone?.rect ?? null) }}>{end.brand}</div>
       </div>
       {end.Phone && phone && t >= phoneAt && <div style={{ ...abs, left: phone.rect.x0, top: phone.rect.y0, width: PHONE.w * ps, height: PHONE.h * ps,
-        transformOrigin: "50% 100%", transform: `translateY(${(1 - k) * 80 + 5 * Math.sin((t - at) * 2.1)}px) rotate(${phone.side * PHONE.tilt}deg) scale(${0.6 + 0.4 * k})` }}>
+        transformOrigin: "50% 100%", transform: `translateY(${(1 - k) * 80 + (once ? 0 : 5 * Math.sin((t - at) * 2.1))}px) rotate(${phone.side * PHONE.tilt}deg) scale(${0.6 + 0.4 * k})` }}>
         <div style={{ width: PHONE.w, height: PHONE.h, transformOrigin: "0 0", transform: `scale(${ps})` }}>
           <end.Phone t={t} at={phoneAt} {...log} /></div></div>}
       <div style={{ ...abs, left: 60, right: 60, top: 1480, textAlign: "center", opacity: p }}>
@@ -353,7 +361,7 @@ const EndCard: FC<{ look: Look; shot: Extract<GainScanShot, { kind: "end" }>; he
 type BoardArt = NonNullable<NonNullable<BaseProps["gainScan"]>["board"]>;
 const boardItems = (shot: BoardShot) =>
   shot.board === "muscles" ? shot.muscles?.length ?? 0 : shot.board === "compare" ? (shot.wrong?.length ?? 0) + (shot.right?.length ?? 0)
-    : shot.board === "week" ? shot.days?.length ?? 0 : shot.board === "points" ? shot.points?.length ?? 0 : shot.board === "fact" ? 1 : shot.steps?.length ?? 0;
+    : shot.board === "week" ? shot.days?.length ?? 0 : shot.board === "points" ? shot.points?.length ?? 0 : shot.board === "flow" ? shot.flow?.length ?? 0 : shot.board === "fact" ? 1 : shot.steps?.length ?? 0;
 /** When each item appears: on its cue word when the passage has one in time, else spread evenly through the passage. */
 function boardReveals(shot: BoardShot, seg: Segment, from: number, to: number) {
   const n = boardItems(shot), first = from + 0.7, step = n > 1 ? Math.max(0.3, Math.min(0.9, (to - 1 - first) / (n - 1))) : 0;
@@ -504,7 +512,7 @@ export const GainScanReel: FC<BaseProps & { shots: GainScanShot[] }> = (props) =
   return (
     <Stage background={look.background}>
       {clip && (ending
-        ? <EndCard look={look} shot={shot} head={head0} src={clip.file} frames={clip.frames} start={start} frame={frame} t={t} at={span.from} until={span.to} screen={clip.screen} log={log} />
+        ? <EndCard look={look} shot={shot} head={head0} src={clip.file} frames={clip.frames} start={start} frame={frame} t={t} at={span.from} until={span.to} screen={clip.screen} log={log} once />
         : <div style={{ ...abs, inset: 0, transform: `scale(${punch * bump})`,
           filter: freezing ? `saturate(${1 - 0.4 * freezing}) contrast(${1 + 0.12 * freezing})` : undefined }}>
           {hooked && target

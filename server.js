@@ -6,6 +6,7 @@
 //   update — версия и обновление программы из папки Google Диска; routes/terrain — рельеф карт стиля «Тактика».
 import express from "express";
 import motionLabRoutes from "./server/routes/motion-lab.js";
+import whatIfRoutes from "./server/routes/whatif.js";
 import { PORT, HOST, RENDERS, SHOTS, PREVIEW, UI } from "./server/config.js";
 import assetRoutes from "./server/routes/assets.js";
 import jobRoutes from "./server/routes/jobs.js";
@@ -25,6 +26,8 @@ import { DEMO, demoGuard } from "./server/demo.js";
 import { materialGuard } from "./server/material-archive.js";
 import metricsRoutes from "./server/routes/metrics.js";
 import languageRoutes from "./server/routes/languages.js";
+import developerNotesRoutes from "./server/routes/developer-notes.js";
+import styleAssetRoutes from "./server/routes/style-assets.js";
 
 // непойманная ошибка где-то в коде не роняет сервер (и идущую сборку) — пишется в .cache/errors.log
 installSafetyNet();
@@ -45,6 +48,7 @@ app.get(["/studio", "/studio/"], (_req, res) => res.sendFile("index.html", { roo
 app.use(express.static(UI));
 
 app.use(motionLabRoutes);
+app.use(whatIfRoutes);
 app.use(assetRoutes);
 app.use(jobRoutes);
 app.use(montageRoutes);
@@ -52,12 +56,14 @@ app.use(claudeRoutes);
 app.use(languageRoutes);
 app.use(batchEditRoutes);
 app.use(materialRoutes);
+app.use(styleAssetRoutes); // the Assets window by style: preview, remove and restore, add
 app.use(updateRoutes);
 app.use(metricsRoutes);
 app.use(terrainRoutes);
 app.use(stockRoutes);
 app.use(lumeanRoutes);
 app.use(elevenRoutes);
+app.use(developerNotesRoutes); // DEVELOPER_NOTES.md at /developer-notes; the regular UI does not link to it
 app.use(feedbackRoutes); // отзывы гостей демо-версии → feedback/
 
 // ───────────────────────── ЗАПУСК ─────────────────────────

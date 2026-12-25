@@ -6,6 +6,8 @@
 // and only the closing GainScan line spoken (server/pipeline/beat.js).
 // A `softCta` variation closes on the coach's own habit instead of a pitch: the takeaway, then a passing mention that
 // the sets go in GainScan, over the app's workout log on a phone (no "try it free" button).
+// `hookWords` caps the spoken hook, as one sentence, for a slow voice: BRUNO's deep voice says about 2.3 words a
+// second, and ten words in two sentences ran 5 seconds (2026-12-11), so eight keep the hook inside 3–4 seconds.
 export const GAINSCAN_LOOKS = [
   { id: "gainscan", character: "scan", label: "GainScan Variation 0", beat: true,
     overlay: "a lime sets × reps tag",
@@ -19,7 +21,7 @@ export const GAINSCAN_LOOKS = [
   { id: "gainscan6", character: "maya", label: "GainScan Variation 6 · Editorial Flat",
     overlay: "a calm serif magazine panel with the prescription",
     text: "Плоская иллюстрация MAYA на кремовом фоне: журнальная вёрстка, засечки Fraunces, терракота и олива." },
-  { id: "gainscan7", character: "bruno", label: "GainScan Variation 7 · Gorilla Coach", softCta: true,
+  { id: "gainscan7", character: "bruno", label: "GainScan Variation 7 · Gorilla Coach", softCta: true, hookWords: 8,
     overlay: "a sports-broadcast scoreboard with the sets × reps",
     text: "Горилла-тренер BRUNO со свистком: табло как в спортивной трансляции, оранжевый и тёмно-синий." },
 ];

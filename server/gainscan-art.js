@@ -23,6 +23,8 @@ export const GAINSCAN_CHARACTER = "scan";
 export const GAINSCAN_VIEWS = ["side", "front", "three-quarter"];
 // GAINSCAN_LIBRARY points the library elsewhere (tests build a small one).
 const library = (...p) => path.join(process.env.GAINSCAN_LIBRARY || path.join(ROOT, "assets", "gainscan", "library"), ...p);
+/** Where the library keeps a kind of artwork; the Assets window lists it (server/style-assets.js). */
+export const gainscanLibraryPath = library;
 export const gainscanArtId = (id) => typeof id === "string" && /^[0-9a-f]{32}$/.test(id);
 const hash = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 32);
 
@@ -38,7 +40,11 @@ export function gainscanCharacter(id = GAINSCAN_CHARACTER) {
     ? { file: `gainscan/${id}/${spec.board.image}.png`, area: spec.board.area, caption: spec.board.caption, figure: spec.board.figure, accent: spec.board.accent } : null;
   return { id, name: spec.name, note: spec.styleNote, set: spec.set, sheet, hero: fs.existsSync(hero) ? hero : null, board,
     render: spec.render || "Photoreal 3D render", motion: spec.motion || `${spec.name}.`, subject: spec.subject || `The character`,
-    head: spec.head || `${spec.name}'s head and face` };
+    head: spec.head || `${spec.name}'s head and face`,
+    // A sentence that keeps the face still in every clip, when the pack says (Wan made AIKO move her mouth as if talking).
+    face: spec.face || null,
+    // How the character stands on the end card, when the pack says (the writer's end shot follows it).
+    end: spec.end || null };
 }
 
 const VIEW = {
@@ -61,7 +67,8 @@ const stillDesign = (character, shot) => ({ v: VERSION, character: character.id,
 //   gesture  a coach or end shot: one small gesture that comes back to the pose; loops natively like reps.
 export const loopMode = (shot) => shot.kind !== "exercise" ? "gesture" : shot.oneWay ? "oneway" : "reps";
 const clipSeconds = (shot) => loopMode(shot) === "oneway" ? 3 : 5;
-const clipDesign = (stillId, shot) => ({ v: VERSION, still: stillId, motion: shot.motion, ...(shot.anchor ? { anchor: shot.anchor } : {}),
+const clipDesign = (stillId, shot, character) => ({ v: VERSION, still: stillId, motion: shot.motion, ...(shot.anchor ? { anchor: shot.anchor } : {}),
+  ...(character?.face ? { face: character.face } : {}),
   prompt: MOTION_PROMPT_VERSION, seconds: clipSeconds(shot), loop: loopMode(shot), ...videoModel() });
 
 function stillPrompt(character, shot) {
@@ -97,8 +104,8 @@ export function motionPrompt(character, shot) {
     ? `${character.subject} performs slow, controlled ${shot.exercise} reps at a steady tempo. Each rep: ${shot.motion}${anchor}`
     : mode === "oneway"
       ? `${character.subject} performs one slow, controlled ${shot.exercise} movement. ${shot.motion}${anchor} The body then holds that end position, completely still.`
-      : `${character.subject} stays in place and makes one small, slow gesture. ${shot.motion} The feet stay planted in the same spot.`;
-  return `${action} Fixed camera, static shot; the background and lighting stay exactly the same. ${character.render} style. ${character.motion}`;
+      : `${character.subject} stays in place. ${shot.motion} The movement is small and slow; the rest of the body holds its pose and the feet stay planted in the same spot.`;
+  return `${action}${character.face ? " " + character.face : ""} Fixed camera, static shot; the background and lighting stay exactly the same. ${character.render} style. ${character.motion}`;
 }
 // Read only when guidance is on (NAG or cfg above 1); the distilled 4-step preset runs at cfg 1, where it is ignored.
 // The Chinese part is Wan's own default negative prompt.
@@ -227,6 +234,7 @@ Fail the clip only for something clearly visible in these frames:
 - a second person, an extra or missing arm, leg, hand or foot, limbs merging or melting, or a body that warps;
 - equipment that bends, changes size, doubles, disappears, or leaves the hands or the surface it rests on;
 - the character's look changing (outfit, colors, build${character.id === "scan" ? ", or eyes, a nose or a mouth appearing on the smooth faceless head" : ", face or hair"});
+${character.face ? "- the mouth opening, moving or forming words as if talking, or the facial expression changing;\n" : ""}
 - text or logos appearing, the camera moving, or the background changing.
 The number of reps and small differences in speed or range do not matter. Return {"ok":true|false,"problems":["what is wrong, with image numbers"]}.`;
 };
@@ -253,7 +261,7 @@ async function checkClip(character, shot, raw, dir, task) {
 }
 
 async function makeClip(character, shot, stillId, task, note) {
-  const design = clipDesign(stillId, shot), id = hash(design), dest = library("clips", id);
+  const design = clipDesign(stillId, shot, character), id = hash(design), dest = library("clips", id);
   if (fs.existsSync(path.join(dest, "clip.json"))) return { id, cost: 0, reused: true };
   fs.mkdirSync(library("clips"), { recursive: true });
   const mode = loopMode(shot), label = shot.exercise || shot.kind;
@@ -344,6 +352,8 @@ export function gainscanMovements(characterId = GAINSCAN_CHARACTER) {
     if (still?.kind !== "exercise" || !still.exercise || !still.pose || !clip.design?.motion) continue;
     // A pack whose character or set was redrawn leaves its older clips out: they show the old look.
     if (still.character !== character.id || still.note !== character.note || still.set !== character.set) continue;
+    // A pack that now keeps the face still leaves out clips made before it did.
+    if ((clip.design.face ?? null) !== character.face) continue;
     if (!["reps", "oneway"].includes(clip.loop) || !clip.check || clip.check.problems?.length || clip.check.unreviewed) continue;
     if (!fs.existsSync(path.join(dir, id, "clip.mp4"))) continue;
     const key = movementKey(still.exercise) + "|" + still.view, seam = clip.check.seam ?? Infinity;

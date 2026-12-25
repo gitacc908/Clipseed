@@ -15,6 +15,7 @@ import { noteClutter, noteSparse, noteCut } from "../notes.js";
 import { buildPage } from "../pult/build.js";
 import { ensureChrome } from "../pult/chrome.js";
 import { remotionConfig } from "../workspace.js";
+import { frameCheckpoint, runCheckpointed } from "./whatif-resume.js";
 import { metrics } from "../metrics.js";
 
 const PULT_PART = path.join(ROOT, "server/pult/render-part.mjs");
@@ -65,10 +66,13 @@ export async function framesStage(ctx) {
   }
 
   // куски кадров
-  const per = Math.ceil(totalFrames / parts);
-  const done = new Array(parts).fill(0);
+  const checkpoint = pult && P.whatIf?.board ? frameCheckpoint(ctx, bundleDir) : null;
+  if (checkpoint) ctx.frameCheckpoint = checkpoint;
+  const per = checkpoint ? Math.min(192, Math.ceil(totalFrames / parts)) : Math.ceil(totalFrames / parts);
+  const count = Math.ceil(totalFrames / per);
+  const done = new Array(count).fill(0);
   const pieces = [];
-  for (let i = 0; i < parts; i++) {
+  for (let i = 0; i < count; i++) {
     const a = i * per, b = Math.min(totalFrames - 1, a + per - 1);
     if (a > b) break;
     pieces.push({ i, a, b, file: path.join(dir, `part_${i}.mp4`) });
@@ -77,7 +81,69 @@ export async function framesStage(ctx) {
   job.framesStartedAt = Date.now();
   job.totalFrames = totalFrames;
   await metrics.measure(job, "frames", async () => {
-    const renders = pieces.map((pc) =>
+    const onLine = (pc, line) => {
+      const preview = pult && line.match(/^\[PREVIEW\] (\d+)$/);
+      if (preview) {
+        job.previewFile = pc.file + ".jpg";
+        job.previewFrame = Number(preview[1]);
+        return;
+      }
+      if (line.includes("[SFX]") || line.includes("[AMB]")) return noteSfx(job, line);
+      if (line.includes("[SHOT]")) {
+        const m = line.match(/\[SHOT\] ([\d.]+)/);
+        if (m) (job.shotStarts ??= new Set()).add(Number(m[1]));
+        return;
+      }
+      if (line.includes("[TEXTFIT]")) {
+        const m = line.replace(/\[[0-9;]*m/g, "").match(/\[TEXTFIT\] ([\d.]+)\|(\d+)\|(.*?)\s*$/);
+        if (m) (job.textfit ??= new Map()).set(m[3] + "@" + m[1], { t: Number(m[1]), k: Number(m[2]), text: m[3] });
+        return;
+      }
+      if (line.includes("[OVERLAP]")) {
+        const m = line.replace(/\[[0-9;]*m/g, "").match(/\[OVERLAP\] ([\d.]+)\|(.*?)\|(.*?)\s*$/);
+        // одна пара надписей приходит из нескольких кусков рендера — оставляем самый ранний момент
+        if (m) {
+          const map = (job.overlap ??= new Map()), key = [m[2], m[3]].sort().join("|"), t = Number(m[1]);
+          if (!map.has(key) || map.get(key).t > t) map.set(key, { t, a: m[2], b: m[3] });
+        }
+        return;
+      }
+      if (line.includes("[OFFFRAME]")) {
+        const m = line.replace(/\[[0-9;]*m/g, "").match(/\[OFFFRAME\] ([\d.]+)\|(.*?)\s*$/);
+        if (m) {
+          const map = (job.offframe ??= new Map()), t = Number(m[1]);
+          if (!map.has(m[2]) || map.get(m[2]).t > t) map.set(m[2], { t, text: m[2] });
+        }
+        return;
+      }
+      if (line.includes("[CLUTTER]")) return noteClutter(job, line);
+      if (line.includes("[SPARSE]")) return noteSparse(job, line);
+      if (line.includes("[CUTSHORT]") || line.includes("[LATE]")) return noteCut(job, line);
+      if (line.includes("[MAPHIDE]")) {
+        // подпись карты погашена у края кадра или над субтитрами сразу после появления (src/kit/tactical/base.tsx)
+        const m = line.replace(/\[[0-9;]*m/g, "").match(/\[MAPHIDE\] ([\d.]+)\|(.*?)\s*$/);
+        if (m && !(job.maphide ??= new Map()).has(m[2])) job.maphide.set(m[2], { t: Number(m[1]), text: m[2] });
+        return;
+      }
+      if (line.includes("[NOCLIP]")) {
+        const m = line.replace(/\[[0-9;]*m/g, "").match(/\[NOCLIP\] (.+?)\s*$/);
+        if (m) (job.noclip ??= new Set()).add(m[1]);
+        return;
+      }
+      const n = pc.b - pc.a + 1;
+      let isProgress = false;
+      for (const m of line.matchAll(/(\d+)\s*\/\s*(\d+)/g)) {
+        if (Number(m[2]) !== n) continue;
+        isProgress = true;
+        if (/encod/i.test(line)) continue;
+        done[pc.i] = Math.max(done[pc.i], Number(m[1]));
+        job.rendered = done.reduce((x, y) => x + y, 0);
+        setStage(job, "Рендер кадров", 6 + (86 * job.rendered) / totalFrames);
+      }
+      if (!isProgress && pc.i === 0 && !/bundl|composition|codec|output|concurrency|getting/i.test(line))
+        log(job, line.slice(0, 300));
+    };
+    const render = (pc, receive) =>
       run(
         job,
         process.execPath,
@@ -88,72 +154,13 @@ export async function framesStage(ctx) {
             `--props=${propsPath}`, "--codec=h264", `--x264-preset=${X264_PRESET}`, "--gl=angle",
             `--concurrency=${PART_CONCURRENCY}`, `--frames=${pc.a}-${pc.b}`, "--muted", `--timeout=${timeoutMs}`,
           ],
-        (line) => {
-          const preview = pult && line.match(/^\[PREVIEW\] (\d+)$/);
-          if (preview) {
-            job.previewFile = pc.file + ".jpg";
-            job.previewFrame = Number(preview[1]);
-            return;
-          }
-          if (line.includes("[SFX]") || line.includes("[AMB]")) return noteSfx(job, line);
-          if (line.includes("[SHOT]")) {
-            const m = line.match(/\[SHOT\] ([\d.]+)/);
-            if (m) (job.shotStarts ??= new Set()).add(Number(m[1]));
-            return;
-          }
-          if (line.includes("[TEXTFIT]")) {
-            const m = line.replace(/\[[0-9;]*m/g, "").match(/\[TEXTFIT\] ([\d.]+)\|(\d+)\|(.*?)\s*$/);
-            if (m) (job.textfit ??= new Map()).set(m[3] + "@" + m[1], { t: Number(m[1]), k: Number(m[2]), text: m[3] });
-            return;
-          }
-          if (line.includes("[OVERLAP]")) {
-            const m = line.replace(/\[[0-9;]*m/g, "").match(/\[OVERLAP\] ([\d.]+)\|(.*?)\|(.*?)\s*$/);
-            // одна пара надписей приходит из нескольких кусков рендера — оставляем самый ранний момент
-            if (m) {
-              const map = (job.overlap ??= new Map()), key = [m[2], m[3]].sort().join("|"), t = Number(m[1]);
-              if (!map.has(key) || map.get(key).t > t) map.set(key, { t, a: m[2], b: m[3] });
-            }
-            return;
-          }
-          if (line.includes("[OFFFRAME]")) {
-            const m = line.replace(/\[[0-9;]*m/g, "").match(/\[OFFFRAME\] ([\d.]+)\|(.*?)\s*$/);
-            if (m) {
-              const map = (job.offframe ??= new Map()), t = Number(m[1]);
-              if (!map.has(m[2]) || map.get(m[2]).t > t) map.set(m[2], { t, text: m[2] });
-            }
-            return;
-          }
-          if (line.includes("[CLUTTER]")) return noteClutter(job, line);
-          if (line.includes("[SPARSE]")) return noteSparse(job, line);
-          if (line.includes("[CUTSHORT]") || line.includes("[LATE]")) return noteCut(job, line);
-          if (line.includes("[MAPHIDE]")) {
-            // подпись карты погашена у края кадра или над субтитрами сразу после появления (src/kit/tactical/base.tsx)
-            const m = line.replace(/\[[0-9;]*m/g, "").match(/\[MAPHIDE\] ([\d.]+)\|(.*?)\s*$/);
-            if (m && !(job.maphide ??= new Map()).has(m[2])) job.maphide.set(m[2], { t: Number(m[1]), text: m[2] });
-            return;
-          }
-          if (line.includes("[NOCLIP]")) {
-            const m = line.replace(/\[[0-9;]*m/g, "").match(/\[NOCLIP\] (.+?)\s*$/);
-            if (m) (job.noclip ??= new Set()).add(m[1]);
-            return;
-          }
-          const n = pc.b - pc.a + 1;
-          let isProgress = false;
-          for (const m of line.matchAll(/(\d+)\s*\/\s*(\d+)/g)) {
-            if (Number(m[2]) !== n) continue;
-            isProgress = true;
-            if (/encod/i.test(line)) continue;
-            done[pc.i] = Math.max(done[pc.i], Number(m[1]));
-            job.rendered = done.reduce((x, y) => x + y, 0);
-            setStage(job, "Рендер кадров", 6 + (86 * job.rendered) / totalFrames);
-          }
-          if (!isProgress && pc.i === 0 && !/bundl|composition|codec|output|concurrency|getting/i.test(line))
-            log(job, line.slice(0, 300));
-        },
+        receive,
         undefined,
         pult ? { PULT_PREVIEW_FILE: pc.file + ".jpg", PULT_CHROME_PATH: chrome, PULT_TIMEOUT: String(timeoutMs), PULT_PUBLIC_DIR: publicDir, PULT_SCENE_PATH: sceneFile, X264_PRESET } : undefined,
-      ),
-    );
+      );
+    const renders = checkpoint
+      ? runCheckpointed(job, pieces, parts, checkpoint, render, onLine)
+      : pieces.map(pc => render(pc, line => onLine(pc, line)));
     try {
       await Promise.all(renders);
     } catch (e) {

@@ -1,9 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
-const url=process.env.STUDIO_BROWSER_TEST_URL;
+const base=process.env.STUDIO_BROWSER_TEST_URL;
+const url=base && new URL('/studio',base).href;
 test('Studio restores a draft that used a retired style', {skip:!url, timeout:30000}, async () => {
-  const browser = await puppeteer.launch({executablePath:'/opt/google/chrome/chrome', headless:true, args:['--no-sandbox']});
+  const browser = await puppeteer.launch({executablePath:process.env.PULT_CHROME || '/opt/google/chrome/chrome', headless:true, args:['--no-sandbox']});
   try {
     const page = await browser.newPage();
     const errors = [];
@@ -15,8 +16,10 @@ test('Studio restores a draft that used a retired style', {skip:!url, timeout:30
       sessionStorage.setItem('draft-seeded', '1');
     });
     await page.goto(url, {waitUntil:'networkidle2'});
-    assert.deepEqual(await page.$$eval('#styles .tile', tiles => tiles.map(tile => tile.dataset.id)), ['chalkgym', 'anime', 'secondlook', 'gymmotion', 'gymcomic', 'stickstory', 'chronicle', 'gainscan', ...Array.from({ length: 9 }, (_, i) => `gainscan${i + 1}`)]);
-    assert.equal(await page.$eval('#theme', input => input.value), 'chalkgym');
+    const styles = await page.evaluate(async () => (await (await fetch('/api/options')).json()).themes);
+    assert.deepEqual(await page.$$eval('#styles .tile', tiles => tiles.map(tile => tile.dataset.id)), styles.map(style => style.id));
+    assert.deepEqual(await page.$$eval('#styles [data-form="long"]', tiles => tiles.map(tile => tile.dataset.id)), ['whatif', 'ifyou', 'chronicle']);
+    assert.equal(await page.$eval('#theme', input => input.value), styles.find(s => s.contentForm !== 'long').id);
     assert.equal(await page.$eval('#format', input => input.value), '9:16');
     assert.equal(await page.$eval('#text', input => input.value), 'Keep this script.');
     assert.equal((await page.$$('#styleRecent button')).length, 1);
@@ -35,7 +38,7 @@ test('Studio restores a draft that used a retired style', {skip:!url, timeout:30
 });
 
 test('Clipseed: browser locale, live override, persistence, source values and responsive header', {skip:!url,timeout:60000},async()=>{
- const browser=await puppeteer.launch({executablePath:'/opt/google/chrome/chrome',headless:true,args:['--no-sandbox']});
+ const browser=await puppeteer.launch({executablePath:process.env.PULT_CHROME || '/opt/google/chrome/chrome',headless:true,args:['--no-sandbox']});
  try {
   for(const [locale,expected] of [['en-US','en'],['ru-RU','ru'],['es-ES','en']]){
    const context=await browser.createBrowserContext(),page=await context.newPage(),errors=[];
@@ -46,16 +49,16 @@ test('Clipseed: browser locale, live override, persistence, source values and re
    assert.equal(await page.$eval('html',e=>e.lang),expected);
    assert.equal(await page.$eval('#uiLanguageFlag',e=>e.getAttribute('src')),`/icons/flag-${expected}.svg`);
    assert.equal(await page.$eval('#uiLanguage',e=>getComputedStyle(e).opacity),'0');
-   assert.equal(await page.title(),'Clipseed — Motion Studio');
+   assert.equal(await page.title(),'Full Studio · Clipseed');
    assert.equal(await page.$('#accountConfigure'),null);
    assert.equal(await page.$eval('.studio-brand strong',e=>e.textContent),'Clipseed');
    if(locale==='en-US'){
-    assert.match(await page.$eval('.workspace-intro h1',e=>e.textContent),/Choose your workflow/);
+    assert.match(await page.$eval('.workspace-intro h1',e=>e.textContent),/Mode and style/);
     const before=await page.evaluate(()=>{document.getElementById('text').value='Мой сценарий — не переводить';document.getElementById('code').value='// Код сцены: привет';document.getElementById('title').value='Мой заголовок';return {values:values(),options:[...document.querySelectorAll('option')].map(o=>o.value)};});
     await page.select('#uiLanguage','ru');
     assert.equal(await page.$eval('#uiLanguageFlag',e=>e.getAttribute('src')),'/icons/flag-ru.svg');
     assert.equal(await page.$eval('html',e=>e.lang),'ru');
-    assert.match(await page.$eval('.workspace-intro h1',e=>e.textContent),/Конфигурация/);
+    assert.match(await page.$eval('.workspace-intro h1',e=>e.textContent),/Режим и стиль/);
     await page.select('#uiLanguage','en');
     const after=await page.evaluate(()=>({values:values(),options:[...document.querySelectorAll('option')].map(o=>o.value)}));assert.deepEqual(after,before);
     await page.evaluate(()=>{document.getElementById('plotStatus').textContent='Подключите ИИ в панели аккаунта.';});

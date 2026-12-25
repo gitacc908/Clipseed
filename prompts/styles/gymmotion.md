@@ -24,11 +24,11 @@ Each reel teaches one lesson about training or about eating for training (protei
 
 ## Pictures
 
-When the narration names a food, a drink or an object (a banana, a double cheeseburger, a shaker), the viewer sees it. Pictures are flat vector cutouts in `public/gymmotion/props`, listed in the writer's prompt. A storyboard may request up to four missing ones in `newProps`; they are drawn by `scripts/muapi_pack.py prompts/packs/gymmotion-props.json`, reviewed, and kept for later reels. A picture is one food, dish or object alone, with no people, hands or text.
+When the narration names a food, a drink or an object (a banana, a double cheeseburger, a shaker), the viewer sees it. Pictures are flat vector cutouts in `public/gymmotion/props`, listed in the writer's prompt. A storyboard may request up to four missing ones in `newProps`; Studio uses Codex image generation by default, checks each picture and keeps accepted ones for later reels. A picture is one food, dish or object alone, with no people, hands or text.
 
 ## Writing
 
-Give each shot one idea a headline can carry. Keep labels short and write them in the narration language. Every number on screen comes from the narration. Choose the cue word that carries the point of its passage. Dex's poses come from `public/gymmotion/dex/pack.json`. New poses are added with `scripts/muapi_pack.py prompts/packs/gymmotion-dex.json`.
+Give each shot one idea a headline can carry. Keep labels short and write them in the narration language. Every number on screen comes from the narration. Choose the cue word that carries the point of its passage. Dex's poses come from `public/gymmotion/dex/pack.json`. New poses can be drawn from the master in Style assets.
 
 ## Field limits
 

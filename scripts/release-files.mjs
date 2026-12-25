@@ -1,7 +1,24 @@
+// Only these plates and camera manifests belong to the built-in What If sets.
+// Other drawings under public/whatif belong to the owner's last preview.
+function whatIfAsset(file) {
+  if (/^public\/whatif\/(?:lead|kitchen|suitcase)\.webp$/.test(file)) return true;
+  const prefix = 'public/whatif/v2/';
+  if (!file.startsWith(prefix)) return false;
+  const name = file.slice(prefix.length);
+  if (/^cliff\/(?:lobby|hall|kitchen|terrace|cabin|station)[012]\.webp$/.test(name)) return true;
+  return /^(?:marks|wide|face|grip|wheels|door|track|hall|reverse|exchange|hero|sister|landing)\.json$/.test(name)
+    || /^(?:wide|face|grip|wheels)-(?:0|20)\.webp$/.test(name)
+    || /^(?:hall|reverse|exchange|hero|sister|landing)-0\.webp$/.test(name)
+    || /^door-(?:[0-9]|1[0-9]|20)\.webp$/.test(name)
+    || /^(?:track|counter)-(?:[0-9]|[12][0-9]|3[01])\.webp$/.test(name);
+}
+
 // The writer registers reusable art in these renderer-facing paths. The publisher
 // reads only committed files, so users can keep their own art in the same libraries.
 export function styleAsset(file) {
-  return /^public\/anime\/[a-z0-9][a-z0-9_-]{0,47}\/(?:rig\.json|[a-z][a-z0-9-]*\.webp|voice-[a-z0-9-]+\.flac)$/.test(file)
+  return whatIfAsset(file)
+    || file === 'public/ifyou/style.webp'
+    || /^public\/anime\/[a-z0-9][a-z0-9_-]{0,47}\/(?:rig\.json|[a-z][a-z0-9-]*\.webp|voice-[a-z0-9-]+\.flac)$/.test(file)
     || /^public\/chalkgym\/[a-z][a-z0-9-]*\.webp$/.test(file)
     || /^public\/gainscan\/[a-z0-9][a-z0-9_-]{0,47}\/[a-z][a-z0-9-]*\.png$/.test(file)
     || /^public\/(?:gymmotion|gymcomic|stickstory)\/[a-z0-9][a-z0-9_-]{0,47}\/(?:pack\.json|[a-z][a-z0-9-]*\.webp)$/.test(file)
@@ -12,6 +29,7 @@ export function styleAsset(file) {
 }
 
 export function releaseFile(file) {
+  if (file === 'DEVELOPER_NOTES.md') return true;
   if (/^(?:server|src|shared|ui|scripts|prompts|config|launcher)\//.test(file)) {
     return !file.split('/').some(part => part.startsWith('.') || part === '__pycache__');
   }

@@ -6,7 +6,7 @@ function dropZone(el, onFiles) {
   el.addEventListener("dragleave", () => el.classList.remove("over"));
   el.addEventListener("drop", (e) => { e.preventDefault(); el.classList.remove("over"); if (e.dataTransfer.files.length) onFiles(e.dataTransfer.files); });
 }
-const FIELDS = ["code","text","title","subtitle","introSeconds","voice","customVoice","rate","pitch","format","quality","fps","durationMode","durationSeconds","music","musicVolume","theme","voiceMode","chatterboxLanguage","voiceAudio","voiceTiming","lumeanTemplate","elevenVoice","sfx","sfxVolume","idea","plot","plotMode","secondLookSource","secondLookTopic","gymTopic","gymMotion","gymAnatomy","animeTopic","animeCharacter","animePalette","animeMotion","sourceLanguage","languageSource"];
+const FIELDS = ["code","text","title","subtitle","introSeconds","voice","customVoice","rate","pitch","format","quality","fps","durationMode","durationSeconds","music","musicVolume","theme","voiceMode","chatterboxLanguage","voiceAudio","voiceTiming","lumeanTemplate","elevenVoice","sfx","sfxVolume","idea","plot","plotMode","secondLookSource","secondLookTopic","longTopic","gymTopic","gymMotion","gymAnatomy","animeTopic","animeCharacter","animePalette","animeMotion","sourceLanguage","languageSource"];
 // подписи загруженных файлов своей озвучки (что показывать после перезагрузки окна)
 const vfInfo = (() => { try { return JSON.parse(localStorage.getItem("motion-voicefiles") || "{}"); } catch { return {}; } })();
 const saveVf = () => { try { localStorage.setItem("motion-voicefiles", JSON.stringify(vfInfo)); } catch {} };
@@ -97,6 +97,7 @@ const prepareSheet = () => {
 function refreshUi() {
   if (document.documentElement.dataset.tool === "audio") return refreshToolVoice();
   const th = $("theme").value;
+  $("longControls").hidden = currentCard()?.contentForm !== "long";
   $("chalkGymControls").hidden = th !== "chalkgym";
   $("secondLookPremise").hidden = $("secondLookSource").value !== "premise";
   $("secondLookControls").hidden = th !== "secondlook";
@@ -123,7 +124,7 @@ function refreshUi() {
 function activeTopic() {
   if ($("theme").value === "secondlook") return $("secondLookSource").value === "premise" ? $("secondLookTopic").value.trim() : "";
   if ($("text").value.trim()) return "";
-  const field = { chalkgym: "gymTopic", anime: "animeTopic" }[$("theme").value];
+  const field = currentCard()?.contentForm === "long" ? "longTopic" : { chalkgym: "gymTopic", anime: "animeTopic" }[$("theme").value];
   return field ? $(field).value.trim() : "";
 }
 
@@ -135,6 +136,6 @@ function writerPayload() {
 }
 
 function payload() {
-  const { secondLookSource, secondLookTopic, gymTopic, gymMotion, gymAnatomy, animeTopic, animeCharacter, animePalette, animeMotion, ...v } = values();
+  const { secondLookSource, secondLookTopic, longTopic, gymTopic, gymMotion, gymAnatomy, animeTopic, animeCharacter, animePalette, animeMotion, ...v } = values();
   return { ...v, ...(v.theme === "chalkgym" ? { gymMotion, gymAnatomy } : {}), ...(v.theme === "anime" ? { animeCharacter, animePalette, animeMotion } : {}), voice: v.customVoice.trim() || v.voice, ...languageValues() };
 }

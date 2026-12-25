@@ -5,7 +5,7 @@ import { defaultProps, type BaseProps } from "./types";
 
 const calculateMetadata: CalculateMetadataFunction<BaseProps> = async ({ props, compositionId }) => {
   const files = props.jobId && props.voiceFile ? [] : getStaticFiles();
-  const preview = compositionId === "AiScene" && !props.jobId && files.find((file) => file.name === "secondlook-preview.json");
+  const preview = compositionId === "AiScene" && !props.jobId && files.find((file) => file.name === "secondlook-preview.json" || file.name === "whatif-preview.json");
   const localVoice = files.find((file) => file.name === "voiceover.mp3")?.src;
   if (preview) {
     const saved: BaseProps = await (await fetch(preview.src)).json();

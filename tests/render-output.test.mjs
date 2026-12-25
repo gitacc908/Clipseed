@@ -14,7 +14,9 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "studio-render-output-"));
 process.env.STUDIO_RENDERS = path.join(tmp, "renders");
 const { ROOT, RENDERS } = await import("../server/config.js");
 const { RENDER_META, RENDER_SOURCES } = await import("../server/renders.js");
-const { reserveRender, stageRenderText, publishRender, discardRender } = await import("../server/render-output.js");
+const { reserveRender, stageRenderText, publishRender, discardRender, videoCleaner } = await import("../server/render-output.js");
+// The fake MP4s here are not real video; the clean-up has its own test (tests/clean-video.test.mjs).
+videoCleaner.clean = async () => {};
 const { addSources, montageSources } = await import("../server/stock.js");
 const { view } = await import("../server/queue.js");
 const { default: jobRoutes } = await import("../server/routes/jobs.js");

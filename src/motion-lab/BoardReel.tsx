@@ -5,7 +5,7 @@ import { GAINSCAN_TITLES, type GainScanStyle } from "../gainscan/family";
 
 // Gym Motion and Gym Comic reels: a read-only view of the render beside its storyboard.
 export type BoardSource = {
-  style: "gymmotion" | "gymcomic" | "stickstory" | "chronicle" | GainScanStyle;
+  style: "gymmotion" | "gymcomic" | "stickstory" | "chronicle" | "whatif" | "ifyou" | GainScanStyle;
   jobId: string;
   name: string;
   originalUrl: string;
@@ -13,9 +13,23 @@ export type BoardSource = {
   props: BaseProps;
 };
 
-const titles: Record<string, string> = { gymmotion: "Gym Motion", gymcomic: "Gym Comic", stickstory: "Stick Story", chronicle: "Chronicle", ...GAINSCAN_TITLES };
+const titles: Record<string, string> = { gymmotion: "Gym Motion", gymcomic: "Gym Comic", stickstory: "Stick Story", chronicle: "Chronicle", whatif: "What If", ifyou: "If You Were", ...GAINSCAN_TITLES };
 
 function summary(shot: Record<string, unknown>) {
+  if(shot.version===2 && Array.isArray(shot.events) && Array.isArray(shot.views)) {
+    const events=shot.events.map(e=>e.action+" on “"+e.cue.phrase+"”");
+    return { type:String(shot.place), art:shot.views.map(v=>v.angle).join(" → "), words:events, cue:undefined };
+  }
+  if (Array.isArray(shot.views) && typeof shot.place === "string") {
+    // If You Were: one line per cut, with what it frames and the words it lands on.
+    const views = shot.views as { cue?: { phrase: string }; frame?: string; place?: string; screen?: { kind: string }; cast?: { who: string; pose?: string }[]; say?: { text: string } }[];
+    return { type: shot.place || "screen", cue: undefined, words: views.map((v) => v.say && `“${v.say.text}”`).filter((w): w is string => !!w),
+      art: views.map((v) => (v.screen ? v.screen.kind + " screen" : `${v.frame ?? "wide"} ${(v.cast ?? []).map((a) => a.who + (a.pose ? " " + a.pose : "")).join(", ")}`.trim()) + (v.cue ? ` on “${v.cue.phrase}”` : "")).join(" → ") };
+  }
+  if (Array.isArray(shot.beats) && typeof shot.place === "string") {
+    const art = shot.beats.map(b => b.art ? "illustration" : b.angle + " " + b.action).join(" → ");
+    return { type: shot.place === "kitchen" ? "Kitchen" : "Location", art, words: [], cue: undefined };
+  }
   const frames = Array.isArray(shot.frames) ? (shot.frames as { framing?: string; cue?: string }[]) : null;
   const art = frames ? frames.map((f) => f.framing + (f.cue ? ` on “${f.cue}”` : "")).join(" → ") : Array.isArray(shot.art) ? shot.art.join(" + ") : shot.kind === "board" ? `${shot.board} board` : shot.clip ? `${shot.view} clip` : shot.pose;
   const card = shot.card as Record<string, unknown> | undefined, choice = shot.choice as Record<string, string> | undefined;
@@ -54,7 +68,7 @@ export function BoardReel({ source, initialTime, reels }: { source: BoardSource;
             </select>
           </label>
         </div>
-        <div className="story-workbench">
+        <div className="story-workbench" data-style={source.style}>
           <video ref={video} controls playsInline preload="metadata" src={source.originalUrl}
             onLoadedMetadata={(e) => { e.currentTarget.currentTime = initialTime; }}
             onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} />
@@ -67,6 +81,13 @@ export function BoardReel({ source, initialTime, reels }: { source: BoardSource;
                     {i + 1} · {shot?.type ?? "—"} · {segment.start.toFixed(2)}s
                   </button>
                   <p>{segment.text}</p>
+                  {props.whatIf && <div className="view-links">{props.whatIf.tracks.views.filter(v=>v.passage===i).map(v=>
+                    <button key={v.event+v.frame+v.angle} onClick={()=>{
+                      const seconds=(v.frame+0.25)/props.fps;
+                      if(video.current)video.current.currentTime=seconds;
+                      setTime(seconds);
+                    }}>{v.floorDetail?"wheels":v.angle} · {v.frame}</button>)}</div>}
+
                   {shot && <small>{[shot.art && "Art: " + shot.art, ...shot.words, shot.cue && `Reveal on “${shot.cue}”`].filter(Boolean).join(" · ")}</small>}
                 </article>
               );
