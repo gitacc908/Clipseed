@@ -1,8 +1,7 @@
-import React from "react";
-import {Badge,Cap,ink,Shadow,tr} from "../hotel-actors";
+import {Cap,ink,Shadow,tr} from "../hotel-actors";
 import {Shoe} from "../stage";
 import type {Actor,Sample} from "./sampler";
-import {abs,cos,floor,lerp,max,min,mix,PI,pulse,ramp,sin,unit,type Point} from "./blocking";
+import {floor,max,PI,pulse,ramp,sin,unit,type Point} from "./blocking";
 
 const degrees=180/PI;
 const jacket:Record<string,string>={hero:"coat",sister:"rose",mom:"rose",bram:"uniform",friend:"grape",gran:"grape"};

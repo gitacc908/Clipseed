@@ -8,7 +8,7 @@ export function rehearsal(score:Score) {
  if(cache.has(score))return cache.get(score)!;
  const parts:World[]=[];
  const rooms=new Map<string,World>();
- let present:World, past:World;
+ let present:World | undefined, past:World | undefined;
  for(const e of score.events){
    const s=e.scene;
    const prev=s.memory?past:present;
@@ -47,7 +47,14 @@ export function performanceAt(score:Score,frame:number){
  const e=events[index],start=starts[index],t=frame/fps;
  const p=unit((frame-e.start)/max(1,e.end-e.start));
  const w=play(start,e,p);
- const active=events.findLast(beat=>beat.words.length&&beat.words[0][0]<=frame&&beat.words.at(-1)![1]>=frame);
+ let active:Beat | undefined;
+ for(let i=events.length-1;i>=0;i--){
+   const beat=events[i], words=beat.words;
+   if(words.length && words[0][0]<=frame && words[words.length-1][1]>=frame){
+     active=beat;
+     break;
+   }
+ }
  const syllable=active?.words.find(([a,b])=>a<=frame&&frame<=b);
  const mouth=syllable?.length?(.22+.78*abs(sin(PI*(frame-syllable[0]+.3)/max(2,min(5,syllable[1]-syllable[0]))))):0;
  return {start,w,e,p,t,frame,fps,view,cut,voice:active?.speaker,mouth,round:syllable?.[2]??0};
@@ -70,7 +77,7 @@ export function prop(s:Sample):Point {
 // Footfalls are measured in stage distance. One foot stays at the same world
 // point while the other arcs forward. Running adds a short unsupported phase.
 function skeleton(s:Sample,side:Side){
- const {w,t,p,e}=s,a=w[side],dir=a.dir,initial=s.start[side];
+ const {w,t}=s,a=w[side],dir=a.dir,initial=s.start[side];
  const role=side==="hero"?"hero":w.scene.partner;
  const small=role==="hero"?max(0,(18-w.scene.age!)/12):w.scene.memory?.65:0;
  const scale=role==="bram"?.83:role==="gran"?.68:.768-small*.124;
@@ -111,8 +118,8 @@ export function ringTarget(w:World,dir:number,i:number){
 }
 export function actor(s:Sample,side:Side) {
  const {w,t,e,p}=s,{kit}=w.scene,pose=skeleton(s,side);
- const {a,head,tilt,role,hip,neck,scale,dir,angle,feeling}=pose;
- const b=skeleton(s,other(side)), busy=side===e.subject;
+ const {a,head,hip,neck,scale,dir,angle}=pose;
+ const b=skeleton(s,other(side));
  const objective=prop(s);
  const aim=(mode:string):Point=>mode==="floor"?[head[0]+dir*60,floor]:mode==="away"?[head[0]-dir*380,head[1]+63]:
  mode==="camera"?[head[0],head[1]]:mode==="prop"?(kit==="winch"&&e.action==="hook"?[w.bag.x,w.bag.y]:objective):

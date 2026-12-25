@@ -1,4 +1,3 @@
-import React from "react";
 import { ink, tr, Portrait, seq } from "./hotel-actors";
 import { passengers, type ScenePose } from "./hotel-pose";
 import { Bell } from "./hotel-props";

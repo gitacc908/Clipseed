@@ -1,6 +1,6 @@
 // Positions are in the vertical action plane, 320 units per metre. The director
 // owns time and intent. Only the choreography changes these coordinates.
-import type {Beat,Scene,Score,Side} from "../../../shared/whatif-ensemble.ts";
+import type {Beat,Scene,Side} from "../../../shared/whatif-ensemble.ts";
 export type Point=[number,number];
 export const floor=620, wheel:Point=[484,430], radius=139, caseHeight=172;
 export const {sin,cos,PI,abs,min,max,round}=Math;
