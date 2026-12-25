@@ -9,5 +9,17 @@
   "render": "Bold 3D cartoon mascot render",
   "motion": "A grinning cartoon gorilla coach in an orange tank top with a whistle.",
   "subject": "The cartoon gorilla coach",
-  "head": "BRUNO the gorilla's face"
+  "head": "BRUNO the gorilla's face",
+  "board": {
+    "image": "board",
+    "area": [
+      0.14,
+      0.14,
+      0.86,
+      0.635
+    ],
+    "caption": 1440,
+    "figure": "a simple bold 3D cartoon mannequin with smooth rounded mascot proportions (a smooth featureless oval head, simple shapes, no detailed anatomy), in one plain light grey",
+    "accent": "bright orange (#FF7A1A)"
+  }
 }

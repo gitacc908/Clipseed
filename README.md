@@ -14,7 +14,9 @@ The launcher starts the server on loopback and opens the browser. Its default ad
 
 ## Choose a workspace
 
-**Shorts** opens the original Studio at `/`. **Long-form** opens the local [episode editor](http://127.0.0.1:3210/long-form). Switching saves the current draft and leaves server jobs running. Each editor has its own production settings and history.
+Use the header switch to choose **Shorts** or **Long-form**. Long-form opens [Stories](http://127.0.0.1:3210/?form=long) with What If, If You Were and Chronicle. Choose [BeamNG.drive](http://127.0.0.1:3210/long-form) beside Stories for the gameplay editor. Return with **Stories** or **Shorts**.
+
+Shorts and Stories keep separate drafts, styles and output settings. They share Studio's asset manager, queue and finished library. BeamNG.drive has its own episodes, settings, templates, jobs and exports. Switching editors saves the draft and leaves jobs running.
 
 ### Produce a BeamNG.drive episode
 

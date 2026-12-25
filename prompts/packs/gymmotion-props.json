@@ -1,0 +1,191 @@
+{
+ "style": "gymmotion",
+ "character": "props",
+ "name": "Props",
+ "kind": "cutout",
+ "background": [
+  248,
+  240,
+  224
+ ],
+ "maxSize": 700,
+ "master": "banana",
+ "styleNote": "Use the reference image only for its illustration style: modern flat vector illustration for motion graphics, geometric simplified shapes, NO outlines, flat fills with one subtle shade tone, clean edges. Do not draw the banana. Draw ONE new subject alone, centered, filling about 75% of the frame, on a plain solid warm off-white background (#F8F0E0). Every part of the subject is clearly darker or more saturated than the background; white or cream parts get a light grey or tan tone. No people, no hands, no text, no numbers, no logos, no table, no floor shadow. The subject:",
+ "poses": {
+  "banana": {
+   "aspect": "1:1",
+   "description": "a ripe yellow banana",
+   "prompt": "One ripe yellow banana, slightly curved, with a small brown stem tip. Style: modern flat vector illustration for motion graphics, geometric simplified shapes, NO outlines, flat fills with one subtle shade tone, clean edges, like a premium explainer animation. Plain solid warm off-white background (#F8F0E0), no shadow, no text, centered, the banana fills about 75% of the frame."
+  },
+  "rice-chicken-plate": {
+   "aspect": "1:1",
+   "description": "a plate of white rice, grilled chicken and green vegetables",
+   "prompt": "A single round white plate holding a mound of white rice, sliced golden grilled chicken breast and bright green broccoli and beans, seen from a three-quarter top angle."
+  },
+  "double-cheeseburger": {
+   "aspect": "1:1",
+   "description": "a tall double cheeseburger with two patties and melted cheese",
+   "prompt": "A single tall double cheeseburger with a sesame bun, two brown beef patties, melted yellow cheese slices, lettuce and pickles, seen from the front."
+  },
+  "noon-sandwich": {
+   "aspect": "1:1",
+   "description": "a deli sandwich with lettuce, tomato and ham on sliced bread",
+   "prompt": "A single deli sandwich cut in half on the diagonal, with tan bread, green lettuce, red tomato and pink ham, seen from a slight three-quarter angle."
+  },
+  "toast-with-honey": {
+   "aspect": "1:1",
+   "description": "a slice of golden toast drizzled with amber honey",
+   "prompt": "A single slice of golden-brown toast with glossy amber honey drizzled across it in ribbons, seen from a slight top-down angle."
+  },
+  "protein-shaker": {
+   "aspect": "1:1",
+   "description": "A protein shaker bottle with a screw lid and flip cap, filled with a pale shake",
+   "prompt": "A single plastic protein shaker bottle with a cobalt screw lid and flip-top cap, translucent body filled with pale beige shake, front three-quarter view."
+  },
+  "white-rice-bowl": {
+   "aspect": "1:1",
+   "description": "A round bowl heaped with fluffy steamed white rice",
+   "prompt": "A single round ceramic bowl heaped with fluffy steamed white rice, simple tangerine rim, seen from a slight high angle."
+  },
+  "grilled-chicken-breast": {
+   "aspect": "1:1",
+   "description": "A palm-sized grilled chicken breast with char lines",
+   "prompt": "A single palm-sized grilled chicken breast, golden brown with dark diagonal char lines, lying flat, seen from a slight high angle."
+  },
+  "bean-burrito": {
+   "aspect": "1:1",
+   "description": "A giant bean burrito wrapped in a tortilla, cut to show beans and cheese",
+   "prompt": "A single oversized bean burrito in a soft flour tortilla, cut in half to show brown refried beans, rice and melted cheese inside, side view."
+  },
+  "gallon-water-jug": {
+   "aspect": "1:1",
+   "description": "A clear one-gallon plastic water jug with a handle, filled with water",
+   "prompt": "A large clear plastic one-gallon water jug with a built-in handle and a blue screw cap, filled with water, seen from a three-quarter front angle."
+  },
+  "bathroom-scale-solid": {
+   "aspect": "1:1",
+   "description": "A square digital bathroom scale with a solid outline, fully in frame, seen from above",
+   "prompt": "A flat vector square digital bathroom scale seen from above at a slight tilt, with a solid light-grey platform, rounded corners, a thick unbroken dark charcoal outline around all four edges, a blank dark LCD panel near the top edge and two pale grey foot pads, centered with a wide empty margin on every side so no edge or corner touches the frame, in solid flat fills only, with no texture, speckles, gradient, shadow or white border."
+  },
+  "creatine-tub": {
+   "aspect": "1:1",
+   "description": "A white creatine powder tub with the lid off and a small scoop of white powder",
+   "prompt": "A white plastic supplement tub with its lid off, filled with fine white powder, a small scoop of powder resting on top, seen from a slight three-quarter angle above, flat vector style."
+  },
+  "piggy-bank": {
+   "aspect": "1:1",
+   "description": "A pink ceramic piggy bank with a coin slot on its back",
+   "prompt": "A pink ceramic piggy bank standing on four short legs, with a dark coin slot on its back and a round snout, seen from the side at three-quarter angle, flat vector style."
+  },
+  "coffee-mug": {
+   "aspect": "1:1",
+   "description": "A ceramic mug of hot black coffee with a little steam",
+   "prompt": "A cobalt ceramic coffee mug with a handle, filled with dark black coffee, with a few soft wisps of steam rising, seen from a slight angle above, flat vector style."
+  },
+  "glass-of-water": {
+   "aspect": "1:1",
+   "description": "A clear tall drinking glass filled with plain water",
+   "prompt": "A clear tall drinking glass filled almost to the top with plain water, light highlights on the glass, seen from the front at eye level, flat vector style."
+  },
+  "half-built-brick-wall": {
+   "aspect": "1:1",
+   "description": "A half-finished red brick wall with uneven top rows and loose bricks",
+   "prompt": "A half-finished red brick wall, seen from the front, with the top rows stepped and uneven, a few loose bricks and grey mortar lines."
+  },
+  "fried-eggs-plate": {
+   "aspect": "1:1",
+   "description": "A plate with two sunny-side-up fried eggs",
+   "prompt": "A round white plate with two sunny-side-up fried eggs, glossy yellow yolks and white edges, seen from a slight top-down angle."
+  },
+  "oatmeal-bowl": {
+   "aspect": "1:1",
+   "description": "A full bowl of warm oatmeal",
+   "prompt": "A round ceramic bowl heaped with creamy beige oatmeal and a little steam, seen from a slight top-down angle."
+  },
+  "orange-juice-glass": {
+   "aspect": "1:1",
+   "description": "A small glass of orange juice",
+   "prompt": "A small short drinking glass filled with bright orange juice, seen from the front at eye level."
+  },
+  "alarm-clock": {
+   "aspect": "1:1",
+   "description": "A classic twin-bell alarm clock seen from the front",
+   "prompt": "A round red twin-bell alarm clock with a white face, black hands, two silver bells and small feet, seen from the front, flat vector style"
+  },
+  "single-bed": {
+   "aspect": "1:1",
+   "description": "A made single bed with a pillow and a folded-back blanket, seen from the side",
+   "prompt": "A single bed with a wooden frame, a white pillow and a cobalt blue blanket folded back at the top, seen from a three-quarter side angle, flat vector style"
+  },
+  "whey-tub-scoop": {
+   "aspect": "1:1",
+   "description": "A tub of whey protein powder with the lid off and a heaped scoop resting on top",
+   "prompt": "A large round tub of whey protein powder, lid off, filled with tan powder, with a heaped plastic scoop on top, seen from a slight high angle, flat vector style."
+  },
+  "rusty-folding-chair": {
+   "aspect": "1:1",
+   "description": "An old rusty metal folding chair, half-folded and creaky, seen from the side",
+   "prompt": "A single old metal folding chair, half-folded, grey steel frame with orange-brown rust patches and a worn tan seat, seen from the side."
+  },
+  "parked-car": {
+   "aspect": "1:1",
+   "description": "A compact hatchback car parked side-on, viewed from the side",
+   "prompt": "A compact cobalt-blue hatchback car parked side-on, with grey tyres, light-blue windows and silver door handles, seen straight from the side."
+  },
+  "coffee-bucket": {
+   "aspect": "1:1",
+   "description": "A metal bucket filled to the brim with black coffee, a little steam",
+   "prompt": "A grey galvanized metal bucket with a wire handle, filled to the brim with steaming black coffee, seen from a slight three-quarter angle."
+  },
+  "milkshake": {
+   "aspect": "1:1",
+   "description": "A tall diner milkshake with whipped cream, a cherry and a striped straw",
+   "prompt": "A tall fluted diner glass of thick pink milkshake topped with whipped cream, a red cherry and a red-and-white striped straw, front view."
+  },
+  "leather-belt": {
+   "aspect": "1:1",
+   "description": "A brown leather belt with a metal buckle and a row of punched holes",
+   "prompt": "A brown leather belt laid out flat in a gentle curve, with a silver metal buckle and a row of punched holes along the strap, seen from above."
+  },
+  "greek-yogurt-banana": {
+   "aspect": "1:1",
+   "description": "A bowl of thick white Greek yogurt topped with sliced banana rounds",
+   "prompt": "A round bowl of thick white Greek yogurt topped with yellow banana slices, seen from a slight three-quarter angle, in flat vector style."
+  },
+  "eggs-on-toast": {
+   "aspect": "1:1",
+   "description": "A slice of golden toast topped with two fried eggs on a small plate",
+   "prompt": "A slice of golden-brown toast topped with two sunny-side-up fried eggs with yellow yolks, on a small white plate, seen from a slight three-quarter angle, in flat vector style."
+  },
+  "tequila-shot": {
+   "aspect": "1:1",
+   "description": "A small tequila shot glass with a lime wedge beside it",
+   "prompt": "A single short shot glass filled with pale gold tequila, with a green lime wedge leaning on its base, seen from the front in flat vector style."
+  },
+  "beer-pint": {
+   "aspect": "1:1",
+   "description": "A tall pint glass of golden lager with a white foam head",
+   "prompt": "A single tall pint glass of golden lager beer with a thick white foam head and small bubbles, seen from the front."
+  },
+  "sandbag": {
+   "aspect": "1:1",
+   "description": "A heavy, lumpy khaki canvas sandbag with two handles, slumped on the floor",
+   "prompt": "A single heavy khaki canvas training sandbag with two black nylon handles, sagging and lumpy, seen from a three-quarter side angle"
+  },
+  "greek-yogurt-bowl": {
+   "aspect": "1:1",
+   "description": "A big bowl of plain thick white Greek yogurt",
+   "prompt": "A large round ceramic bowl heaped with thick plain white Greek yogurt, a smooth swirl on top, seen at a three-quarter angle."
+  },
+  "cottage-cheese-tub": {
+   "aspect": "1:1",
+   "description": "An open tub of cottage cheese with lumpy white curds",
+   "prompt": "An open round plastic tub of cottage cheese filled with lumpy white curds, with the peeled lid leaning against it, seen at a three-quarter angle."
+  },
+  "french-fries-carton": {
+   "aspect": "1:1",
+   "description": "A red carton overflowing with golden french fries",
+   "prompt": "A red paper carton overflowing with golden crispy french fries, seen from the front."
+  }
+ }
+}

@@ -38,6 +38,8 @@ async function initEmbeddedTool() {
       return;
     }
     document.documentElement.dataset.theme = e.data.theme;
+    // окно материалов каждый раз открывается на стиле, выбранном в студии
+    if (toolName === "materials") showAssetStyle(e.data.voice?.theme);
     if (toolName === "audio") {
       voiceReady = false;
       for (const id of [...voiceFields, ...voiceContext]) {
@@ -67,6 +69,7 @@ async function initEmbeddedTool() {
       mats.querySelector("summary").hidden = true;
       mount.append(mats);
       await loadAssets();
+      await initStyleAssets();
     } else {
       const o = await api("/api/options");
       fill($("voice"), o.voices, "id", "label");

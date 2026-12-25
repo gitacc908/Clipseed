@@ -10,7 +10,8 @@
 .row { justify-content: space-between; }
 .spacer, .growing { flex: 1; min-width: 0; }
 .growing { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.projects { padding: 19px 22px 12px; background: var(--card); }
+#editor .productions { margin: 13px 20px 0; }
+.projects { padding: 12px 22px 12px; background: var(--card); }
 .kicker { font-size: 10px; font-weight: 700; letter-spacing: 1.3px; color: var(--teal); text-transform: uppercase; }
 #projects { display: block; width: 100%; text-overflow: ellipsis; font-weight: 700; letter-spacing: -.55px; font-size: 19px; border: 0; padding: 2px 0; margin-left: -4px; background: var(--card); }
 #tabs { display: flex; border-bottom: 1px solid var(--line); justify-content: space-between; padding: 0 19px; background: var(--card); gap: 4px; }

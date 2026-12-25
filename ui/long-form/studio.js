@@ -776,17 +776,19 @@ $('theme').onclick = () => {
   document.documentElement.dataset.theme = next;
 };
 document.querySelectorAll('[data-icon]').forEach((el) => el.replaceWith(icon(el.dataset.icon)));
-document.querySelector('.workspaces [href="/"]').onclick = async (e) => {
-  if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-  e.preventDefault();
-  remember();
-  try {
-    await flush();
-    location.assign('/');
-  } catch (e) {
-    error(e);
-  }
-};
+for (const link of document.querySelectorAll('.workspaces a, .productions a')) {
+  link.onclick = async (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    remember();
+    try {
+      await flush();
+      location.assign(link.href);
+    } catch (e) {
+      error(e);
+    }
+  };
+}
 window.addEventListener('pagehide', remember);
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) poll();

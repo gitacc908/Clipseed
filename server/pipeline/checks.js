@@ -104,7 +104,8 @@ export async function checksStage(ctx) {
   setStage(job, "Контактный лист", 97);
   try {
     // начала сцен — из меток [SHOT] рендера (время сцены + пауза перед голосом); нет меток — склейки по смене картинки
-    const starts = [...(job.shotStarts ?? [])].map((t) => t + delayMs / 1000);
+    // (a beat reel's voice starts on its end card, so its shot marks are already in reel time)
+    const starts = [...(job.shotStarts ?? [])].map((t) => t + (ctx.beat ? 0 : delayMs / 1000));
     const times = starts.length >= 2 ? timesFromCuts(starts, duration) : await sceneTimes(job, out, duration);
     job.sheets = await metrics.measure(job, "sheets", () => sheetsAt(job, out, times), { parent: "checks" });
     job.sheetUrl = job.sheets[0];

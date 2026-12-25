@@ -1,7 +1,8 @@
 import { STYLES } from "./styles.js";
 import { num } from "./util.js";
 import { maxSeconds } from "./config.js";
-import { isGainScan as isGainScanStyle } from "./gainscan-looks.js";
+import { gainscanLook, isBeatReel, isGainScan as isGainScanStyle, isSoftCta } from "./gainscan-looks.js";
+import { gainscanCharacter, gainscanMovements } from "./gainscan-art.js";
 import { lessonsFor } from "./lessons.js";
 
 // Topic requests carry an explicit flag. Script, multipart and workout-row inputs already have narration.
@@ -30,9 +31,13 @@ const isChalkgym = (params) => params.theme === "chalkgym";
 const animeBeats = `Each spoken paragraph becomes one shot: the presenter talking or pointing, or one drawn action or object (a movement drawn as three still poses, or one still illustration), under a short headline, with an optional diagram of two or three short labels, and arrows, circles, a measured gap or a hold timer that appear on single spoken words. Give each paragraph one point such a shot can show. Movements are still poses switched on spoken words, so no shot can show how fast or how smoothly something moves: don't make speed, tempo or a slow, controlled or smooth phase the point a paragraph must show; name what can be seen instead (a position, a depth, a direction, a finished repetition, a hold on a timer). When a paragraph counts repetitions, say each count as its own word right after the repetition it counts ("Curl and lower. One. Curl and lower. Two."), and count at most a few. A shot has no tables, charts or calendars: a plan, a list or a comparison must fit two or three short labels, so give a longer list one paragraph per item.`;
 const isAnime = (params) => params.theme === "anime";
 
-export const topicGuide = `For an educational topic, first answer: what will this viewer be able to do, notice or decide after watching? Choose a moment when that knowledge makes a difference. If the author asks about a term, give it meaning by using it in that moment. Stay within their chosen topic. Audition three ways into the material, each with its next two spoken lines. For a broad topic, consider different situations or choices; for a specific one, honor the example given. Choose the opening that makes the viewer care about the outcome. Give the useful insight as soon as it makes sense. Each following beat must add evidence, change a choice, or show the result. Close when the opening promise is fulfilled. Use the author's evidence and clearly identify illustrative examples. Apply these steps privately before assigning shots. Keep supplied scripts and uploaded transcripts in their original wording.
+// A contested take is a blunt claim part of the audience will argue with in the comments. Gym styles audition three
+// of them and open on the strongest; a single take among safer openings could lose the audition every time.
+const gymTakes = `Make all three contested takes, each picking a different fight from the same lesson (a different belief, habit or comparison): a blunt claim that part of the audience will want to argue with in the comments ("Knee push-ups aren't cheating.", "You didn't run out of willpower. You ran out of carbs."), which the next lines back up. Pick a side of a real disagreement among people who train and say it without hedging; the claim must be true as the reel explains it, so never invent a belief nobody holds or overstate the evidence to get the fight. Name what the viewer feels in that moment (the stalled lift, the ego hit of going lighter, months of effort with nothing to show) so the lesson answers a frustration, not just a question. Choose the take the lesson proves most plainly as stated; if a claim is too strong to prove, rewrite it until the lesson stands behind it, and never fall back to a safe opening.`;
+const lessonGuide = (gym) => `For an educational topic, first answer: what will this viewer be able to do, notice or decide after watching? Choose a moment when that knowledge makes a difference. If the author asks about a term, give it meaning by using it in that moment. Stay within their chosen topic. Audition three ways into the material, each with its next two spoken lines. For a broad topic, consider different situations or choices; for a specific one, honor the example given. ${gym ? gymTakes : "Choose the opening that makes the viewer care about the outcome."} Give the useful insight as soon as it makes sense. Each following beat must add evidence, change a choice, or show the result. Close when the opening promise is fulfilled. Use the author's evidence and clearly identify illustrative examples. Apply these steps privately before assigning shots. Keep supplied scripts and uploaded transcripts in their original wording.
 ${gymLesson}
 ${spokenVoice}`;
+export const topicGuide = lessonGuide(false);
 
 // Stick Story is not a lesson: it is an interactive "what would you do?" story with a vote at the end.
 const storyGuide = `This reel is an interactive "what would you do?" story told to one viewer in the second person ("you"). The author's topic is a premise, a dilemma or a genre; build an original story from it. Choose the decision the viewer will be left with before drafting, and make both options tempting and costly.
@@ -49,24 +54,100 @@ Write simple, short spoken sentences, like a picture book for adults. Use dry, u
 Near the end, recap the journey as a short list of who they were at each stage ("A boy who... A student who... A king who..."). Close by returning to the opening image with what we now understand.
 Facts must be accurate. Dates, names and numbers come from the historical record; mark legends and disputed stories as such ("the story goes", "according to one account"). No invented quotes, gore or modern slang.`;
 const chronicleEdit = `Read it as a listener hearing it once, while pictures change every few seconds. Every passage must move the story forward with a new event, place or decision; cut summaries that repeat what was just shown. Keep sentences short and concrete enough to picture. Keep the storyteller's calm voice and dry humour; cut forced jokes. Check that the opening question is answered by the end, that the recap list matches the story told, and that the final line returns to the opening image. Keep every date, name and number accurate, and keep legends marked as legends.`;
+const isIfYou = params => params.theme === "ifyou";
+const isFiction = params => params.theme === "whatif" || isIfYou(params);
+// If You Were: learned from long second-person animated stories (docs/research/ifyou-reference.md): an impossible gift in
+// an ordinary life, one small lie, a cost paid by a friend, and a quiet human act that settles it.
+const ifYouGuide = `Write an original animated story told to "you", in second person and present tense, about the viewer being something impossible while trying to live an ordinary life. The author's topic is the premise; invent the people, the town and every event. Cast it with children, families, teachers and neighbours with first names.
+VOICE. A deadpan friend telling you what you did. Very short sentences, most of them 3 to 9 words. One picture per sentence: say what happens, not what it means. Follow a disaster with a flat understatement ("You get a C plus. It's the hardest thing you've ever done."). Put spoken lines in quotes, short, with "he says" or nothing. Jokes come from a huge power used for a tiny, petty purpose, and from people taking the wrong lesson from it. Nobody explains the theme.
+SHAPE. Open in the middle of the most awkward public moment, with one thing already going wrong, and state the premise as the last beat of the opening. Then: at first it's amazing, small wishes, each with a small wrong consequence. Then it gets bigger, and somebody ordinary starts to notice and writes things down. One person you love has a reason to need the truth. The lie costs them, and you say nothing for longer than you should. Something goes wrong in front of everyone, and the way out is to be seen. The big moment is answered by a small one: someone does an ordinary kind thing that has nothing to do with the power. Afterwards you repair what you broke by hand, and one early joke returns meaning something else. Finish with one short question to the viewer that the story has earned.
+A short video keeps the same turn with fewer steps: opening moment, premise, two or three wishes, the cost to one person, the choice, the small kindness, the question.
+SETUPS. Choose the ending first. Plant every object, rule and person it needs as a throwaway joke early on, and pay each off once. Give the power one clear limit or tell that others could notice. Keep track of who knows what, what is in whose hand and how many days have passed.
+FACTS. Once or twice in a long video, let a true, checkable fact make a silly thing suddenly real (what something weighs, how many there are, what happened once somewhere). Only facts you are sure of; everything else stays plainly fictional. No real people, brands, franchises, religions' figures as characters, gore or crimes to copy.
+PICTURES. Each paragraph is one place and one stretch of time, 15 to 35 words. Name things a drawing can show: a bus, a snowfall, a notebook, a crowd that goes quiet, a number on a screen, a text message. Avoid abstract sentences. No headings, chapter names, stage directions, recap, moral or subscribe line.`;
+const ifYouEdit = `Read it aloud once as a viewer who may leave at any second. Split every sentence over 14 words. Cut any sentence that explains a feeling the action already showed, and any joke that needs a second sentence to work. Check the chain: each event must happen because of the one before. Check who knows the secret, who holds which object, how many days have passed. Make sure the opening states the premise, the friend's loss is caused by your lie, the small kindness is an action and not a speech, an early joke returns changed, and the last line is one short question. Keep second person, present tense and the deadpan tone.`;
+const guideOf = params => isIfYou(params) ? ifYouGuide : fictionGuide;
+const editOf = params => isIfYou(params) ? ifYouEdit : fictionEdit;
+const fictionGuide = `Write an original second-person animated comedy in present tense. The viewer is the hero. Open inside an ordinary activity with one impossible rule. Show its first physical consequence immediately. Let the audience understand something the hero misses. Plan the final problem first, plant its solutions in funny early failures and pay them off in the same movements later. Keep recurring places and props consistent. Escalate through cause and effect, short exchanges, specific actions and reaction beats. Give a supporting character a personal reason to care. Finish the action, leave room for an honest reaction and close on a visual callback. No headings, lists, moral, franchise characters or subscription outro. Work backwards from what the ending needs us to recognize. Establish each recurring place, prop, relationship and movement before its payoff. Use one location per paragraph. Where the topic fits the registered cast, the hero is alone in the kitchen and can meet a sister in the adjoining hall. The orange suitcase can be gripped, floated, carried to the hall, handed over there in either direction, lowered and released. The kitchen fridge can swing open once when the case is raised clear. Keep the cause and effect visible in supported movements. Avoid introducing unrelated props or settings. Respect a different supplied topic.`;
+const fictionEdit = "Check ages, elapsed time, ownership of objects and who knows the secret at each point. Pay off the opening joke and every planted skill through visible actions. Trim repeated explanations. Preserve the second person and the emotional landing.";
 const isChronicle = (params) => params.theme === "chronicle";
 // The GainScan family (every variation): a short workout lesson performed by one character, closing on the GainScan app.
-const gainscanGuide = `This reel is a short workout for the GainScan app's audience. Pick one practical training goal (a muscle, a weak point, a skill, a home or gym session) and teach it through 2–4 exercises. Give each exercise its own short paragraph: name it, give one form cue the viewer can check mid-rep, and say the dose aloud when it helps (for example "three sets of twelve"). An opening paragraph may hook with the payoff or the common mistake.`;
+const gainscanGuide = `This reel is a short workout for the GainScan app's audience. Pick one practical training goal (a muscle, a weak point, a skill, a home or gym session) and teach it through 2–4 exercises. Give each exercise its own short paragraph: name it, give one form cue the viewer can check mid-rep, and say the dose aloud when it helps (for example "three sets of twelve"). Open with a hook paragraph of one line, about 8–12 words (3–4 seconds aloud), that names the payoff or the common mistake: the reel opens on its most striking exercise with a body scan locking onto the trained muscle, so the hook can point at that muscle or the result.`;
+// Wan animates plain, well-known movements well and turns a fine variant back into the common exercise: across the
+// clip library (2026-12-11) a partial and a lean-away lateral raise, a floor pullover and a Romanian deadlift all came out
+// as another exercise after every try, each try costing minutes. So the lesson is built from moves it can show.
+const gainscanMoves = ` Every exercise is shown by an animated clip, and the animator gets plain, well-known movements right and fine variants wrong. Build the lesson from standard exercises with one big, obvious movement: squats, split squats, lunges, step-ups, glute bridges and hip thrusts, push-ups, rows, overhead presses, standard lateral raises, kettlebell swings, band pull-aparts and face pulls. Leave out exercises that differ from a common one only in range, lean or tempo (partial, bottom-half, lean-away, pause or one-and-a-half-rep versions), pullovers, skull-crushers, and Romanian deadlifts and upright rows (they came out as squats and lateral raises) unless the movement library below has a finished clip of one. When the lesson needs such a detail, name the plain exercise and give the detail as the form cue.`;
 const isGainScan = (params) => isGainScanStyle(params.theme);
+// The character's movement library (server/gainscan-art.js): a lesson that uses one of its movements plays the
+// finished clip, so the reel is ready minutes sooner. The names only; the storyboard writer matches the clips.
+function gainscanLibrary(params) {
+  const names = [...new Set(gainscanMovements(gainscanLook(params.theme).character).map((m) => m.exercise))];
+  return names.length ? ` Finished clips of these movements already exist for this reel's character: ${names.join(", ")}. Where one of them serves the lesson as well as a new exercise would, teach it under that name with the same equipment: it needs no new animation. The lesson comes first: never bend the goal to fit the list, and add other exercises whenever the topic needs them.` : "";
+}
+// A beat variation (server/pipeline/beat.js) is cut to its soundtrack: the demos are silent and only the last line is
+// spoken, so its paragraphs are on-screen notes and its hook is a title read with the sound off.
+const isBeat = (params) => isBeatReel(params.theme);
+const gainscanBeatGuide = `This reel is a fast-paced workout demo for the GainScan app, cut to a fast beat: each exercise clip plays for about three and a half seconds to music and nobody speaks until the closing line. Pick one practical training goal (a muscle, a weak point, a skill, a home or gym session) and show it through 5–6 exercises. Write one short paragraph per exercise: its name, one form cue, and the sets and reps (for example "three sets of twelve"). These paragraphs are never read aloud; the exercise name and the sets × reps appear on screen, so keep each to one or two short sentences, and ignore advice about how they sound aloud. Open with a hook paragraph of 2–6 words that becomes the on-screen title over the opening clip, and must land read in one second with the sound off: a concrete payoff, often with a number ("Bigger arms in 5 moves"), a call-out ("Stop skipping rear delts") or a challenge ("Can you do all 6?"). The reel opens on its most striking exercise while a body scan locks onto the trained muscle.`;
+// A character with a board (server/gainscan-art.js) can show an explanation on it instead of a clip.
+const hasBoard = (params) => isGainScan(params) && !!gainscanCharacter(gainscanLook(params.theme).character).board;
+const gainscanBoard = (params) => hasBoard(params)
+  ? " A paragraph in the middle (never the first or the last) may explain instead of naming an exercise, when it helps the viewer: which muscle does the work, a common mistake against its fix, how often to train in a week, a setup checklist of two or three cues, why the exercise works, what leads to what, or one fact or number to remember. The coach appears only to demonstrate exercises; an explaining paragraph is shown as an explainer board with text, arrows or a muscle chart instead, so keep it short and concrete, one point per paragraph, and keep most paragraphs exercises." : "";
+// Gym Motion teaches training and nutrition: a 3–4 second hook, then one lesson the whole reel serves.
+const motionGuide = `This reel teaches ONE lesson about training or about eating for training. Nutrition is as welcome as the gym: protein across the day, what to eat before and after a session, calories for gaining or leaning out, hydration, building a plate, simple meal prep, reading a label, supplements that are worth it or not. For an open brief, pick either side; follow the author's topic when supplied.
+Before writing, put the lesson in one plain sentence the viewer could repeat to a friend ("Eat protein at every meal, not just dinner."). Every paragraph serves that sentence: the hook raises it, the middle gives the reason and the number or cue that makes it usable, and the last paragraph says it as the one thing to do at the next meal or session. A second tip, however good, belongs in another reel: leave it out.
+The FIRST paragraph is the hook: one line of 8–12 words (3–4 seconds aloud) that names the mistake, the payoff or a number that sounds wrong, in the viewer's own situation ("You're eating enough protein. You're just eating it all at dinner."). No greeting, no "in this video", no question the viewer can answer with "no".
+Each paragraph becomes one motion-graphics shot: a poster headline with the coach, one big number, two or three bars compared, a checklist of two to four items, a seven-day plan, count blocks for a timed phase, a myth struck out for the fact, or pictures of the foods named. Give each paragraph one point such a shot can show, and say aloud every number the screen should show. A shot can also show pictures of up to three foods or objects, each appearing as it is named, so name concrete things the viewer can picture ("a banana", "toast with honey", "a double cheeseburger") rather than categories ("fast carbs", "junk food").
+For nutrition, use well-established general guidance and everyday amounts (grams, a palm, a plate, a glass), say it is a starting point when needs vary, and make no medical, weight-loss or guaranteed-result promise. Never present a supplement as required.`;
+const isMotion = (params) => params.theme === "gymmotion";
+const motionEdit = `This reel teaches one lesson about training or nutrition. Name that lesson in one sentence, then cut or rewrite any paragraph that teaches something else. Keep the first paragraph a single hook line of 8–12 words, and make the last paragraph say the lesson as one action the viewer can take at their next meal or session.`;
+// A hook of at most this many words is spoken in about four seconds.
+const HOOK_WORDS = 14;
+const spacedWords = (language) => !/^(ja|zh|ko|th|lo|km|my)(-|$)/i.test(language);
+// A narrated GainScan reel stages its hook over that line (the freeze, the scan and the title), so it is held to the same length.
+// A look with `hookWords` (a slow voice) holds the hook to one sentence of that many words.
+const hookWords = (params) => (isGainScan(params) && !isBeat(params) && gainscanLook(params.theme).hookWords) || 0;
+const shortHook = (params) => hookWords(params)
+  ? ` For this coach's slow, deep voice the hook is ONE sentence of 6–${hookWords(params)} words, so it lasts 3–4 seconds aloud: a second sentence adds a pause that runs it past four.` : "";
+function checkHook(params, beats, language) {
+  if (!(isMotion(params) || (isGainScan(params) && !isBeat(params))) || !spacedWords(language)) return;
+  const count = words(beats[0]).length;
+  const limit = hookWords(params);
+  if (limit && (count > limit || /[.!?…]["'”’)]*\s+\S/u.test(beats[0].trim())))
+    throw Error(`The first paragraph is the hook: ONE sentence of 6–${limit} words (3–4 seconds aloud in this coach's slow voice). It has ${count} words${count > limit ? "" : " in more than one sentence"}; say it in one short sentence and move the rest into the next paragraph.`);
+  if (count > HOOK_WORDS) throw Error(`The first paragraph is the hook: one line of 8–12 words (3–4 seconds aloud). It has ${count} words; move the rest into the next paragraph.`);
+}
+// A beat reel's only spoken line is its closing CTA: one short, plain sentence (gainscanClose). A two-sentence,
+// 25-word line with wordplay came back despite the brief (2026-12-11), so it is checked.
+const CLOSE_WORDS = 14;
+function checkClose(params, beats, language) {
+  if (!isBeat(params) || noCta(params) || !spacedWords(language)) return;
+  const line = beats[beats.length - 1].trim(), count = words(line).length;
+  if (count > CLOSE_WORDS || /[.!?…]["'”’)]*\s+\S/u.test(line) || !/gainscan/i.test(line))
+    throw Error(`The last paragraph is the only spoken line: ONE short, plain sentence of 6–12 everyday words that ends on GainScan (e.g. "Track every set and watch your progress with GainScan."). It has ${count} words${count > CLOSE_WORDS ? "" : /gainscan/i.test(line) ? " in more than one sentence" : " and does not name GainScan"}.`);
+}
 // gainscanCta: false makes a plain educational reel: no GainScan pitch, the last paragraph is a takeaway instead.
 const noCta = (params) => isGainScan(params) && params.gainscanCta === false;
-const gainscanClose = (params) => noCta(params)
+// A soft close (look.softCta): the coach passes on a habit, and the app is only where he keeps it.
+const SOFT_CLOSE = "The LAST paragraph is a soft close in the coach's own voice, never a pitch: one or two short sentences (12–22 words, 4–6 seconds). First the takeaway or how to progress next session, then, in passing, that the coach logs these sets in GainScan so there is a number to beat next time. It is a habit shared, not an ad: do not tell the viewer to download, try, get, install or check out anything, and leave out \"free\", \"link\", \"today\" and \"now\". Name GainScan once. Never promise medical, body-fat or guaranteed results.";
+const softClose = (params) => isGainScan(params) && !isBeat(params) && !noCta(params) && isSoftCta(params.theme);
+const gainscanClose = (params) => softClose(params) ? SOFT_CLOSE : isBeat(params) && !noCta(params)
+  ? "The LAST paragraph is the only line spoken aloud, over the closing GainScan card: one short, plain sentence (6–12 words, about 3 seconds) that a viewer gets at once, about tracking progress with GainScan, ending on GainScan. Use everyday words: no metaphors, riddles or wordplay. Write a fresh one for each reel. Never promise medical, body-fat or guaranteed results."
+  : noCta(params)
   ? "The LAST paragraph is a short takeaway the viewer can act on (a one-line recap, how to progress, or what to try next session). Do not mention GainScan or any app, and add no call to action."
   : "The LAST paragraph is always a short call to action for GainScan: tracking those sets and scanning progress photos shows whether the plan is working. Keep it to one or two sentences and never promise medical, body-fat or guaranteed results.";
 
 const examples = {
-  gainscanLesson: "Open with the payoff or the mistake in one line. Then one paragraph per exercise: name it, one cue to check mid-rep, and the sets and reps aloud. Close with one line the viewer can take into their next session.",
-  gainscan: "Open with the payoff or the mistake in one line. Then one paragraph per exercise: name it, one cue to check mid-rep, and the sets and reps aloud. Close with GainScan: log the sets, scan your progress and see what changed.",
+  gainscanBeat: "A title, one short on-screen note per exercise, then the only spoken line. For example: \"Bigger glutes in 3 moves.\" / \"Banded glute bridge. Drive through your heels. Three sets of fifteen.\" / … / \"Track every set and watch your progress with GainScan.\" Write your own closing line; another in that spirit: \"Log your workouts and see yourself grow in GainScan.\"",
+  gainscanLesson: "Open with the payoff or the mistake in one line of 8–12 words. Then one paragraph per exercise: name it, one cue to check mid-rep, and the sets and reps aloud. Close with one line the viewer can take into their next session.",
+  gainscanSoft: "Open with the payoff or the mistake in one short sentence of 6–8 words. Then one paragraph per exercise: name it, one cue to check mid-rep, and the sets and reps aloud. Close the way a coach would on the way out, for example: \"Add one rep next week. I log every set in GainScan, so I always know the number to beat.\" Write your own close; do not reuse this one.",
+  gainscan: "Open with the payoff or the mistake in one line of 8–12 words. Then one paragraph per exercise: name it, one cue to check mid-rep, and the sets and reps aloud. Close with GainScan: log the sets, scan your progress and see what changed.",
   stickstory: "Open on the find, the offer or the mistake, with its exact amount or time. Give the reality check next, then the twist, then the choice.",
+  whatif: "Your shadow is three seconds ahead of you. It ducks. You keep walking.",
+  ifyou: "The whole gym is staring at you. The ball is still in the air. It has been in the air for nine seconds. Your best friend looks at it. He looks at you. \"Dude,\" he says. You are eleven years old. You can stop time. And you were trying so hard to lose.",
   chronicle: "There is a throne at the centre of the world, and on it sits a man in a metal mask. He could fix his scarred face with a single thought, but he hasn't. To understand why, we have to go back to a tent in the mountains, and a boy named Victor.",
   chalkgym: "Give the viewer something concrete to follow. A weekly calendar can show where a second session fits; two bodyweight variations can illustrate a progression; a side view can show what a form cue changes. Choose what fits this lesson.",
   anime: "Open with a punchy hook: a bold claim, a common mistake or a surprising concrete example, never a greeting. Follow with the twist most people miss, then a payoff the viewer can try today. Keep the energy of an anime sensei who loves this stuff. Give the presenter something to figure out, choose or accomplish on screen. Speak in first person when describing their own actions. Let an aside grow out of what just happened. A direct observation can be a stronger opening than asking the viewer a question.",
-  gymmotion: "Give the viewer one decision or cue they can use in their next set. Favor a concrete number from the plan, a before/after comparison, or a cue they can check mid-rep. Keep each beat to one idea that a headline can carry.",
+  gymmotion: "Hook in one line of 8–12 words: the mistake, the payoff or a number that sounds wrong. Then the reason, then the number, comparison or cue that makes it usable, one idea a headline can carry per paragraph. Close on the same lesson as one action for the next meal or session.",
   gymcomic: "Let the coach talk like a gruff, funny manga sensei: a blunt challenge in the opening line, a demonstration, then the payoff the viewer can try today. Make it funny as well as useful: two or three jokes that come from the lesson itself, such as an absurd comparison for the mistake, Sensei roasting himself, or a deadpan aside. Keep every cue and number accurate, and end on a fresh punchline or callback rather than a recap.",
   lesson: "Open with a phrase whose meaning changes in context. Let the learner try the distinction and resolve the original example.",
   stickman: "Start in the middle of a character's predicament. Let the next action reveal the consequence.",
@@ -79,6 +160,18 @@ const examples = {
 // At the reference English voice's +8% setting, about 220 words including beat pauses fills a minute.
 export function spokenLength({theme, rate, durationMode, durationSeconds, durationInSeconds}) {
   // Chronicle is long-form: the chosen length (default 3 minutes) at a storyteller's ~155 words a minute, ~30 words a passage.
+  if (theme === "whatif") {
+    const seconds = durationMode === "manual" ? num(durationSeconds ?? durationInSeconds, 30, maxSeconds(theme), 90) : 90;
+    const target = Math.round(195 * seconds / 60);
+    return { manual:true, seconds, target, min:Math.round(target*.88), max:Math.round(target*1.12),
+      minBeats:Math.ceil(target/38), maxBeats:Math.ceil(target/19) };
+  }
+  if (theme === "ifyou") {
+    // Fast, clipped sentences: about 155 words a minute with the pauses between them, a passage every 8–10 seconds.
+    const seconds = durationMode === "manual" ? num(durationSeconds ?? durationInSeconds, 30, maxSeconds(theme), 90) : 90;
+    const target = Math.round(155 * seconds / 60);
+    return { manual: true, seconds, target, min: Math.round(target * 0.88), max: Math.round(target * 1.12), minBeats: Math.ceil(target / 38), maxBeats: Math.ceil(target / 16) };
+  }
   if (theme === "chronicle") {
     const manual = durationMode === "manual";
     const seconds = manual ? num(durationSeconds ?? durationInSeconds, 30, maxSeconds("chronicle"), 180) : 180;
@@ -95,6 +188,8 @@ export function spokenLength({theme, rate, durationMode, durationSeconds, durati
   const minBeats = manual ? Math.max(1, Math.round(seconds / 10)) : 1;
   const maxBeats = Math.max(3, Math.round(seconds / 5));
   // Every GainScan variation animates one clip per paragraph: keep it to a short reel of up to six clips.
+  // A beat reel speaks only its closing line: a title, 5–6 short on-screen notes and the line (a reel of about 35 seconds).
+  if (isBeatReel(theme) && !manual) return { manual, seconds: 35, minBeats: 7, maxBeats: 8, target: 100, min: 0, max: 130 };
   if (isGainScanStyle(theme) && !manual) return { manual, seconds: 30, minBeats: 3, maxBeats: 6, target: 100, min: 0, max: 120 };
   return { manual, seconds, minBeats, maxBeats, target: center, min: manual ? Math.round(center * 0.88) : 0, max: Math.round(center * 1.12) };
 }
@@ -104,6 +199,12 @@ function lengthNote(length, language) {
   const words = `Aim for ${length.target} spoken words total (allowed ${length.min}–${length.max}).`;
   return `Write ${length.minBeats}–${length.maxBeats} single-line spoken paragraphs for roughly ${length.seconds} seconds at the selected pace. ${/^en(?:-|$)/i.test(language) ? words : language === "auto" ? "For English: " + words : ""}`;
 }
+// A gym lesson reel of 40 seconds or more gave its answer by the third line and ran on as a list (seen 2026-12-11), so
+// it opens a second question once the first is answered. The 30-second GainScan reels have no room for one.
+// The gym lesson styles always open on a contested take: all three auditioned openings are takes.
+const opensOnTake = (params) => isGainScan(params) || isChalkgym(params) || isAnime(params) || isMotion(params) || params.theme === "gymcomic";
+const needsRehook = (params, length) => opensOnTake(params) && !isGainScan(params) && length.seconds >= 40;
+const rehook = "Keep one question open until the last paragraph. As soon as the opening question is answered, raise the next one from the same lesson in the same breath or the next line (the catch, the exception, what goes wrong when it is overdone, a mishap of the presenter's own: \"Ask me how I know.\") and pay it off before the close. Never follow the answer with a plain list of tips.";
 // The style's writing rules, shared by the draft and the script duel's judge.
 // Words that no scene of this style could show in earlier reels (prompts/lessons); empty until the final check rejected some.
 const learnedWords = (params) => {
@@ -111,7 +212,9 @@ const learnedWords = (params) => {
   return rules.length ? "\nEarlier reels in this style failed their final check because no scene could show these words; write around them: " + rules.join(" ") : "";
 };
 export function writerGuide(params) {
-  return (isChronicle(params) ? chronicleGuide : isStory(params) ? storyGuide : isGainScan(params) ? topicGuide + "\n" + gainscanGuide + " " + gainscanClose(params) : isChalkgym(params) ? topicGuide + "\n" + chalkgymBeats : isAnime(params) ? topicGuide + "\n" + animeBeats : topicGuide) + learnedWords(params);
+  const guide = lessonGuide(opensOnTake(params));
+  if (isFiction(params)) return guideOf(params) + learnedWords(params);
+  return (isChronicle(params) ? chronicleGuide : isStory(params) ? storyGuide : isGainScan(params) ? guide + "\n" + (isBeat(params) ? gainscanBeatGuide : gainscanGuide + shortHook(params)) + gainscanMoves + gainscanLibrary(params) + gainscanBoard(params) + " " + gainscanClose(params) : isChalkgym(params) ? guide + "\n" + chalkgymBeats : isAnime(params) ? guide + "\n" + animeBeats : isMotion(params) ? guide + "\n" + motionGuide : guide) + learnedWords(params);
 }
 export function writingContext(params) {
   return JSON.stringify({ topic: params.text.trim(), direction: String(params.idea || "").slice(0,1500),
@@ -125,20 +228,20 @@ function narrationLanguage(params) {
 
 function draftPrompt(params, length) {
   const language = narrationLanguage(params);
-  return `Write original spoken copy for a ${isChronicle(params) ? "long-form YouTube video" : "reel"}. ${writerGuide(params)}
+  return `Write original spoken copy for a ${isFiction(params) || isChronicle(params) ? "long-form YouTube video" : "reel"}. ${writerGuide(params)}
 Narration language: ${language === "auto" ? "match the topic" : language}. Report the primary narration language as its ISO code.
 ${params.theme === "lesson" ? `Tag the target-language speech exactly as {${params.langTarget || "ar"}: phrase}. Use the selected native language for the explanation.` : ""}
 Match the author's niche, evidence and tone. Comedy can pay off a setup, a mystery can reveal an answer, and a lesson can demonstrate a decision. Avoid invented statistics, studies and quotes. Choose your own wording.
-Style example: ${examples[noCta(params) ? "gainscanLesson" : isGainScan(params) ? "gainscan" : params.theme] || examples[STYLES[0].id]}
+Style example: ${examples[noCta(params) ? "gainscanLesson" : softClose(params) ? "gainscanSoft" : isBeat(params) ? "gainscanBeat" : isGainScan(params) ? "gainscan" : params.theme] || examples[STYLES[0].id]}
 Give someone scrolling a specific reason to listen in the first line: a guess they can make, a detail that looks wrong, or a consequence they want explained. Deliver a clue in the next breath. Skip greetings, generic suspense and automatic calls to action${isStory(params) ? " other than the closing vote" : isGainScan(params) && !noCta(params) ? " other than the closing GainScan line" : ""}.
-${lengthNote(length, language)}
-Return JSON {"language":"ISO code","brief":{"viewer":"...","decision":"question, tension or choice","detail":"...","payoff":"..."},"openings":[["first line","next line","third line"],["...","...","..."],["...","...","..."]],"choice":1,"reason":"why this progression wins","beats":["..."]}. Begin the draft with the chosen three lines verbatim in order. choice is 1–3.
+${needsRehook(params, length) ? rehook + "\n" : ""}${lengthNote(length, language)}
+Return JSON {"language":"ISO code","brief":{"viewer":"...","decision":"question, tension or choice","detail":"...","payoff":"..."},"openings":[["first line","next line","third line"],["...","...","..."],["...","...","..."]],"choice":1,"reason":"why this progression wins, in one or two sentences","beats":["..."]}. Begin the draft with the chosen three lines verbatim in order. choice is 1–3.
 Author input: ${writingContext(params)}`;
 }
 
 function editPrompt(params, draft, length) {
-  return `Edit this ${draft.language} reel aloud on the page for sustained attention. Keep the language, teaching tags, tone and specific promise of the selected opening. The first line must make sense cold and the next two lines must deliver a clue. Name the question this particular topic asks. Check each beat against it. Find the earliest skippable sentence, quote it as "cut" and remove or rewrite it. Keep the facts grounded, show the payoff, then stop. If the topic asks what to record, give the completed entry. If it asks how to compare, show what the matched comparison reveals. Let a mystery finish on its reveal, a comparison on the difference, a joke on its punchline. Keep headings, directions and editorial notes out of the spoken paragraphs.
-${isChronicle(params) ? chronicleEdit : isStory(params) ? storyEdit : spokenVoice + "\n" + gymLesson + (isGainScan(params) ? "\nKeep one exercise per paragraph with its spoken sets and reps, and " + (noCta(params) ? "end on the practical takeaway with no mention of GainScan or any app." : "keep the closing GainScan call to action as the last paragraph.") : "") + (isChalkgym(params) ? "\n" + chalkgymBeats : "")}${learnedWords(params)}
+  return `Edit this ${draft.language} reel aloud on the page for sustained attention. Keep the language, teaching tags, tone and specific promise of the selected opening. The first line must make sense cold and the next two lines must deliver a clue. Name the question this particular topic asks. Check each beat against it. Find the earliest skippable sentence, quote it as "cut" and remove or rewrite it.${needsRehook(params, length) ? " Find the line where the opening question is answered: if nothing after it gives a reason to keep watching, open a second question from the same lesson there and answer it before the close." : ""}${opensOnTake(params) ? " The opening is a contested take: keep it blunt and make sure the copy proves it as stated; soften the claim only where the facts require it." : ""} Keep the facts grounded, show the payoff, then stop. If the topic asks what to record, give the completed entry. If it asks how to compare, show what the matched comparison reveals. Let a mystery finish on its reveal, a comparison on the difference, a joke on its punchline. Keep headings, directions and editorial notes out of the spoken paragraphs.
+${isFiction(params) ? editOf(params) : isChronicle(params) ? chronicleEdit : isStory(params) ? storyEdit : spokenVoice + "\n" + gymLesson + (isGainScan(params) ? "\nKeep one exercise per paragraph with its spoken sets and reps" + (hasBoard(params) ? " (a paragraph that explains without an exercise may stay)" : "") + ", and " + (noCta(params) ? "end on the practical takeaway with no mention of GainScan or any app." : (isBeat(params) ? "keep the closing GainScan line as the last paragraph: it is the only one spoken, so make it land; the other paragraphs are short on-screen notes and the first is a 2–6 word title." : softClose(params) ? "keep the last paragraph a soft close: the takeaway, then a passing mention that the coach logs the sets in GainScan, with no instruction to download or try anything." : "keep the closing GainScan call to action as the last paragraph.")) : "") + (isChalkgym(params) ? "\n" + chalkgymBeats : "") + (isMotion(params) ? "\n" + motionEdit : "")}${learnedWords(params)}
 Read the lines as a listener hearing them once. Replace stiff explanations with something the presenter would actually say. Keep a joke if it sharpens the observation or makes the reveal land. Cut an interchangeable quip, forced slang, or a second explanation of the punchline. Preserve the speaker's point of view.
 For a lesson, read the answer as the viewer: what could I do or recognize now, and when would it help me? Check how the presenter knows the answer. If a record is missing a detail, an object seen later cannot establish what happened earlier. Show where the missing evidence comes from, or let the presenter acknowledge the uncertainty and fix what they do next time. Cut repeated questions, definitions or demonstrations once the point is clear. Keep an example that lets the listener apply the answer. For other genres identify what the audience discovers or experiences.
 Return JSON {"cut":"exact words from the draft","payoff":"the specific thing the audience learns or discovers","evidence":"a short verbatim quote from your final spoken copy that delivers it","beats":["final spoken paragraph","..."]}. ${lengthNote(length, draft.language)}
@@ -165,7 +268,9 @@ function readDraft(data, language, length) {
       !data.openings.every(lines => Array.isArray(lines) && lines.length === 3 && lines.every(phrase)) ||
       new Set(data.openings.map(lines => words(lines[0].toLowerCase()).join(" "))).size !== 3)
     throw Error("Supply three distinct opening lines, each with its two spoken continuation lines.");
-  if (![1,2,3].includes(data.choice) || !phrase(data.reason)) throw Error("Choose opening 1, 2 or 3 and explain why.");
+  if (![1,2,3].includes(data.choice)) throw Error("Choose opening 1, 2 or 3 and explain why.");
+  // A long reason was sent back three times as "choose an opening" and failed the script (2026-12-11): say what is wrong.
+  if (!phrase(data.reason)) throw Error("Give the reason for the chosen opening as one line of up to 500 characters.");
   const beats = readBeats(data.beats, length);
   const align = text => /^(ja|zh)(-|$)/i.test(data.language) ? text.replace(/\s/g, "") : normalize(text);
   if (!align(beats.join(" ")).startsWith(align(data.openings[data.choice-1].join(" "))))
@@ -214,6 +319,11 @@ export function chapterPlan(length) {
 
 function outlinePrompt(params, length, plan) {
   const language = narrationLanguage(params);
+  if (isFiction(params)) return `Plan an original animated story in ${plan.chapters} chapters of about ${plan.words} spoken words each. ${guideOf(params)}
+Language: ${language === "auto" ? "match the topic" : language}. Use chapter numbers starting at 1.
+Plan two to four callbacks across chapters. Include exact props, locations, the supporting cast and what changes in each chapter. Give each chapter a short internal title of at most 32 characters. Keep covers within 400 characters and ends within 160. The last chapter resolves the story.
+Return JSON only: {"language":"ISO code","question":"central story question","promise":"the first 30 seconds","loops":[{"question":"what the joke sets up","opens":1,"pays":${plan.chapters}}],"chapters":[{"title":"...","covers":"...","ends":"..."}]}.
+Author input: ${writingContext(params)}`;
   return `Plan a long-form narrated YouTube video of about ${Math.round(length.seconds / 60)} minutes (${length.target} spoken words) as ${plan.chapters} chapters of about ${plan.words} words each. ${chronicleGuide}
 Narration language: ${language === "auto" ? "match the topic" : language}. Report it as an ISO code.
 Chapter 1 is the cold open: the striking image or contradiction and the question, then the turn back to the beginning and the first steps of the story. The middle chapters follow the story in order, one life stage, era or turning point each, and each ends on a small hook that pulls into the next. The last chapter tells the ending, then the recap list and the return to the opening image.
@@ -242,6 +352,12 @@ function readOutline(data, language, plan) {
 
 function chapterPrompt(params, outline, i, plan) {
   const n = outline.chapters.length, ch = outline.chapters[i];
+  if (isFiction(params)) return `Write only chapter ${i+1} of ${n} in ${outline.language} from this outline. ${guideOf(params)}
+${i===0 ? isIfYou(params) ? "Start in the middle of the opening moment." : "Start with the first physical surprise." : "Continue from the previous chapter without a recap."}
+${i===n-1 ? "Finish the story." : "Stop exactly at this chapter's ending. Save later reveals."}
+Write ${plan.minPassages}–${plan.maxPassages} single-line spoken paragraphs, ${plan.minWords}–${plan.maxWords} words total in English or equivalent in the requested language. No chapter titles. Return JSON only: {"beats":["passage","..."]}.
+Author: ${writingContext(params)}
+Outline: ${JSON.stringify(outline)}`;
   const role = i === 0 ? "This is the opening chapter: begin cold with the striking image or contradiction and the question, then turn back to the beginning."
     : i === n - 1 ? "This is the last chapter: tell the ending, then the recap list of who they were at each stage, and close on the opening image with what we now understand."
     : "Pick up exactly where the previous chapter ended, without recapping it or greeting the listener again.";
@@ -262,7 +378,11 @@ Return JSON only: {"beats":["passage","..."]}`;
 }
 
 // One read of the whole script, as a viewer: rewrite only the passages that lose attention or join chapters badly.
-function doctorPrompt(outline, passages, marks, length) {
+function doctorPrompt(outline, passages, marks, length, params) {
+  if (isFiction(params)) return `Edit this animated story in ${outline.language}. ${editOf(params)} Check the joins from the outline. Rewrite only the passages that need it. Use one-based numbers, up to 20 replacements, each a single line with similar length.
+Return JSON only: {"verdict":"...","fixes":[{"n":1,"text":"rewritten passage"}]}.
+Outline: ${JSON.stringify(outline)}
+Script: ${JSON.stringify(passages.map((text,k)=>({n:k+1,text})))}`;
   return `You are the script editor of a long-form narrated YouTube history video. Read the whole script once as a viewer who could click away at any moment.
 ${chronicleGuide}
 ${retention}
@@ -297,7 +417,7 @@ async function inBatches(items, size, fn) {
   return out;
 }
 
-async function writeChronicleLong(params, ask, length, onRetry) {
+async function writeLongNarration(params, ask, length, onRetry) {
   const plan = chapterPlan(length);
   const outline = await readStage(outlinePrompt(params, length, plan), "Chapter outline", ask, (d) => readOutline(d, narrationLanguage(params), plan), onRetry);
   const english = /^en(?:-|$)/i.test(outline.language);
@@ -313,7 +433,7 @@ async function writeChronicleLong(params, ask, length, onRetry) {
   let at = 0;
   chapters.forEach((beats, i) => { marks.push({ title: outline.chapters[i].title, at }); at += beats.length; });
   let all = chapters.flat();
-  const doctor = await readStage(doctorPrompt(outline, all, marks, length), "Script doctor", ask, (d) => applyFixes(d, all, length, english), onRetry);
+  const doctor = await readStage(doctorPrompt(outline, all, marks, length, params), "Script doctor", ask, (d) => applyFixes(d, all, length, english), onRetry);
   all = doctor.passages;
   return { text: all.join("\n\n"), scriptNotes: `${doctor.fixed} passages rewritten. ${doctor.verdict}`.trim(), sourceLanguage: outline.language, audiencePayoff: outline.question, chapters: marks };
 }
@@ -321,10 +441,17 @@ async function writeChronicleLong(params, ask, length, onRetry) {
 export async function writeTopicNarration(params, ask, onRetry) {
   validateTopic(params);
   const length = spokenLength(params);
-  if (isChronicle(params) && length.seconds > LONG_FORM_SECONDS) return writeChronicleLong(params, ask, length, onRetry);
-  const draft = await readStage(draftPrompt(params, length), "Hook audition", ask, data => readDraft(data, narrationLanguage(params), length), onRetry);
+  if ((isFiction(params) || isChronicle(params)) && length.seconds > LONG_FORM_SECONDS) return writeLongNarration(params, ask, length, onRetry);
+  const draft = await readStage(draftPrompt(params, length), "Hook audition", ask, data => {
+    const read = readDraft(data, narrationLanguage(params), length);
+    checkHook(params, read.beats, read.language);
+    checkClose(params, read.beats, read.language);
+    return read;
+  }, onRetry);
   const edit = await readStage(editPrompt(params, draft, length), "Spoken edit", ask, data => {
     const final = readBeats(data?.beats, length);
+    checkHook(params, final, draft.language);
+    checkClose(params, final, draft.language);
     const copy = final.join(" ");
     const count = words(copy).length;
     if (/^en(?:-|$)/i.test(draft.language) && (count < length.min || count > length.max))

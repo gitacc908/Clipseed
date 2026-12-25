@@ -29,7 +29,7 @@ export const STYLES = [
     id: "gymmotion",
     label: "Gym Motion",
     name: "Гим-моушн",
-    text: "Плоская моушн-графика: тренер Дэкс, крупные постерные заголовки, счётчики, мышцы и планы, синхронные с голосом.",
+    text: "Плоская моушн-графика: тренер Дэкс, крупные постерные заголовки, счётчики, мышцы, питание и планы, синхронные с голосом.",
     format: "9:16",
   },
   {
@@ -51,7 +51,24 @@ export const STYLES = [
       perform: "Tell it like a late-night thriller: low and close at the start, tension building beat by beat, whispers for secrets and messages, a sharp hit on each reveal, and an intense, deliberate final question." },
   },
   {
+    id: "whatif",
+    label: "What If",
+    name: "Что, если",
+    text: "Анимационная история от второго лица с выразительным героем, объёмными локациями и комедийными сценами.",
+    format: "16:9",
+    contentForm: "long", fps: 24, defaultSeconds: 90, minSeconds: 30,
+  },
+  {
+    id: "ifyou",
+    label: "If You Were",
+    name: "Если бы ты был",
+    text: "Длинная история от второго лица: шарнирные куклы с большими глазами, рисованные декорации, быстрый монтаж под каждое слово, сухой юмор и тёплый финал.",
+    format: "16:9",
+    contentForm: "long", fps: 30, defaultSeconds: 90, minSeconds: 30,
+  },
+  {
     id: "chronicle",
+    contentForm: "long", fps: 24, defaultSeconds: 180, minSeconds: 30,
     label: "Chronicle",
     name: "Хроника",
     text: "Длинное 16:9 видео для YouTube: история в стиле сказочной диорамы — кукольные персонажи из глины и бумаги, живая камера, бумажные вставки и главы.",

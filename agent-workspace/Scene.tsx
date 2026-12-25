@@ -1,157 +1,60 @@
-// Clipseed artwork review ea0551b5c927950321353a3b564a4e2a3b3bdccfe5c2dc3550ac8eaf01469d80
 import type { FC } from "react";
 import type { BaseProps } from "../src/types";
-import { ChalkGym, type GymShot } from "../src/chalkgym";
-
-const shots: GymShot[] = [
+import { GainScanReel, type GainScanShot } from "../src/gainscan";
+const shots: GainScanShot[] = [
   {
-    "view": "rack",
-    "title": "Look at his depth",
-    "cue": "depth",
-    "exercise": "goblet-squat-04e0ae17de",
-    "phase": "middle",
-    "fromPhase": "start",
-    "rackVisible": false,
-    "reps": [
-      0,
-      0
+    "kind": "hook",
+    "muscle": "Upper back",
+    "exercise": "Chest-Supported Row",
+    "view": "side",
+    "title": "Lighter isn't backwards",
+    "clip": "e226ff51dd24271d5d3518140b97d4ec"
+  },
+  {
+    "kind": "board",
+    "board": "compare",
+    "heading": "Who's pulling?",
+    "wrong": [
+      "Leaning moves weight"
+    ],
+    "right": [
+      "Pinned, back pulls"
+    ],
+    "cues": [
+      "balanceo",
+      "Pegado"
     ]
   },
   {
-    "view": "muscles",
-    "title": "The glutes: barely working",
-    "cue": "The glutes",
-    "exercise": "goblet-squat-04e0ae17de",
-    "labels": [
-      "Glutes"
-    ],
-    "marks": [
-      "glutes"
-    ],
-    "highlight": [
-      "glutes"
-    ]
+    "kind": "exercise",
+    "view": "side",
+    "exercise": "Chest-Supported Row",
+    "dose": "3x10",
+    "cue": "codos",
+    "clip": "e226ff51dd24271d5d3518140b97d4ec"
   },
   {
-    "view": "muscles",
-    "title": "Glutes extend a bent hip",
-    "cue": "extend the hip",
-    "exercise": "goblet-squat-crease-below-knee",
-    "labels": [
-      "Glutes"
-    ],
-    "marks": [
-      "glutes"
-    ],
-    "highlight": [
-      "glutes"
-    ]
+    "kind": "exercise",
+    "view": "front",
+    "exercise": "Band lat pulldown",
+    "clip": "1a0bf955ce64c38f5d225a39d33541fa",
+    "dose": "3x12",
+    "cue": "codos"
   },
   {
-    "view": "muscles",
-    "title": "What a goblet squat trains",
-    "cue": "quads",
-    "exercise": "goblet-squat-04e0ae17de",
-    "labels": [
-      "Quads",
-      "Glutes",
-      "Adductors",
-      "Upper back"
-    ],
-    "marks": [
-      "quads",
-      "glutes",
-      "adductors",
-      "upper back"
-    ],
-    "highlight": [
-      "quads",
-      "glutes",
-      "adductors",
-      "upper-back"
-    ]
+    "kind": "exercise",
+    "view": "front",
+    "exercise": "Band Pull-Apart",
+    "dose": "2x15",
+    "cue": "banda",
+    "clip": "dfd782ceab578ce75c0e3c95effde7f2"
   },
   {
-    "view": "rack",
-    "title": "Hip crease below the top of the knee",
-    "cue": "below the top of your knee",
-    "exercise": "goblet-squat-crease-below-knee",
-    "phase": "end",
-    "fromPhase": "start",
-    "rackVisible": false,
-    "reps": [
-      0,
-      0
-    ]
-  },
-  {
-    "view": "rack",
-    "title": "Bell at your chest keeps you upright",
-    "cue": "bell at your chest",
-    "exercise": "goblet-squat-crease-below-knee",
-    "phase": "end",
-    "rackVisible": false,
-    "reps": [
-      0,
-      0
-    ]
-  },
-  {
-    "view": "illustration",
-    "title": "Back tucks under? Stop just above it",
-    "cue": "lower back tucks under",
-    "exercise": "goblet-back-tuck-vs-neutral-card"
-  },
-  {
-    "view": "illustration",
-    "title": "Heels lift? Widen your stance a touch",
-    "cue": "heels lift",
-    "exercise": "goblet-heel-lift-vs-flat-side-card",
-    "marks": [
-      "heels lift",
-      "widen"
-    ]
-  },
-  {
-    "view": "log",
-    "title": "Add load, not range",
-    "cue": "sixteen",
-    "exercise": "goblet-squat-crease-below-knee",
-    "neutral": true,
-    "labels": [
-      "Step",
-      "Load",
-      "Reps"
-    ],
-    "marks": [
-      "sixteen",
-      "twenty"
-    ],
-    "loads": [
-      1,
-      2
-    ],
-    "loadLabels": [
-      "16 kg",
-      "20 kg"
-    ],
-    "values": [
-      10,
-      10
-    ]
-  },
-  {
-    "view": "rack",
-    "title": "20 kg, crease below knee, 10 reps",
-    "cue": "ten reps",
-    "exercise": "goblet-squat-crease-below-knee",
-    "fromPhase": "end",
-    "rackVisible": false,
-    "reps": [
-      9,
-      10
-    ]
+    "kind": "end",
+    "view": "three-quarter",
+    "headline": "Beat it by one rep",
+    "cta": "Logged in GainScan",
+    "clip": "b8b6fb2840f17f01a1ceba3595738dff"
   }
 ];
-
-export const Scene: FC<BaseProps> = (props) => <ChalkGym {...props} shots={shots} />;
+export const Scene: FC<BaseProps> = (props) => <GainScanReel {...props} shots={shots} />;

@@ -1,5 +1,6 @@
 // Style metadata comes from the Studio catalog in /api/options.
-let visibleCards = [];
+let visibleCards = [], styleLimits = {}, defaultLimit = 600;
+const contentForm = c => c?.contentForm || "short";
 const currentCard = () => visibleCards.find(card => card.id === $("theme").value);
 const guideName = () => currentCard()?.name ?? "";
 const RECENT_KEY = "studio-recent-styles";
@@ -12,7 +13,7 @@ function recentStyles() {
 
 function styleTile(c) {
   const b = document.createElement("button");
-  b.type = "button"; b.className = "tile"; b.dataset.id = c.id;
+  b.type = "button"; b.className = "tile"; b.dataset.id = c.id; b.dataset.form = contentForm(c);
   b.innerHTML = `<span class="pv"><img src="/examples/${c.id}.jpg" alt="" onerror="this.remove()"><i class="fmt">${c.format}</i><span class="tile-check" aria-hidden="true">✓</span></span><span class="nm">${c.name}</span><span class="tile-description">${c.text}</span>`;
   b.title = c.name + " — " + c.text;
   b.onmouseenter = () => {
@@ -100,7 +101,38 @@ function sizeStyleInfo() {
 let sizeTimer = 0;
 addEventListener("resize", () => { clearTimeout(sizeTimer); sizeTimer = setTimeout(sizeStyleInfo, 150); });
 
-function renderStyles(themes) {
+function renderStyles(themes, limits = {}, fallback = 600) {
+  styleLimits = limits;
+  defaultLimit = fallback;
+  for (const b of $("contentForms").querySelectorAll("button")) {
+    const group = themes.filter(c => contentForm(c) === b.dataset.form);
+    b.disabled = !group.length;
+    b.onclick = () => {
+      const previous = contentForm(currentCard());
+      if (previous === b.dataset.form) return;
+      const key = form => "motion-form-" + form;
+      let saved;
+      try {
+        localStorage.setItem(key(previous), JSON.stringify(values()));
+        saved = JSON.parse(localStorage.getItem(key(b.dataset.form)));
+      } catch {}
+      const next = group.find(c => c.id === saved?.theme) || group[0];
+      for (const field of FIELDS) {
+        const el = $(field);
+        const initial = el.tagName === "SELECT" ? [...el.options].find(o => o.defaultSelected)?.value ?? el.options[0]?.value : el.defaultValue;
+        el.value = saved?.[field] ?? initial ?? "";
+      }
+      if (!saved) {
+        $("voiceMode").value = defaultVoiceMode;
+        $("durationSeconds").value = next.defaultSeconds || 30;
+        applyStyleMusic(next.id);
+      }
+      $("theme").value = next.id;
+      if (!saved) $("format").value = next.format;
+      refreshUi();
+      sizeStyleInfo();
+    };
+  }
   visibleCards = themes;
   const box = $("styles");
   box.innerHTML = "";
@@ -114,13 +146,25 @@ function renderStyles(themes) {
 /** Отметка выбранного стиля, строка-итог в заголовке и недавние стили (зовёт refreshUi). */
 function markStyle() {
   const c = currentCard();
+  const group = contentForm(c);
+  $("contentForms").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.form === group)));
+  document.querySelectorAll("#styles .tile").forEach(tile => {
+    tile.hidden = tile.dataset.form !== group;
+  });
+  maxSeconds = styleLimits[c?.id] ?? defaultLimit;
+  $("durationSeconds").max = maxSeconds;
+  $("durationSeconds").min = c?.minSeconds ?? 3;
+  $("format").disabled = group === "long";
+  $("fps").disabled = !!c?.fps;
+  if (group === "long") $("format").value = c.format;
+  if (c?.fps) $("fps").value = c.fps;
   const preview = $("stylePreview");
   if (c && preview.dataset.style !== c.id) { preview.dataset.style = c.id; preview.pause(); preview.src = `/examples/${c.id}.mp4`; preview.poster = `/examples/${c.id}.jpg`; }
   $("selectedStyleLabel").textContent = c?.name || "Выберите стиль";
   document.querySelectorAll(".tile").forEach((t) => (t.classList.toggle("on", t.dataset.id === c?.id), t.setAttribute("aria-pressed", String(t.dataset.id === c?.id))));
   $("styleSum").textContent = c ? [c.name, c.format].join(" · ") : "";
   if (!document.querySelector(".tile:hover")) showStyleInfo(c);
-  const recent = recentStyles().map((id) => visibleCards.find((x) => x.id === id)).filter((x) => x && x.id !== c?.id).slice(0, 3);
+  const recent = recentStyles().map((id) => visibleCards.find((x) => x.id === id)).filter((x) => x && contentForm(x) === group && x.id !== c?.id).slice(0, 3);
   const box = $("styleRecent");
   box.innerHTML = recent.length ? "<span>Недавние:</span>" : "";
   for (const r of recent) {

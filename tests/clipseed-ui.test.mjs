@@ -2,6 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
 
+// Style tiles are laid out by ResizeObserver after the viewport and fonts settle.
+const layout = page => page.evaluate(async () => {
+  await document.fonts.ready;
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+});
 const origin =
   process.env.STUDIO_BROWSER_TEST_URL && new URL(process.env.STUDIO_BROWSER_TEST_URL).origin;
 test(
@@ -20,6 +25,9 @@ test(
     await page.setRequestInterception(true);
     page.on('request', (request) => {
       const path = new URL(request.url()).pathname;
+      if (path === '/api/productions') return request.respond({contentType:'application/json',body:'{"productions":[]}'});
+      if (path === '/api/requirements') return request.respond({ contentType: 'application/json', body: '{"ok":true}' });
+      if (path === '/api/lumean/templates') return request.respond({ contentType: 'application/json', body: '{"templates":[]}' });
       if (
         request.method() === 'POST' &&
         ['/api/claude/auto', '/api/batch', '/api/languages'].includes(path)
@@ -47,6 +55,7 @@ test(
       [390, 844],
     ]) {
       await page.setViewport({ width, height });
+      await layout(page);
       assert.equal(
         await page.evaluate(() => {
           const e = document.documentElement,
@@ -61,18 +70,21 @@ test(
           );
         }),
         true,
+        'Studio layout at ' + width + '×' + height,
       );
     }
     await page.setViewport({ width: 1280, height: 720 });
-    // Quick picks depend on weekly usage, the viewport and recent selections.
-    async function chooseStyle(tile) {
-      if (!(await page.$('#styleCards ' + tile))) await page.click('#browseStyles');
-      await page.click(tile);
+    async function pick(style) {
+      const tile = '[data-style="' + style + '"]';
+      if (!(await page.$('#styleCards ' + tile))) {
+        await page.click('#browseStyles');
+        await page.click('#styleLibrary ' + tile);
+      } else await page.click('#styleCards ' + tile);
       await page.waitForSelector('#styleCards ' + tile + '[aria-pressed="true"]');
     }
     for (const style of ['chalkgym', 'secondlook', 'anime', 'gymmotion', 'gymcomic', 'stickstory', 'gainscan']) {
       const tile = `[data-style="${style}"]`;
-      await chooseStyle(tile);
+      await pick(style);
       assert.equal(await page.$eval(tile + ' img', (image) => image.getAttribute('src')), '/examples/' + style + '.jpg');
       assert.deepEqual(
         await page.$eval('#player', (video) => [video.getAttribute('poster'), video.getAttribute('src')]),
@@ -92,7 +104,7 @@ test(
     async function make(path, button = '#make') {
       const count = requests.length;
       await Promise.all([
-        page.waitForRequest(req => req.method() === 'POST' && new URL(req.url()).pathname === path),
+        page.waitForRequest(r => r.method() === 'POST' && new URL(r.url()).pathname === path, { timeout: 5000 }),
         page.click(button),
       ]);
       await page.waitForFunction(
@@ -104,7 +116,14 @@ test(
       assert.equal(requests.at(-1).path, path);
       return requests.at(-1).data;
     }
-    await chooseStyle('[data-style="anime"]');
+    await page.click('button[data-form=long]');
+    await pick('whatif');
+    await page.select('#targetLength', '480');
+    await replaceBrief('A surprise at the airport');
+    const fiction = await make('/api/claude/auto');
+    assert.deepEqual([fiction.theme, fiction.format, fiction.fps, fiction.durationSeconds], ['whatif', '16:9', 24, 480]);
+    await page.click('button[data-form=short]');
+    await pick('anime');
     await replaceBrief('How to pace a repetition');
     const topic = await make('/api/claude/auto', '#headerRender');
     assert.equal(topic.animeCharacter, 'mira');
@@ -115,7 +134,7 @@ test(
     const story = await make('/api/claude/auto');
     assert.equal(story.theme, 'secondlook');
     assert.equal(story.format, '9:16');
-    await chooseStyle('[data-style="chalkgym"]');
+    await pick('chalkgym');
     await page.click('[data-input="script"]');
     await replaceBrief('FIRST SET\n\nCount each rep.');
     const batch = await make('/api/batch');
@@ -130,7 +149,7 @@ test(
     await page.select('#uiLocale', 'ru');
     await page.waitForFunction(
       () =>
-        document.documentElement.lang === 'ru' &&
+        document.documentElement.lang === 'ru' && document.querySelector('#styleCards .style-tile') &&
         document.querySelector('#make span')?.textContent === 'Создать видео',
     );
     assert.equal(await page.$eval('#brief', (e) => e.value), 'FIRST SET\n\nCount each rep.');
@@ -153,6 +172,7 @@ test('Style library searches the whole catalog and keeps the editor compact', { 
   await page.setRequestInterception(true);
   page.on('request', (request) => {
     const url = new URL(request.url());
+    if (url.pathname === '/api/productions') return request.respond({contentType:'application/json',body:'{"productions":[]}'});
     if (url.pathname === '/api/options') return request.respond({
       contentType: 'application/json',
       body: JSON.stringify({ ...options, themes: options.themes.concat(extra) }),
@@ -166,6 +186,7 @@ test('Style library searches the whole catalog and keeps the editor compact', { 
   await page.setViewport({ width: 390, height: 844 });
   await page.goto(origin);
   await page.waitForSelector('#styleCards .style-tile');
+  await layout(page);
   assert.equal((await page.$$('#styleCards button')).length, 3);
   await page.click('#browseStyles');
   assert.equal((await page.$$('#styleLibrary button')).length, 24);
@@ -189,4 +210,80 @@ test('Style library searches the whole catalog and keeps the editor compact', { 
   await page.keyboard.press('Escape');
   assert.ok(await page.$eval('#browseStyles', el => document.activeElement === el));
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
+});
+
+test('Video forms keep independent drafts, styles, previews and output settings', { skip: !origin }, async t => {
+  const browser = await puppeteer.launch({ executablePath: process.env.PULT_CHROME || '/opt/google/chrome/chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.setRequestInterception(true);
+  page.on('request', r => ['/api/requirements', '/api/productions'].includes(new URL(r.url()).pathname)
+    ? r.respond({ contentType: 'application/json', body: '{"ok":true}' }) : r.continue());
+  await page.evaluateOnNewDocument(() => localStorage.setItem('clipseed.draft.v1', JSON.stringify({
+    theme: 'chronicle', briefs: { topic: 'An old draft', script: '', premise: '' }, durationMode: 'manual', durationSeconds: 480,
+  })));
+  await page.goto(origin);
+  const active = form => page.waitForSelector('button[data-form="' + form + '"][aria-pressed=true]:enabled');
+  await active('long');
+  assert.equal(await page.$eval('#brief', e => e.value), 'An old draft');
+  assert.equal(await page.$eval('#targetLength', e => e.value), '480');
+  await page.select('#targetLength', '600');
+  await page.click('button[data-form=short]');
+  await active('short');
+  await page.type('#brief', 'A short topic');
+  await page.click('#browseStyles');
+  assert.equal(await page.$('#styleLibrary [data-style=chronicle]'), null);
+  await page.keyboard.press('Escape');
+  await page.click('button[data-form=long]');
+  await page.reload();
+  await active('long');
+  assert.equal(await page.$eval('#brief', e => e.value), 'An old draft');
+  assert.equal(await page.$eval('#targetLength', e => e.value), '600');
+  assert.deepEqual(await page.evaluate(() => ['format', 'fps'].map(id => {
+    const el = document.getElementById(id);
+    return [el.value, el.disabled];
+  })), [['16:9', true], ['24', true]]);
+  assert.equal(await page.$eval('#player', e => e.getAttribute('src')), '/examples/chronicle.mp4');
+  await page.click('#browseStyles');
+  assert.equal(await page.$('#styleLibrary [data-style=anime]'), null);
+  await page.keyboard.press('Escape');
+  await page.click('#newProject');
+  await page.click('#confirmNew');
+  await page.setViewport({ width: 390, height: 844 });
+  await page.click('button[data-form=short]');
+  assert.equal(await page.$eval('#brief', e => e.value), 'A short topic');
+  assert.deepEqual(errors, []);
+});
+
+test('Full Studio restores each form and shows its own style list', { skip: !origin }, async t => {
+  const browser = await puppeteer.launch({ executablePath: process.env.PULT_CHROME || '/opt/google/chrome/chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(origin + '/studio/');
+  await page.waitForSelector('#styles .tile');
+  const change = form => page.$eval('#contentForms [data-form=' + form + ']', el => el.click());
+  const styles = () => page.$$eval('#styles .tile:not([hidden])', tiles => tiles.map(tile => tile.dataset.id));
+  const write = value => page.$eval('#text', (el, value) => {
+    el.value = value;
+    el.dispatchEvent(new Event('input', {bubbles:true}));
+  }, value);
+  const read = () => page.$eval('#text', el => el.value);
+  await change('short');
+  assert.ok((await styles()).includes('anime'));
+  assert.ok(!(await styles()).includes('whatif'));
+  await write('Short script');
+  await change('long');
+  assert.deepEqual(await styles(), ['whatif', 'ifyou', 'chronicle']);
+  assert.equal(await page.$eval('#theme', el => el.value), 'whatif');
+  assert.equal(await page.$eval('#fps', el => el.value), '24');
+  await write('Long script');
+  await change('short');
+  assert.equal(await read(), 'Short script');
+  await change('long');
+  assert.equal(await read(), 'Long script');
+  assert.deepEqual(errors, []);
 });

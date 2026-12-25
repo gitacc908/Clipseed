@@ -76,13 +76,20 @@
     <div class="style-pick">
       <p class="lead">От стиля зависит инструкция для ИИ и материалы, которые понадобятся. Наведите на плитку — пример и описание.</p>
       <a class="motion-lab-link" href="/motion-lab/">Motion Lab</a>
+      <div id="contentForms" role="group" aria-label="Формат видео">
+        <button type="button" data-form="short">Короткие</button>
+        <button type="button" data-form="long">Длинные</button>
+      </div>
       <div class="styles" id="styles"></div>
       <div class="style-detail"><video id="stylePreview" controls playsinline preload="none" aria-label="Пример выбранного стиля"></video><div><div class="style-info" id="styleInfo"></div></div></div>
       <details class="mats" id="matsBox">
         <summary>💾 Мои материалы <span class="hint" style="display:inline;font-weight:400">— персонажи, фоны, фото, видео и музыка</span></summary>
+        <div class="mat-style" id="matStyleRow" hidden><label for="matStyle">Стиль</label><select id="matStyle" data-no-i18n></select></div>
         <div class="mat-tabs" id="matTabs"></div>
         <div class="assets" id="assets"></div>
         <div id="matResult" class="mat-result hidden"></div>
+        <dialog id="saView" class="sa-view"><button type="button" class="sa-close" aria-label="Закрыть">×</button><div id="saViewMedia"></div>
+          <div class="sa-view-cap"><b id="saViewTitle" data-no-i18n></b><p id="saViewText" data-no-i18n></p></div></dialog>
         <div class="mat-io">
           <span>Все материалы одним архивом:</span>
 
@@ -112,6 +119,10 @@
   <section class="step" data-step="answer">
     <h2><span class="num">3</span><span class="ttl">Вставьте ответ ИИ</span></h2>
     <p class="lead" id="answerLead">Текст озвучки — абзацами (пустая строка между ними), код — целиком, как прислал ИИ.</p>
+    <div id="longControls" hidden>
+      <label for="longTopic">Тема видео</label>
+      <input id="longTopic" maxlength="1500">
+    </div>
     <div id="chalkGymControls" hidden>
       <label for="gymTopic">Тема урока в зале</label>
       <input id="gymTopic" maxlength="1500" placeholder="Например: когда добавить вес в приседе">
@@ -398,6 +409,7 @@
 <script src="/js/common.js"></script>
 <script src="/js/styles.js"></script>
 <script src="/js/materials.js"></script>
+<script src="/js/style-assets.js"></script>
 <script src="/js/voice.js"></script>
 <script src="/js/metrics.js"></script>
 <script src="/js/render.js"></script>

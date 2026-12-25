@@ -30,6 +30,8 @@ const DEMO_BLOCKED = [
   ["POST", /^\/api\/(stock\/keys|lumean\/key|lumean\/template|eleven\/key|eleven\/add)$/],
   ["POST", /^\/api\/materials\/[^/]+\/[^/]+\/rename$/],
   ["DELETE", /^\/api\/materials\//],
+  ["POST", /^\/api\/style-assets\//],
+  ["DELETE", /^\/api\/style-assets\//],
 ];
 export const demoBlocked = (method, url) => DEMO_BLOCKED.some(([m, re]) => m === method && re.test(String(url).split("?")[0]));
 

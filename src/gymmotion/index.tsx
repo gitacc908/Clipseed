@@ -3,12 +3,13 @@
 import type { CSSProperties, FC } from "react";
 import { Img, staticFile } from "remotion";
 import { useActive, useClock } from "../kit/core/hooks";
+import { cue as cueTime } from "../kit/core/captions";
 import { sfx, shotMark } from "../kit/sfx";
 import type { BaseProps, Segment } from "../types";
 import { abs, beatPulse, beatTimes, CJK, clamp01, headlineWords, pop, revealAt, settle, spread, Stage, loadFont, WordCaptions } from "../coach/common";
 
 export type MotionShot = {
-  kind: "title" | "pose" | "stat" | "compare" | "steps" | "tempo" | "split" | "myth";
+  kind: "title" | "pose" | "stat" | "compare" | "steps" | "tempo" | "split" | "myth" | "show";
   headline?: string;
   accent?: string;
   pose?: string;
@@ -21,6 +22,8 @@ export type MotionShot = {
   myth?: string;
   fact?: string;
   cue?: string;
+  /** Pictures of foods and objects from public/gymmotion/props. */
+  props?: string[];
 };
 
 loadFont("Anton", "Anton.ttf");
@@ -48,6 +51,28 @@ const Figure: FC<{ coach?: Coach; pose?: string; cx: number; bottom: number; max
       </div>
     );
   };
+
+/** A food or object picture that pops into a square box and then sways a little. It never overlaps the coach. */
+const Prop: FC<{ id: string; left: number; top: number; size: number; at: number; t: number; tilt?: number }> = ({ id, left, top, size, at, t, tilt = 0 }) => {
+  const p = pop((t - at) / 0.4);
+  return (
+    <div data-motion-layer="prop" style={{ ...abs, left, top, width: size, height: size, opacity: clamp01((t - at) / 0.08),
+      transform: `scale(${t < at ? 0 : 0.5 + 0.5 * p}) rotate(${tilt + Math.sin((t - at) * 1.7) * 2.5}deg)` }}>
+      <Img src={staticFile(`gymmotion/props/${id}.webp`)} style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
+    </div>
+  );
+};
+
+/** When the narrator says a label's first spoken word in this passage; undefined when none of its words is spoken. */
+const spokenAt = (seg: Segment, label: string) => {
+  const said = seg.text.toLocaleLowerCase();
+  for (const word of label.toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u)) {
+    if (word.length < 3 || !said.includes(word)) continue;
+    const at = cueTime(seg, word);
+    if (at > seg.start && at < seg.end) return at;
+  }
+  return undefined;
+};
 
 const Headline: FC<{ text: string; accent?: string; size: number; top: number; t: number; start: number; width?: number; color?: string; beats?: number[] }> =
   ({ text, accent, size, top, t, start, width = 936, color = INK, beats = [] }) => {
@@ -117,6 +142,12 @@ const Shot: FC<{ shot: MotionShot; seg: Segment; t: number; coach?: Coach; clock
       <div style={{ ...abs, left: 715 - disc_ / 2, top: BOTTOM - 10 - disc_, width: disc_, height: disc_, borderRadius: "50%", background: ORANGE,
         transform: `scale(${t < reveal ? 0 : disc})` }} />
       {figure(700, 660, room)}
+      {/* Pictures stand in the free column left of Dex and the disc. */}
+      {(shot.props ?? []).slice(0, 2).map((id, i, all) => {
+        const box = Math.min(300, Math.floor(room / all.length) - 24), at = reveal + i * 0.25;
+        sfx(clock, "pop2", at, 0.6);
+        return <Prop key={id + i} id={id} left={64} top={BOTTOM - (all.length - i) * (box + 24)} size={box} at={at} t={t} tilt={i % 2 ? 5 : -5} />;
+      })}
       <Headline text={shot.headline!} accent={shot.accent} size={size} top={250} t={t} start={start} beats={beats} />
     </>;
   }
@@ -145,6 +176,12 @@ const Shot: FC<{ shot: MotionShot; seg: Segment; t: number; coach?: Coach; clock
       {shot.unit && <div style={{ ...abs, left: 72, top: 220 + size, font: `800 46px/1 ${BODY}`, letterSpacing: "0.12em", color: ORANGE, textTransform: "uppercase" }}>{shot.unit}</div>}
       <Headline text={shot.headline!} accent={shot.accent} size={headSize(shot.headline, 110)} top={300 + size} t={t} start={start + 0.3} width={900} beats={beats} />
       {figure(330, 520, 520)}
+      {/* Dex keeps the left half; pictures take the right one, inside the platform buttons' column. */}
+      {(shot.props ?? []).slice(0, 2).map((id, i, all) => {
+        const box = all.length > 1 ? 210 : 320, at = reveal + i * 0.25;
+        sfx(clock, "pop2", at, 0.6);
+        return <Prop key={id + i} id={id} left={620} top={BOTTOM - (all.length - i) * (box + 20)} size={box} at={at} t={t} tilt={i % 2 ? -5 : 5} />;
+      })}
     </>;
   }
   if (shot.kind === "compare") {
@@ -185,6 +222,26 @@ const Shot: FC<{ shot: MotionShot; seg: Segment; t: number; coach?: Coach; clock
       })}
       {/* The list keeps the left column; Dex stands in the right one. */}
       {figure(800, 240, 760)}
+    </>;
+  }
+  if (shot.kind === "show") {
+    // One to three pictures down the left column, each with its label, popping in when the narrator names it.
+    const ids = shot.props ?? [], labels = shot.items ?? [], n = Math.max(1, ids.length);
+    const box = n === 1 ? 540 : n === 2 ? 340 : 220, pitch = n === 1 ? 0 : n === 2 ? 430 : 292, top = n === 1 ? 600 : 560;
+    const even = spread(seg, n, Math.min(reveal, seg.start + 0.6));
+    let last = seg.start;
+    const times = ids.map((_, i) => (last = Math.max(last + 0.25, spokenAt(seg, labels[i] ?? "") ?? even[i])));
+    return <>
+      <Headline text={shot.headline!} accent={shot.accent} size={headSize(shot.headline, 120)} top={250} t={t} start={start} beats={beats} />
+      {ids.map((id, i) => {
+        sfx(clock, "pop2", times[i], 0.6);
+        return <div key={id + i}>
+          <Prop id={id} left={64 + (n === 1 ? 20 : 0)} top={top + i * pitch} size={box} at={times[i]} t={t} tilt={i % 2 ? 4 : -4} />
+          {labels[i] && <Chip text={labels[i]} at={times[i] + 0.15} t={t} fill={i % 2 ? CHIP : COBALT} color="#FFFFFF"
+            style={{ left: 64, top: top + i * pitch + box - (n === 3 ? 14 : 4), padding: n === 3 ? "14px 24px" : "22px 28px" }} />}
+        </div>;
+      })}
+      {figure(810, 250, 760)}
     </>;
   }
   if (shot.kind === "tempo") {
@@ -251,10 +308,6 @@ export const GymMotion: FC<BaseProps & { shots: MotionShot[] }> = (props) => {
   const enter = index === 0 ? 1 : settle((t - seg.start) / 0.3);
   return (
     <Stage background={BONE}>
-      <div style={{ ...abs, left: 72, top: 176, display: "flex", gap: 16, alignItems: "center", font: `800 32px/1 ${BODY}`, letterSpacing: "0.14em" }}>
-        <span style={{ background: INK, color: BONE, padding: "12px 20px", borderRadius: 999 }}>{(props.coach?.name ?? "GYM").toUpperCase()}</span>
-        <span style={{ color: MUTED }}>{String(index + 1).padStart(2, "0")} / {String(props.segments.length).padStart(2, "0")}</span>
-      </div>
       <div key={index} style={{ ...abs, inset: 0, opacity: clamp01(enter * 1.5), transform: `translateX(${(1 - enter) * 60}px)` }}>
         <Shot shot={shot} seg={seg} t={t} coach={props.coach} clock={clock} opening={index === 0} />
       </div>

@@ -33,13 +33,44 @@ export async function videoStatus(provider = videoProvider()) {
   }
   if (!fs.existsSync(comfyWorkflow()))
     return { ok: false, label, problem: `The ComfyUI workflow ${path.relative(ROOT, comfyWorkflow())} is missing.`, fix: "Export the Wan 2.2 image-to-video workflow from ComfyUI in API format to that path." };
-  try {
-    const res = await fetch(comfyUrl() + "/system_stats", { signal: AbortSignal.timeout(3000) });
-    if (!res.ok) throw Error(String(res.status));
-    return { ok: true, label };
-  } catch {
+  let argv;
+  try { argv = await comfyArgv(); }
+  catch {
     return { ok: false, label, problem: `ComfyUI is not answering at ${comfyUrl()}.`, fix: "Start ComfyUI with the Wan 2.2 models installed, or switch back to the API with VIDEO_PROVIDER=muapi." };
   }
+  // Without SageAttention ComfyUI silently uses a slower attention and every clip takes about twice as long
+  // (2026-12-20: the system service had lost the flag). Restart it with the flag when it is idle; refuse work otherwise.
+  if (!argv.includes(SAGE) && !(await restartComfyWithSage()))
+    return { ok: false, label, problem: "ComfyUI is running without SageAttention, so every clip would take about twice as long.",
+      fix: "Add --use-sage-attention to ComfyUI's start command (/etc/systemd/system/comfyui.service), then run sudo systemctl restart comfyui." };
+  return { ok: true, label };
+}
+
+const SAGE = "--use-sage-attention";
+async function comfyArgv() {
+  const res = await fetch(comfyUrl() + "/system_stats", { signal: AbortSignal.timeout(3000) });
+  if (!res.ok) throw Error(String(res.status));
+  const argv = (await res.json())?.system?.argv;
+  return Array.isArray(argv) ? argv : [];
+}
+let restarting = null;
+/** Restart the ComfyUI service when its queue is empty; true once it answers with SageAttention on. */
+function restartComfyWithSage() {
+  restarting ||= (async () => {
+    try {
+      const q = await comfyQueue();
+      if (q.running.length || q.pending.length) return false;
+      const { spawnSync } = await import("node:child_process");
+      // Allowed without a password by /etc/sudoers.d/clipseed-comfyui; the service file holds the flag.
+      if (spawnSync("sudo", ["-n", "systemctl", "restart", "comfyui"], { timeout: 60000 }).status !== 0) return false;
+      for (let i = 0; i < 60; i++) {
+        await new Promise((r) => setTimeout(r, 3000));
+        try { return (await comfyArgv()).includes(SAGE); } catch {}
+      }
+      return false;
+    } catch { return false; } finally { setTimeout(() => { restarting = null; }, 0); }
+  })();
+  return restarting;
 }
 
 /**

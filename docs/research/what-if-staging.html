@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What If · Staging the suitcase</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f6f5f0; color: #202d34; font: 16px/1.5 system-ui,sans-serif }
+  main { max-width: 1090px; margin: auto; padding: 32px 24px }
+  h1, h2, p { margin: 0 }
+  h1 { font-size: clamp(27px, 4vw, 40px); letter-spacing: -.04em; line-height: 1.15; margin: 8px 0 10px }
+  h2 { font-size: 18px; letter-spacing: -.02em }
+  .kicker { color: #11695e; font-weight: 750; letter-spacing: .12em; font-size: 12px; text-transform: uppercase }
+  .intro, footer, .muted { color: #546268 }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin: 22px 0 16px }
+  .pair section { min-width: 0 }
+  .heading, .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+  .heading { min-height: 45px; margin-bottom: 8px }
+  .screen { border-radius: 10px; overflow: hidden; background: #e9e5db; position: relative; aspect-ratio: 16 / 9 }
+  video, svg { display: block; width: 100%; height: 100% }
+  .screen p { padding: 20px }
+  text { fill: #2f4447; font: 600 15px system-ui,sans-serif }
+  button { font: inherit; font-size: 14px; color: inherit; background: #fff; border: 1px solid #c4ccca; border-radius: 7px; padding: 7px 12px; cursor: pointer }
+  button:hover { background: #e1eeeb }
+  button[aria-pressed=true] { background: #135c56; color: white; border-color: #135c56 }
+  :focus-visible { outline: 3px solid #3365be; outline-offset: 3px }
+  #moves { display: flex; gap: 4px }
+  #moves button { padding: 6px 9px }
+  .metrics { display: flex; gap: 15px; color: #394e53; font-size: 14px; flex-wrap: wrap; margin-top: 12px }
+  .nums, output, .metrics { font-variant-numeric: tabular-nums }
+  #clear { font-weight: 700; color: #11695e }
+  #clear[data-blocked=true] { color: #a42b20 }
+  .detail { margin-top: 8px; font-size: 16px; min-height: 4.5em }
+  #stage { font-weight: 700; color: #135c56 }
+  .scrub { border-top: 1px solid #cbd0c9; border-bottom: 1px solid #cbd0c9; padding: 17px 0 }
+  input { display: block; width: 100%; margin: 12px 0; accent-color: #135c56 }
+  #shots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px }
+  #shots button { text-align: left; font-weight: 650 }
+  #shots span { display: block; font-size: 12px; font-weight: 400 }
+  footer { font-size: 14px; margin-top: 16px }
+  a { color: #135c56 }
+  @media(max-width: 820px) {
+    main { padding: 19px 16px }
+    .pair { grid-template-columns: 1fr; gap: 12px; margin-top: 9px }
+    #shots { grid-template-columns: repeat(auto-fit,minmax(88px,1fr)) }
+    #shots button { padding: 7px 9px }
+    .metrics { gap: 10px }
+  }
+</style>
+<main>
+  <p class="kicker">What If · Planning study</p>
+  <h1>How does the bag clear the door?</h1>
+  <p class="intro">Compare the pilot with a proposed path through the kitchen. Switch to a straight lift to see where the door would catch.</p>
+  <div class="pair">
+    <section>
+      <div class="heading"><h2>Saved pilot</h2><span class="muted nums" id="clock"></span></div>
+      <div class="screen">
+        <video id="film" muted playsinline preload="auto" aria-label="Original pilot frame at the selected time"></video>
+        <p id="missing" hidden>The local pilot is unavailable. The diagram and shot notes still work.</p>
+      </div>
+      <div class="metrics"><strong id="shot"></strong><span id="cue"></span></div>
+      <p class="detail" id="old"></p>
+    </section>
+    <section>
+      <div class="heading">
+        <h2>Proposed floor plan</h2>
+        <div id="moves" role="group" aria-label="Suitcase path">
+          <button type="button" aria-pressed="true" id="side">Lift aside</button>
+          <button type="button" aria-pressed="false" id="up">Straight up</button>
+        </div>
+      </div>
+      <div class="screen">
+        <svg viewBox="0 0 560 315" role="img" aria-labelledby="mapTitle mapDesc">
+          <title id="mapTitle">Kitchen, viewed from above</title>
+          <desc id="mapDesc">A refrigerator door swings out from a left hinge. The bag must clear its arc before it can return to the cracked floor.</desc>
+          <defs>
+            <pattern id="floor" width="126" height="126" x="67" y="49" patternUnits="userSpaceOnUse">
+              <rect width="126" height="126" fill="#f5e5cd" stroke="#e0ceb6" stroke-width="2"/>
+            </pattern>
+          </defs>
+          <rect width="560" height="315" fill="url(#floor)"/>
+          <rect x="73" y="-16" width="217" height="59" rx="6" fill="#fffdfa" stroke="#6e7c78" stroke-width="2"/>
+          <text x="181" y="24" text-anchor="middle">Fridge</text>
+          <g transform="translate(74 72) scale(1.85)">
+            <path d="M0 0 H116 A116 116 0 0 1 0 116 Z" fill="#35877c" opacity=".12"/>
+            <path d="M116 0 A116 116 0 0 1 0 116" fill="none" stroke="#24746c" stroke-dasharray="3 3" stroke-width="1.3"/>
+            <ellipse cx="103" cy="23" rx="31" ry="18" stroke="#866952" stroke-dasharray="2 2" fill="none" stroke-width="1.5"/>
+            <path d="M103 23 L161 48" id="path" fill="none" stroke="#87472b" stroke-dasharray="3 2" stroke-width="1.5"/>
+            <g id="door">
+              <rect id="panel" x="0" y="-17" width="116" height="17" rx="2" fill="#fff" stroke="#25494a" stroke-width="1.6"/>
+              <rect x="96" y="0" width="5" height="6" rx="1" fill="#536360"/>
+            </g>
+            <circle r="3.7" fill="#135c56"/>
+            <g id="case">
+              <rect x="-27" y="-14" width="54" height="28" rx="4" fill="#f6a032" stroke="#733817" stroke-width="1.7"/>
+              <rect x="-12" y="-3" width="24" height="6" rx="2" fill="#733817"/>
+            </g>
+          </g>
+          <text x="27" y="52" text-anchor="middle" style="font-size:13px">Hinge</text>
+          <path d="M36 59 L66 71" stroke="#41665d" stroke-width="1.5" fill="none"/>
+          <text x="402" y="79" text-anchor="middle">Floor mark</text>
+          <path d="M362 84 L326 101" stroke="#866952" stroke-width="1.5" fill="none"/>
+          <path d="M203 265 L220 285" stroke="#24746c" stroke-width="1.5" fill="none"/>
+          <text x="225" y="293">Door arc</text>
+          <path d="M375 266 H467.5 M375 261 V271 M467.5 261 V271" stroke="#776952" stroke-width="2"/>
+          <text x="421" y="289" text-anchor="middle" style="font-size:14px">50 cm</text>
+        </svg>
+      </div>
+      <div class="metrics"><span id="clear"></span><span id="height"></span><span id="angle"></span></div>
+      <p class="detail" id="proposed"></p>
+    </section>
+  </div>
+  <section class="scrub" aria-label="Pilot time">
+    <div class="row"><label for="time" id="stage">Frame 562</label><span class="muted">24 fps · Frames 513–669</span></div>
+    <input type="range" min="513" max="669" value="562" step="1" id="time" aria-label="Pilot frame">
+    <div id="shots" role="group" aria-label="Jump to a shot"></div>
+  </section>
+  <footer>
+    The door measures 116 × 17 cm in plan. The proposed bag measures 54 × 28 cm and rises 32 cm.
+    This sketch checks the two footprints. Fingers, body reach and the final mesh need a separate animation test.
+    <a href="what-if-hybrid-plan.md">Read the build plan</a> · <a href="../../renders/whatif_001.mp4#t=21.37">Watch the pilot ending</a>
+  </footer>
+</main>
+<script>
+  const el = id => document.getElementById(id);
+  const shots = [
+    [513, 544, 'Wide', 'The suitcase floats.', 'The suitcase rises in a wide shot. The floor mark and the distance to the door are hard to read.', 'Brace the feet. Let the bag rise and drift to the right before the door starts to swing.'],
+    [550, 562, 'Door', 'The fridge swings open.', 'The view cuts to a new drawing of an open fridge. We never see the swing.', 'Show the hinge in motion. Keep the case raised beside the door while it opens.'],
+    [576, 581, 'Grip', 'You set it back', 'The action starts another lift. The close crop hides the distance to the floor.', 'Start from the raised position. Let the hands guide the bag back toward the ring.'],
+    [586, 596, 'Wheels', 'in its cracked ring,', 'The bag becomes taller and loses its sticker. The fridge is closed again.', 'Follow the same wheels down to the ring and keep the door open. Release the handle after contact.'],
+    [608, 626, 'Reaction', 'and this time you don’t blame the tiles.', 'A gentle zoom accompanies the smile.', 'Hold the camera still. Let the eyes travel from the floor to the open fridge before the smile.']
+  ];
+  const film = el('film');
+  const slider = el('time');
+  const ease = t => { const s = Math.max(0,Math.min(1,t)); return s*s*(3-2*s); };
+  let aside = true;
+  const buttons = shots.map(([first, sample, name], i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = name;
+    const range = document.createElement('span');
+    range.textContent = first + '–' + ((shots[i+1]?.[0] ?? 670)-1);
+    button.append(range);
+    button.onclick = () => { slider.value = sample; update(); };
+    el('shots').append(button);
+    return button;
+  });
+  function update() {
+    const f = Number(slider.value);
+    const index = shots.filter(([first]) => first <= f).length - 1;
+    const [, , name, cue, old, proposal] = shots[index];
+    const raised = ease((f-525)/24) * (1-ease((f-576)/20));
+    const shift = aside ? raised : 0;
+    const intended = 90*ease((f-556)/17);
+    // The nearest edge of the straight-lift case sits 9 cm in front of the 116 cm door.
+    const stop = Math.asin(9/116)*180/Math.PI;
+    const blocked = !aside && intended >= stop;
+    const angle = blocked ? stop : intended;
+    el('door').setAttribute('transform', 'rotate('+angle+')');
+    el('panel').setAttribute('fill',blocked?'#ffb1a6':'#fff');
+    el('case').setAttribute('transform','translate('+(103+58*shift)+' '+(23+25*shift)+')');
+    el('path').style.display = aside ? '' : 'none';
+    el('stage').textContent = 'Frame '+f;
+    el('clock').textContent = (f/24).toFixed(2)+' s';
+    el('clear').textContent = blocked ? 'Door blocked' : angle===90 ? 'Door open' : angle>0 ? 'Clear to swing' : 'Door closed';
+    el('clear').dataset.blocked = String(blocked);
+    el('height').textContent = 'Wheels +'+Math.round(32*raised)+' cm';
+    el('angle').textContent = 'Door '+(blocked ? angle.toFixed(1) : Math.round(angle))+'°';
+    el('shot').textContent = name;
+    el('cue').textContent = '“'+cue+'”';
+    el('old').textContent = old;
+    el('proposed').textContent = blocked ? 'A vertical lift leaves the case in the door’s path. The front edge catches it almost immediately.' : !aside ? 'The wheels rise, but the bag stays over the cracked ring.' : proposal;
+    buttons.forEach((b,i) => b.setAttribute('aria-pressed',String(i===index)));
+    el('side').setAttribute('aria-pressed', String(aside));
+    el('up').setAttribute('aria-pressed', String(!aside));
+    if (film.readyState >= 1 && Math.abs(film.currentTime-(f+.25)/24)>.001) film.currentTime=(f+.25)/24;
+  }
+  slider.oninput=update;
+  el('side').onclick=()=>{ aside=true; update(); };
+  el('up').onclick=()=>{ aside=false; update(); };
+  film.onloadedmetadata=update;
+  film.onerror=()=>{ film.style.display='none'; el('missing').hidden=false; };
+  film.src='../../renders/whatif_001.mp4';
+  update();
+</script>
+</html>

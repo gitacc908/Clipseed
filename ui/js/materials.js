@@ -127,6 +127,7 @@ const materialTabs = () => [...(assets?.materialKinds || []).filter((k) => k.tab
 let matTab = "people";
 function renderAssets() {
   const box = $("assets");
+  if (typeof showsStyleAssets === "function" && showsStyleAssets()) return; // выбран стиль — его материалы рисует ui/js/style-assets.js
   if (!assets) { box.innerHTML = ""; $("matTabs").innerHTML = ""; return; }
   const count = { characters: assets.characters.length, backgrounds: assets.backgrounds.length, clipart: assets.clipart.length, people: assets.people.length, footage: assets.footage ?? 0, memes: assets.memes ?? 0 };
   $("matTabs").innerHTML = materialTabs().map(([k, n]) => `<button type="button" data-tab="${k}" aria-pressed="${k === matTab}" class="${k === matTab ? "on" : ""}">${n}${k in count ? ` · ${count[k]}` : ""}</button>`).join("");

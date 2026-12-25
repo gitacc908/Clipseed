@@ -10,7 +10,7 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 test(
-  'Chrome keeps the two drafts and a running footage check separate',
+  'Chrome keeps Shorts, Stories and BeamNG drafts separate during a footage check',
   {
     skip: !process.env.CLIPSEED_MEDIA_TEST || !process.env.PULT_CHROME,
     timeout: 90000,
@@ -58,9 +58,19 @@ test(
     await page.waitForSelector('#styleCards button');
     await page.type('#brief', 'Shorts test draft');
     async function switchTo(target) {
-      await Promise.all([page.waitForNavigation(), page.click('.workspaces a[href="' + target + '"]')]);
-      await page.waitForSelector(target === '/' ? '#styleCards button' : '#projects option');
+      if (target === '/long-form') {
+        await page.click('.workspaces button[data-form="long"]');
+        await page.waitForSelector('.productions a[href="/long-form"]', { visible: true });
+      }
+      const path = target === '/' ? '/?form=short' : target;
+      await Promise.all([page.waitForNavigation(), page.click('a[href="' + path + '"]')]);
+      await page.waitForSelector(target === '/long-form' ? '#projects option' : '#styleCards button');
+      assert.equal(await page.$$eval('header .workspaces', nav => nav.length), 1);
     }
+    await page.click('.workspaces button[data-form="long"]');
+    await page.waitForSelector('#styleCards [data-style="whatif"][aria-pressed="true"]');
+    await page.type('#brief', 'An animated story');
+    await page.select('#targetLength', '480');
     const action = (op) => page.click('[data-do="' + op + '"]');
     await switchTo('/long-form');
     await page.waitForFunction(() => document.querySelector('#preview').duration > 503);
@@ -85,6 +95,11 @@ test(
     await action('create');
     await page.waitForFunction(() => document.querySelector('#projects').value !== 'bridge');
     await page.type('#panel textarea', ' in the rain');
+    await switchTo('/?form=long');
+    assert.equal(await page.$eval('#brief', (e) => e.value), 'An animated story');
+    assert.equal(await page.$eval('#targetLength', (e) => e.value), '480');
+    await switchTo('/long-form');
+    assert.match(await page.$eval('#panel textarea', (e) => e.value), /rain/);
     await switchTo('/');
     assert.equal(await page.$eval('#brief', (e) => e.value), 'Shorts test draft');
     await switchTo('/long-form');

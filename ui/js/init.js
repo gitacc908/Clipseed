@@ -6,7 +6,7 @@
   const o = await api("/api/options");
   applyDemo(o); // режим демо (STUDIO_DEMO=1): плашка, без служебного — ui/js/demo.js
   maxSeconds = o.maxSeconds;
-  renderStyles(o.themes);
+  renderStyles(o.themes, o.maxSecondsByTheme, o.maxSeconds);
   initLanguageOptions(o.outputLanguages || []);
   fill($("voice"), o.voices, "id", "label");
   fill($("music"), [{ n: "", l: "Без музыки" }, ...o.music.map((m) => ({ n: m, l: m }))], "n", "l");
@@ -28,6 +28,7 @@
     requestAnimationFrame(() => target.scrollIntoView({block:"center"}));
   }
   loadAssets();
+  if (!o.demo) initStyleAssets(); // материалы по стилям — ui/js/style-assets.js
   loadHistory();
   claudeCheck();
   resumeLanguageUi();

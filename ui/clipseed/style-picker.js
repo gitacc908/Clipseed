@@ -1,7 +1,7 @@
 import { byId, read, save, styleNames } from './common.js';
 
 const batchSize = 24;
-const recentKey = 'studio-recent-styles';
+export const formOf = style => style?.contentForm === 'long' ? 'long' : 'short';
 
 function styleTile(style, activeId, select) {
   const tile = document.createElement('button');
@@ -44,19 +44,20 @@ function styleTile(style, activeId, select) {
   return tile;
 }
 
-export function bindStylePicker(catalog, chooseStyle) {
+export function bindStylePicker(themes, chooseStyle) {
   const rail = byId('styleCards'), library = byId('styleLibrary');
   const dialog = byId('styleDialog'), search = byId('styleSearch');
   const russian = document.documentElement.lang === 'ru';
-  for (const style of catalog) {
+  for (const style of themes) {
     styleNames[style.id] ??= (russian ? style.name : style.label) || style.label || style.name || style.id;
   }
   let activeId, matches = [], shown = 0;
-  const entries = catalog.map(style => ({
+  let catalog, form, recentKey;
+  const entries = themes.map(style => ({
     style,
     keywords: [styleNames[style.id], style.label, style.name, style.id, style.format].join(' ').toLocaleLowerCase(),
   }));
-  byId('styleCount').textContent = catalog.length.toLocaleString(document.documentElement.lang);
+
 
   function select(id) {
     const recent = read(recentKey, []);
@@ -72,7 +73,7 @@ export function bindStylePicker(catalog, chooseStyle) {
   }
   function filterLibrary() {
     const words = search.value.trim().toLocaleLowerCase().split(/\s+/);
-    matches = entries.filter(entry => words.every(word => entry.keywords.includes(word)));
+    matches = entries.filter(entry => formOf(entry.style) === form && words.every(word => entry.keywords.includes(word)));
     shown = 0;
     library.replaceChildren();
     byId('noStyles').hidden = matches.length > 0;
@@ -81,7 +82,7 @@ export function bindStylePicker(catalog, chooseStyle) {
     appendBatch();
   }
 
-  byId('browseStyles').disabled = !catalog.length;
+
   byId('browseStyles').onclick = () => {
     search.value = '';
     dialog.showModal();
@@ -98,7 +99,17 @@ export function bindStylePicker(catalog, chooseStyle) {
 
   let renderedSlots = 0;
   function renderRail(id) {
-    const slots = Number(getComputedStyle(rail).getPropertyValue('--style-slots'));
+    if (!id) return;
+    const next = formOf(themes.find(style => style.id === id));
+    if (next !== form) {
+      form = next;
+      recentKey = form === 'long' ? 'studio-recent-long-styles' : 'studio-recent-styles';
+      catalog = themes.filter(style => formOf(style) === form);
+      byId('styleCount').textContent = catalog.length.toLocaleString(document.documentElement.lang);
+      byId('browseStyles').disabled = !catalog.length;
+      rail.replaceChildren();
+    }
+    const slots = Math.min(catalog.length, Number(getComputedStyle(rail).getPropertyValue('--style-slots')));
     if (activeId === id && slots === renderedSlots) return;
     renderedSlots = slots;
     activeId = id;
@@ -117,14 +128,6 @@ export function bindStylePicker(catalog, chooseStyle) {
         else rail.append(next);
       }
     });
-    for (let index = quick.length; index < slots; index++) {
-      if (rail.children[index]?.classList.contains('style-placeholder')) continue;
-      const placeholder = document.createElement('div');
-      placeholder.className = 'style-placeholder';
-      placeholder.setAttribute('aria-hidden', 'true');
-      if (rail.children[index]) rail.children[index].replaceWith(placeholder);
-      else rail.append(placeholder);
-    }
     while (rail.children.length > slots) rail.lastElementChild.remove();
   }
 

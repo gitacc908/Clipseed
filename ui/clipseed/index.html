@@ -18,8 +18,8 @@
           ><small id="projectName">Untitled reel</small></span
         ></a>
       <nav class="workspaces" aria-label="Video workspace">
-        <a href="/" aria-current="page">Shorts</a>
-        <a href="/long-form">Long-form</a>
+        <button data-form="short" aria-pressed="true" disabled>Shorts</button>
+        <button data-form="long" aria-pressed="false" disabled>Long-form</button>
       </nav>
       <nav class="steps" aria-label="Creation steps">
         <button data-step="topic" aria-current="step"><b>1</b> Topic &amp; mode</button><i>›</i
@@ -54,6 +54,10 @@
       <section class="controls" aria-label="Create a video">
         <div class="cards">
           <section class="card mode-card" aria-label="Creation mode">
+            <nav class="productions" aria-label="Long-form production" hidden>
+              <span aria-current="page">Stories</span>
+              <a href="/long-form">BeamNG.drive</a>
+            </nav>
             <div class="switcher" aria-label="Writer mode">
               <button data-mode="auto" aria-pressed="true"><i data-icon="wand"></i>Autopilot <small>AI</small></button
               ><button data-mode="manual" aria-pressed="false">
@@ -66,7 +70,7 @@
               ><button id="cueEdit" hidden>Edit cues</button>
             </div>
           </section>
-          <section class="card idea-card" aria-label="Reel brief">
+          <section class="card idea-card" aria-label="Video brief">
             <div class="card-line">
               <div class="tabs" aria-label="Input type">
                 <button data-input="topic" aria-pressed="true">Topic prompt</button
@@ -85,22 +89,28 @@
               <button data-dialog="plotDialog"><i data-icon="plan"></i>Scene plan</button
               ><button data-dialog="titleDialog"><i data-icon="type"></i>Title card</button
               ><button data-dialog="languageDialog">
-                <i data-icon="language"></i><span id="langChip">English</span></button
-              ><a href="/studio/?panel=materials" class="library" data-tool="materials" aria-haspopup="dialog"
-                >Assets<i data-icon="folder"></i
-              ></a>
+                <i data-icon="language"></i><span id="langChip">English</span>
+              </button>
             </div>
           </section>
           <section class="card style-card" aria-labelledby="visualHeading">
             <div class="card-line">
               <h2 id="visualHeading">Visual style</h2>
               <span class="minor" id="styleCount"></span>
+              <button id="styleAssets" class="text-button style-assets" data-tool="materials" aria-haspopup="dialog">
+                <i data-icon="folder"></i>Style assets
+              </button>
               <button id="browseStyles" class="text-button" aria-haspopup="dialog" disabled>
                 <i data-icon="grid"></i>Browse styles
               </button>
             </div>
             <div class="styles" id="styleCards" aria-label="Choose a visual style"></div>
             <div class="style-options">
+              <label id="targetField" hidden>Target length
+                <select id="targetLength" aria-label="Target length"></select>
+              </label>
+              <span id="longHint" class="minor" hidden></span>
+              <button class="btn" id="whatIfCheck" hidden>Preview action</button>
               <label id="castField"
                 >Cast
                 <select id="cast" aria-label="Cast"></select
@@ -326,6 +336,9 @@
     <dialog id="styleDialog" aria-labelledby="styleLibraryHeading">
       <header>
         <h2 id="styleLibraryHeading">Visual styles</h2>
+        <button class="text-button style-assets" type="button" data-tool="materials" aria-haspopup="dialog">
+          <i data-icon="folder"></i>Style assets
+        </button>
         <button class="close" type="button" aria-label="Close">×</button>
       </header>
       <div class="style-search">
@@ -355,6 +368,17 @@
         ><button class="primary close">Done</button>
       </div>
       <p class="dialog-note" id="plotStatus" role="status"></p>
+    </dialog>
+    <dialog id="whatIfDialog">
+      <header><h2>What If rehearsal</h2><button class="close" aria-label="Close">×</button></header>
+      <div id="whatIfPlayer" hidden></div>
+      <div id="whatIfControls" hidden>
+        <select id="whatIfAction" aria-label="Action to preview"></select>
+        <button id="whatIfToggle" class="btn">Pause</button>
+        <input id="whatIfSeek" type="range" aria-label="Action frame" step="1">
+      </div>
+      <p id="whatIfStatus" class="dialog-note" role="status"></p>
+      <div class="dialog-actions"><button class="primary" id="whatIfRender" disabled>Render this storyboard</button></div>
     </dialog>
     <dialog id="cuesDialog">
       <header>
@@ -421,7 +445,7 @@
     </dialog>
     <dialog id="languageDialog">
       <header>
-        <h2>Reel languages</h2>
+        <h2>Video languages</h2>
         <button class="close" aria-label="Close">×</button>
       </header>
       <label>Source language<select id="sourceLanguage"></select></label>
@@ -491,7 +515,7 @@
           <option value="manual">Set seconds</option>
         </select></label
       ><label id="secondsField" hidden
-        >Seconds<input id="durationSeconds" min="3" type="number"
+        >Seconds<input id="durationSeconds" min="3" type="number" required
       /></label>
       <div class="dialog-actions">
         <a href="/clipseed/comparison.html">Feature comparison</a
@@ -500,7 +524,7 @@
     </dialog>
     <dialog id="newDialog">
       <header>
-        <h2>Start a new reel?</h2>
+        <h2 id="newHeading">Start a new reel?</h2>
         <button class="close" aria-label="Close">×</button>
       </header>
       <p>

@@ -223,6 +223,7 @@ html[data-tool] body > :not(#embeddedTool) { display: none !important; }
 html[data-tool='materials'] #embeddedTool { height: 100dvh; }
 #embeddedTool .mats[open] { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 #embeddedTool .mats .assets { flex: 1; height: auto; min-height: 108px; }
+#embeddedTool .mat-style { margin-top: 0; }
 #embeddedTool .mat-bar { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .workspace-header a { text-decoration: none; }
 .workspace-header .studio-back span { color: inherit; }
@@ -241,3 +242,8 @@ html[data-tool='materials'] #embeddedTool { height: 100dvh; }
 @media (max-width: 350px) {
   .workspace-header .studio-brand strong { display: none; }
 }
+
+#contentForms { display: inline-flex; padding: 3px; gap: 4px; margin-bottom: 12px; background: var(--soft, #8881); border-radius: 9px; }
+#contentForms button { padding: 6px 14px; border: 0; border-radius: 7px; background: transparent; color: inherit; }
+#contentForms [aria-pressed="true"] { background: #087e73; color: white; }
+#styles .tile[hidden] { display: none; }

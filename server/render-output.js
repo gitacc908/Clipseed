@@ -6,6 +6,10 @@ import { RENDERS } from "./config.js";
 import { RENDER_META, RENDER_SOURCES } from "./renders.js";
 import { run } from "./proc.js";
 import { throwIfStopped } from "./operation.js";
+import { cleanVideo } from "./clean-video.js";
+
+/** The metadata clean-up every published video goes through; tests that use fake video files replace it. */
+export const videoCleaner = { clean: cleanVideo };
 
 const PENDING = path.join(RENDERS, ".pending"), CLAIMS = path.join(PENDING, "claims"), WORK = path.join(PENDING, "jobs");
 const files = (dir) => { try { return fs.readdirSync(dir); } catch (e) { if (e.code === "ENOENT") return []; throw e; } };
@@ -54,6 +58,12 @@ export async function publishRender(output, job, expectedSeconds) {
     throw new Error("Готовый MP4 не содержит корректных видео и звука");
   if (expectedSeconds > 0 && Math.abs(info.duration - expectedSeconds) > Math.max(1, expectedSeconds * 0.01))
     throw new Error(`Длительность MP4 (${info.duration.toFixed(2)} с) не совпала с ожидаемой (${expectedSeconds.toFixed(2)} с)`);
+  // Standing rule: no published video carries metadata (server/clean-video.js). The clean copy must still be the same video.
+  await videoCleaner.clean(output.file, job);
+  throwIfStopped(job);
+  const clean = await probeRender(output.file, job);
+  if (Math.abs(clean.duration - info.duration) > 0.2 || clean.width !== info.width || clean.height !== info.height || !clean.audio)
+    throw new Error("Видео без метаданных не совпало с исходным");
   const created = [];
   try {
     // Файлы сведений малы; запись только с wx, до появления MP4. Чужой существующий файл не заменяем.

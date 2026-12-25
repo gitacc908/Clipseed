@@ -360,6 +360,1536 @@
     0.75,
     0.4
    ]
+  },
+  "dead-hang": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Side view, Goro in a dead hang: overhand grip, arms fully straight, feet off floor",
+   "focus": [
+    0.52,
+    0.27
+   ],
+   "face": [
+    0.44,
+    0.2,
+    0.6,
+    0.33
+   ]
+  },
+  "negative": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Side view, Goro lowering slowly from the bar, elbows bent, arms trembling",
+   "focus": [
+    0.51,
+    0.26
+   ],
+   "face": [
+    0.37,
+    0.13,
+    0.65,
+    0.38
+   ]
+  },
+  "pullup-top": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Side view, strict pull-up top: chin over bar, elbows driven down toward hips",
+   "focus": [
+    0.45,
+    0.13
+   ],
+   "face": [
+    0.31,
+    0.03,
+    0.59,
+    0.23
+   ]
+  },
+  "scap-pull-long-neck": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Side-view scap pull: straight arms, shoulders down from ears, chest up, feet airborne",
+   "focus": [
+    0.49,
+    0.27
+   ],
+   "face": [
+    0.4,
+    0.19,
+    0.57,
+    0.34
+   ]
+  },
+  "hang-sideeye": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Goro in a dead hang, nervously side-eyeing a gym bro doing pull-ups next to him",
+   "focus": [
+    0.28,
+    0.31
+   ],
+   "face": [
+    0.22,
+    0.21,
+    0.35,
+    0.41
+   ]
+  },
+  "bottle-curl-gag": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Chibi Goro deadpan, curling a tiny water bottle, peering at his noodle arm with a magnifie",
+   "focus": [
+    0.52,
+    0.28
+   ],
+   "face": [
+    0.23,
+    0.03,
+    0.8,
+    0.53
+   ]
+  },
+  "sensei-crunch-chibi": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Chibi flashback Goro on a floor mat, neck brace, same belly; the mat has a proud smiling f",
+   "focus": [
+    0.39,
+    0.27
+   ],
+   "face": [
+    0.23,
+    0.1,
+    0.55,
+    0.44
+   ]
+  },
+  "cable-crunch-full-curl": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Side view, Goro at the bottom of a cable crunch: spine curled down, elbows on knees",
+   "focus": [
+    0.19,
+    0.58
+   ],
+   "face": [
+    0.08,
+    0.43,
+    0.29,
+    0.73
+   ]
+  },
+  "bored-crunch": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Gag: Goro lazily doing a tiny crunch on a mat, yawning, half-asleep deadpan",
+   "focus": [
+    0.29,
+    0.32
+   ],
+   "face": [
+    0.17,
+    0.17,
+    0.4,
+    0.47
+   ]
+  },
+  "hanging-leg-raise": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Side view, Goro doing a strict hanging leg raise, straight legs at hip height",
+   "focus": [
+    0.39,
+    0.34
+   ],
+   "face": [
+    0.3,
+    0.25,
+    0.48,
+    0.43
+   ]
+  },
+  "empty-bar-squat": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Side view, Goro calm at the bottom of an empty-bar back squat, full depth, heels flat",
+   "focus": [
+    0.42,
+    0.19
+   ],
+   "face": [
+    0.29,
+    0.08,
+    0.54,
+    0.29
+   ]
+  },
+  "load-plates": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Goro at a squat rack sliding a big weight plate onto a racked barbell, determined grin",
+   "focus": [
+    0.69,
+    0.16
+   ],
+   "face": [
+    0.61,
+    0.02,
+    0.77,
+    0.3
+   ]
+  },
+  "blame-the-bar": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Chibi Goro covered in cobwebs from endless stretching, pointing angrily at an innocent bar",
+   "focus": [
+    0.65,
+    0.3
+   ],
+   "face": [
+    0.49,
+    0.02,
+    0.81,
+    0.57
+   ]
+  },
+  "sleepy-quad": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Chibi Goro, deadpan, his giant thigh muscle asleep in a nightcap after a long stretch",
+   "focus": [
+    0.59,
+    0.24
+   ],
+   "face": [
+    0.39,
+    0.06,
+    0.78,
+    0.42
+   ]
+  },
+  "hip-flexor-stretch": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Side view, quick half-kneeling hip flexor stretch beside a squat rack with an empty bar",
+   "focus": [
+    0.66,
+    0.13
+   ],
+   "face": [
+    0.59,
+    0.01,
+    0.73,
+    0.24
+   ]
+  },
+  "bench-strip-plate": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro sliding a big plate OFF a racked bench press bar, smug determined grin",
+   "focus": [
+    0.65,
+    0.15
+   ],
+   "face": [
+    0.52,
+    0.03,
+    0.78,
+    0.26
+   ]
+  },
+  "bench-bar-flying": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Side view, correct bench press: bar exploding fast off the chest, speed lines",
+   "focus": [
+    0.75,
+    0.57
+   ],
+   "face": [
+    0.66,
+    0.45,
+    0.83,
+    0.69
+   ]
+  },
+  "microplates": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro pinching a tiny microplate between two fingers beside a barbell, serious",
+   "focus": [
+    0.39,
+    0.23
+   ],
+   "face": [
+    0.21,
+    0.06,
+    0.56,
+    0.39
+   ]
+  },
+  "stairs-flipflops-climb": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro leaping up stairs three steps at a time in flip-flops, one sandal flying off",
+   "focus": [
+    0.65,
+    0.21
+   ],
+   "face": [
+    0.55,
+    0.11,
+    0.75,
+    0.31
+   ]
+  },
+  "chibi-wall-bonk": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Chibi Goro walking a barbell into a brick wall, three bumps on his head, deadpan",
+   "focus": [
+    0.47,
+    0.29
+   ],
+   "face": [
+    0.25,
+    0.03,
+    0.69,
+    0.54
+   ]
+  },
+  "curl-slowing": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Side view, strict dumbbell curl halfway up, the rep visibly slowing, focused strain",
+   "focus": [
+    0.5,
+    0.12
+   ],
+   "face": [
+    0.39,
+    0.03,
+    0.6,
+    0.21
+   ]
+  },
+  "ego-balloon-giant": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Chibi Goro with noodle arms floated off the floor by a gigantic ego balloon",
+   "focus": [
+    0.47,
+    0.47
+   ],
+   "face": [
+    0.32,
+    0.33,
+    0.62,
+    0.61
+   ]
+  },
+  "vacation-chibi": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Chibi Goro lounging on a beach chair in sunglasses next to the dumbbell rack",
+   "focus": [
+    0.36,
+    0.37
+   ],
+   "face": [
+    0.23,
+    0.19,
+    0.48,
+    0.55
+   ]
+  },
+  "whew-quit-chibi": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Chibi Goro dropping light dumbbells after a few easy reps, wiping his brow in fake relief",
+   "focus": [
+    0.55,
+    0.27
+   ],
+   "face": [
+    0.31,
+    0.08,
+    0.78,
+    0.45
+   ]
+  },
+  "rack-glare-chibi": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Chibi Goro sweating on a bench while a huge shadowy gym bro glares down from the squat rac",
+   "focus": [
+    0.3,
+    0.55
+   ],
+   "face": [
+    0.17,
+    0.45,
+    0.43,
+    0.64
+   ]
+  },
+  "sweat-puddle-plateau": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro drenched and standing in an absurd lake of sweat beside an unchanged squat bar, deadp",
+   "focus": [
+    0.5,
+    0.11
+   ],
+   "face": [
+    0.41,
+    0.02,
+    0.59,
+    0.2
+   ]
+  },
+  "calm-rest-ignore-glare": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro seated serenely with towel and water, eyes closed, ignoring a glaring bro looming beh",
+   "focus": [
+    0.53,
+    0.36
+   ],
+   "face": [
+    0.42,
+    0.26,
+    0.63,
+    0.45
+   ]
+  },
+  "parked-car-push": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Gag: Goro straining to push a parked car, legs shaking, feet sliding backward",
+   "focus": [
+    0.65,
+    0.19
+   ],
+   "face": [
+    0.57,
+    0.09,
+    0.73,
+    0.29
+   ]
+  },
+  "easy-bike-warmup": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro pedaling a stationary bike calmly, relaxed upright posture, light warm-up",
+   "focus": [
+    0.38,
+    0.14
+   ],
+   "face": [
+    0.28,
+    0.05,
+    0.48,
+    0.23
+   ]
+  },
+  "bike-gasp-chibi": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Chibi Goro collapsed over a bike, gasping, wallet flying away like paying a tax",
+   "focus": [
+    0.36,
+    0.3
+   ],
+   "face": [
+    0.16,
+    0.11,
+    0.56,
+    0.49
+   ]
+  },
+  "treadmill-hard-run-two-arms": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Side view, Goro sprinting hard on a treadmill, drenched in sweat, two arms swinging",
+   "focus": [
+    0.46,
+    0.14
+   ],
+   "face": [
+    0.36,
+    0.06,
+    0.56,
+    0.22
+   ]
+  },
+  "foam-roller-goodbye": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro with an empty bar on his back waving goodbye to a weeping chibi foam roller",
+   "focus": [
+    0.45,
+    0.11
+   ],
+   "face": [
+    0.34,
+    0.01,
+    0.56,
+    0.21
+   ]
+  },
+  "deadlift-parked-car": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Gag: Goro trying to deadlift a parked car by its bumper, face purple, veins popping",
+   "focus": [
+    0.5,
+    0.15
+   ],
+   "face": [
+    0.42,
+    0.03,
+    0.57,
+    0.27
+   ]
+  },
+  "quad-resign-envelope": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Chibi Goro deadpan as his tiny-faced thigh muscle bows and hands him ONE resignation envel",
+   "focus": [
+    0.48,
+    0.21
+   ],
+   "face": [
+    0.25,
+    0.03,
+    0.7,
+    0.39
+   ]
+  },
+  "wobbly-first-set": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro wobbling in a shaky first heavy squat, knees trembling, treadmill behind him",
+   "focus": [
+    0.66,
+    0.21
+   ],
+   "face": [
+    0.55,
+    0.1,
+    0.77,
+    0.31
+   ]
+  },
+  "lawn-chair-fold": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Chibi Goro folded flat like a lawn chair under a loaded barbell, deadpan",
+   "focus": [
+    0.34,
+    0.62
+   ],
+   "face": [
+    0.2,
+    0.38,
+    0.47,
+    0.85
+   ]
+  },
+  "crisp-squat-drive": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro driving up fast out of a moderate barbell squat, crisp and controlled, speed lines",
+   "focus": [
+    0.63,
+    0.21
+   ],
+   "face": [
+    0.53,
+    0.11,
+    0.73,
+    0.31
+   ]
+  },
+  "leg-muscles-flex": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro from behind at three-quarter angle, flexing huge quads, glutes and hamstrings",
+   "focus": [
+    0.34,
+    0.06
+   ],
+   "face": [
+    0.26,
+    0,
+    0.42,
+    0.12
+   ]
+  },
+  "tshirt-ignored-quads": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Chibi Goro in a T-shirt with giant quads, deadpan, as hearts fly past him to a bro's bicep",
+   "focus": [
+    0.36,
+    0.27
+   ],
+   "face": [
+    0.16,
+    0.09,
+    0.55,
+    0.44
+   ]
+  },
+  "rdl-hinge": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Side view, correct Romanian deadlift: hips back, flat back, bar at the knees, soft knees",
+   "focus": [
+    0.28,
+    0.17
+   ],
+   "face": [
+    0.2,
+    0.04,
+    0.36,
+    0.3
+   ]
+  },
+  "stairs-backwards": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro, sore, walking down stairs backwards, clutching the railing, legs shaking",
+   "focus": [
+    0.46,
+    0.13
+   ],
+   "face": [
+    0.35,
+    0.02,
+    0.56,
+    0.23
+   ]
+  },
+  "leg-press-correct": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Side view, correct 45-degree leg press: back flat on pad, feet mid-sled, knees bent near 9",
+   "focus": [
+    0.35,
+    0.28
+   ],
+   "face": [
+    0.23,
+    0.18,
+    0.46,
+    0.38
+   ]
+  },
+  "newborn-giraffe-squat": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Chibi Goro under an empty barbell, legs splayed and wobbling like a newborn giraffe",
+   "focus": [
+    0.52,
+    0.19
+   ],
+   "face": [
+    0.33,
+    0.03,
+    0.7,
+    0.35
+   ]
+  },
+  "goblet-squat": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Side view, correct goblet squat: dumbbell held at chest, full depth, heels flat, chest up",
+   "focus": [
+    0.52,
+    0.14
+   ],
+   "face": [
+    0.4,
+    0.02,
+    0.64,
+    0.25
+   ]
+  },
+  "rack-legpress-frozen": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Goro frozen mid-step between a crowded squat rack and an empty leg press, sweating",
+   "focus": [
+    0.51,
+    0.22
+   ],
+   "face": [
+    0.46,
+    0.15,
+    0.56,
+    0.3
+   ]
+  },
+  "costume-warmup-bench": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Gag: Goro in a silly superhero costume and cape, lazily benching an empty bar, smug",
+   "focus": [
+    0.31,
+    0.44
+   ],
+   "face": [
+    0.22,
+    0.36,
+    0.4,
+    0.51
+   ]
+  },
+  "bench-lockout-triceps": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Side view bench press lockout, elbows straight, triceps flexed and highlighted",
+   "focus": [
+    0.83,
+    0.51
+   ],
+   "face": [
+    0.75,
+    0.38,
+    0.9,
+    0.63
+   ]
+  },
+  "rir-logbook": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro on a flat bench writing a new number in a training notebook, racked barbell behind hi",
+   "focus": [
+    0.51,
+    0.19
+   ],
+   "face": [
+    0.39,
+    0.07,
+    0.63,
+    0.3
+   ]
+  },
+  "log-blank-chibi": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Chibi Goro, deadpan, holding up a huge old training log with one completely empty column",
+   "focus": [
+    0.53,
+    0.2
+   ],
+   "face": [
+    0.33,
+    0.01,
+    0.73,
+    0.38
+   ]
+  },
+  "quads-read-logo": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Chibi Goro in a leg press, his tiny-faced thigh muscles squinting confused at the sled log",
+   "focus": [
+    0.45,
+    0.19
+   ],
+   "face": [
+    0.3,
+    0.05,
+    0.61,
+    0.33
+   ]
+  },
+  "bench-beast-delusion": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro sweaty and smug on the bench, same light plates, a huge imaginary beast shadow behind",
+   "focus": [
+    0.78,
+    0.7
+   ],
+   "face": [
+    0.68,
+    0.61,
+    0.87,
+    0.79
+   ]
+  },
+  "log-red-flag": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro holding an open training log toward the viewer, a red flag tab marking the third iden",
+   "focus": [
+    0.52,
+    0.16
+   ],
+   "face": [
+    0.38,
+    0.03,
+    0.65,
+    0.28
+   ]
+  },
+  "soreness-shield-crumble": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Chibi Goro, deadpan, holding a round shield that is cracking and crumbling into dust",
+   "focus": [
+    0.33,
+    0.25
+   ],
+   "face": [
+    0.19,
+    0.03,
+    0.47,
+    0.46
+   ]
+  },
+  "pocket-change-squat": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Side view, correct back squat with an empty bar and tiny coin-sized plates, bros gawking",
+   "focus": [
+    0.55,
+    0.26
+   ],
+   "face": [
+    0.46,
+    0.2,
+    0.63,
+    0.32
+   ]
+  },
+  "broom-sock-chibi": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Chibi Goro on a bed edge, stiff legs, hooking a sock onto his foot with a broom handle",
+   "focus": [
+    0.43,
+    0.24
+   ],
+   "face": [
+    0.32,
+    0.08,
+    0.53,
+    0.39
+   ]
+  },
+  "stopwatch-proud-chibi": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Chibi Goro gasping and drenched, proudly holding a giant stopwatch over his head",
+   "focus": [
+    0.54,
+    0.42
+   ],
+   "face": [
+    0.33,
+    0.25,
+    0.74,
+    0.58
+   ]
+  },
+  "phone-lasagna-leg-press": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Goro sits on the floor glued to a lasagna recipe on his phone while a bro takes the leg pr",
+   "focus": [
+    0.37,
+    0.2
+   ],
+   "face": [
+    0.28,
+    0.06,
+    0.45,
+    0.34
+   ]
+  },
+  "one-arm-db-row": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Side view, correct one-arm dumbbell row with a knee and hand on a flat bench",
+   "focus": [
+    0.74,
+    0.18
+   ],
+   "face": [
+    0.66,
+    0.05,
+    0.82,
+    0.3
+   ]
+  },
+  "incline-db-press-30": {
+   "size": [
+    1100,
+    821
+   ],
+   "description": "Side view, incline dumbbell press top: bench reclined ~30\u00b0, arms nearly straight over uppe",
+   "focus": [
+    0.31,
+    0.29
+   ],
+   "face": [
+    0.23,
+    0.2,
+    0.39,
+    0.38
+   ]
+  },
+  "kip-flail-dance": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Gag: Goro hanging from a pull-up bar, legs kicking wildly like a ballet dancer, no progres",
+   "focus": [
+    0.51,
+    0.28
+   ],
+   "face": [
+    0.39,
+    0.21,
+    0.62,
+    0.36
+   ]
+  },
+  "box-step-chin-over": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Side view: Goro on a plyo box, chin over the bar, elbows tucked, starting a negative",
+   "focus": [
+    0.55,
+    0.12
+   ],
+   "face": [
+    0.47,
+    0.05,
+    0.64,
+    0.19
+   ]
+  },
+  "gravity-drop-chibi": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Gag: chibi Goro dropping straight from the bar and crashing into the floor",
+   "focus": [
+    0.51,
+    0.48
+   ],
+   "face": [
+    0.35,
+    0.33,
+    0.67,
+    0.62
+   ]
+  },
+  "pickle-jar-chibi": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Gag: sore chibi Goro straining with trembling noodle arms to open a pickle jar",
+   "focus": [
+    0.59,
+    0.27
+   ],
+   "face": [
+    0.35,
+    0.09,
+    0.83,
+    0.45
+   ]
+  },
+  "set-pile-crush": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro pinned flat under a towering pile of workout sets, an empty barbell untouched beside",
+   "focus": [
+    0.42,
+    0.68
+   ],
+   "face": [
+    0.3,
+    0.56,
+    0.54,
+    0.8
+   ]
+  },
+  "haunted-elbow-chibi": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Chibi Goro bending his elbow as a tiny ghost and creak lines pop out of the joint",
+   "focus": [
+    0.52,
+    0.29
+   ],
+   "face": [
+    0.26,
+    0.05,
+    0.77,
+    0.53
+   ]
+  },
+  "max-test-mustache": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro in a fake nose-glasses-mustache disguise sneaking up to a squat bar loaded with huge",
+   "focus": [
+    0.51,
+    0.23
+   ],
+   "face": [
+    0.34,
+    0.08,
+    0.67,
+    0.37
+   ]
+  },
+  "grip-slip-clockout": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Gag: fingers peel off a one-arm row dumbbell while chibi lat punches a time clock",
+   "focus": [
+    0.29,
+    0.2
+   ],
+   "face": [
+    0.18,
+    0.09,
+    0.39,
+    0.3
+   ]
+  },
+  "sets-pile-pinned": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Goro pinned flat under a towering stack of paper set sheets, empty barbell untouched nearb",
+   "focus": [
+    0.19,
+    0.8
+   ],
+   "face": [
+    0.05,
+    0.68,
+    0.32,
+    0.92
+   ]
+  },
+  "elbow-ghost-creak": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Chibi Goro bending his elbow as a tiny ghost and creak lines burst from the joint",
+   "focus": [
+    0.48,
+    0.26
+   ],
+   "face": [
+    0.22,
+    0.02,
+    0.74,
+    0.49
+   ]
+  },
+  "belt-brace-bulge-v2": {
+   "size": [
+    821,
+    1100
+   ],
+   "description": "Waist-up side view, belt on, belly and sides bulging out against the belt, bar on back",
+   "focus": [
+    0.5,
+    0.17
+   ],
+   "face": [
+    0.32,
+    0.02,
+    0.67,
+    0.31
+   ]
+  },
+  "demotion-box-chibi": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Chibi Goro, deadpan, carrying an office cardboard box past the same loaded barbell",
+   "focus": [
+    0.64,
+    0.26
+   ],
+   "face": [
+    0.42,
+    0.08,
+    0.85,
+    0.44
+   ]
+  },
+  "bench-hip-dance": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Gag: Goro benching with hips launched off the bench, legs flailing like a dance",
+   "focus": [
+    0.12,
+    0.59
+   ],
+   "face": [
+    0.04,
+    0.48,
+    0.19,
+    0.7
+   ]
+  },
+  "spotter-looks-away": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Goro stuck under a heavy bench bar while the spotter awkwardly turns his face away",
+   "focus": [
+    0.27,
+    0.46
+   ],
+   "face": [
+    0.14,
+    0.37,
+    0.4,
+    0.54
+   ]
+  },
+  "jump-rope-heroic-leap": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Gag: Goro leaping absurdly high over a jump rope, knees to chest, arms swinging wide",
+   "focus": [
+    0.42,
+    0.14
+   ],
+   "face": [
+    0.35,
+    0.07,
+    0.48,
+    0.2
+   ]
+  },
+  "rope-accordion-gasp-chibi": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Chibi Goro wheezing over his jump rope, chest squeezing like an accordion, wallet flying o",
+   "focus": [
+    0.37,
+    0.24
+   ],
+   "face": [
+    0.19,
+    0,
+    0.54,
+    0.47
+   ]
+  },
+  "jump-rope-correct-form": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Side view, correct jump rope: low hop on balls of feet, soft knees, elbows at ribs, wrist",
+   "focus": [
+    0.49,
+    0.08
+   ],
+   "face": [
+    0.4,
+    0.01,
+    0.58,
+    0.15
+   ]
+  },
+  "plate-judging-stare": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Goro reaching for a big weight plate on the rack that stares back at him with tiny stern e",
+   "focus": [
+    0.41,
+    0.19
+   ],
+   "face": [
+    0.25,
+    0.04,
+    0.56,
+    0.35
+   ]
+  },
+  "rope-inch-clearance": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Floor-level close-up of Goro's feet on the balls, jump rope passing just under the toes",
+   "focus": [
+    0.42,
+    0.73
+   ],
+   "face": [
+    0.03,
+    0.55,
+    0.81,
+    0.9
+   ]
+  },
+  "rope-wallet-leap-chibi": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Chibi Goro leaping absurdly high over a jump rope as coins and his wallet spill out",
+   "focus": [
+    0.46,
+    0.12
+   ],
+   "face": [
+    0.26,
+    0,
+    0.66,
+    0.24
+   ]
+  },
+  "calf-bill-chibi": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Chibi Goro sitting deadpan as his two tiny-faced calf muscles hold up a long blank invoice",
+   "focus": [
+    0.59,
+    0.18
+   ],
+   "face": [
+    0.38,
+    0.01,
+    0.8,
+    0.34
+   ]
+  },
+  "rope-trip-chibi-v2": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Chibi Goro sitting on the floor after a trip, both legs straight out, rope around ankles",
+   "focus": [
+    0.5,
+    0.22
+   ],
+   "face": [
+    0.31,
+    0,
+    0.68,
+    0.43
+   ]
+  },
+  "hotel-backpack-stuff": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Goro in a hotel room cramming shoes and clothes into a bulging backpack on the bed",
+   "focus": [
+    0.44,
+    0.14
+   ],
+   "face": [
+    0.3,
+    0,
+    0.59,
+    0.28
+   ]
+  },
+  "backpack-split-squat": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Side view, correct backpack split squat in a hotel room, back knee just above carpet",
+   "focus": [
+    0.43,
+    0.16
+   ],
+   "face": [
+    0.3,
+    0.06,
+    0.55,
+    0.26
+   ]
+  },
+  "bed-feet-up-pushup": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Side view, correct feet-elevated push-up with toes on hotel bed edge, chest near floor",
+   "focus": [
+    0.86,
+    0.58
+   ],
+   "face": [
+    0.74,
+    0.43,
+    0.97,
+    0.73
+   ]
+  },
+  "room-304-wall-chibi": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Gag cutaway: chibi Goro mid jump squat, angry neighbor below banging ceiling with broom",
+   "focus": [
+    0.5,
+    0.12
+   ],
+   "face": [
+    0.33,
+    0,
+    0.67,
+    0.24
+   ]
+  },
+  "running-shoe-squish-squat": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Gag: heavy back squat in thick foam running shoes, soles squashed like marshmallows, wobbl",
+   "focus": [
+    0.79,
+    0.23
+   ],
+   "face": [
+    0.64,
+    0.13,
+    0.93,
+    0.33
+   ]
+  },
+  "thumb-heel-sponge": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Close-up: deadpan Goro pressing his thumb deep into a running shoe heel that sinks like sp",
+   "focus": [
+    0.71,
+    0.21
+   ],
+   "face": [
+    0.56,
+    0,
+    0.86,
+    0.42
+   ]
+  },
+  "shoe-faceoff": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Goro proudly holding up a cheap flat sneaker, dangling a chunky foam running shoe",
+   "focus": [
+    0.49,
+    0.29
+   ],
+   "face": [
+    0.36,
+    0.17,
+    0.61,
+    0.41
+   ]
+  },
+  "running-stride-foam-land": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Side view, Goro jogging, heel landing, thick running shoe foam squashing under him",
+   "focus": [
+    0.62,
+    0.09
+   ],
+   "face": [
+    0.51,
+    0,
+    0.72,
+    0.17
+   ]
+  },
+  "flat-sneaker-backsquat-side": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Side view, correct back squat in flat sneakers, whole foot planted firmly",
+   "focus": [
+    0.32,
+    0.26
+   ],
+   "face": [
+    0.2,
+    0.17,
+    0.43,
+    0.35
+   ]
   }
  }
 }

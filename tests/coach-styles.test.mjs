@@ -164,3 +164,50 @@ test("a Gym Comic storyboard can request new panels, and only well-formed, used 
   assert.match(coachPrompt({ theme: "gymcomic", text }), /newPanels/);
   assert.doesNotMatch(coachPrompt({ theme: "gymmotion", text }), /newPanels/);
 });
+
+test("Gym Motion covers nutrition, keeps one lesson and holds the hook to about four seconds", async () => {
+  const { writeTopicNarration, writerGuide } = await import("../server/topic-narration.js");
+  const params = { theme: "gymmotion", text: "Protein timing", fromTopic: true, sourceLanguage: "en" };
+  assert.match(writerGuide(params), /ONE lesson about training or about eating/);
+  assert.match(writerGuide(params), /8–12 words \(3–4 seconds aloud\)/);
+  assert.doesNotMatch(writerGuide({ ...params, theme: "gymcomic" }), /ONE lesson about training/);
+  assert.match(coachPrompt({ theme: "gymmotion", text }), /teaches ONE lesson/);
+  assert.match(coachPrompt({ theme: "gymmotion", text }), /Show what the narration names/);
+  const hook = "You eat enough protein. You just eat it all at dinner.";
+  const long = "You probably eat enough protein across the whole week, but you eat nearly all of it at dinner.";
+  const rest = ["Your muscles can use about thirty grams at a time.", "So split it: thirty grams at breakfast, lunch and dinner."];
+  const draft = (first) => ({ language: "en", brief: { viewer: "lifter", decision: "when to eat protein", detail: "thirty grams", payoff: "spread it" },
+    openings: [[first, rest[0], rest[1]], ["Dinner is not a protein bank.", "a", "b"], ["Thirty grams, three times.", "c", "d"]],
+    choice: 1, reason: "names the mistake", beats: [first, rest[0], rest[1], "Remember that this is filler."] });
+  const edit = { cut: "Remember that this is filler.", payoff: "Spread protein across meals.", evidence: "thirty grams at breakfast, lunch and dinner", beats: [hook, ...rest] };
+  const retries = [];
+  const answers = [draft(long), draft(hook), edit];
+  const result = await writeTopicNarration(params, async (prompt) => {
+    assert.match(prompt, /ONE lesson|one lesson about training or nutrition/);
+    return JSON.stringify(answers.shift());
+  }, (stage, attempt, reason) => retries.push(reason));
+  assert.equal(result.text.split("\n\n")[0], hook);
+  assert.equal(retries.length, 1);
+  assert.match(retries[0], /hook: one line of 8–12 words/);
+});
+
+test("Gym Motion shows the foods a passage names, and may request pictures the pack lacks", async () => {
+  const { parseCoachAnswer } = await import("../server/board/coach.js");
+  const m = { theme: "gymmotion", text };
+  const burger = { id: "test-cheeseburger", description: "a double cheeseburger", prompt: "One double cheeseburger with two patties, cheese and a sesame bun, side view." };
+  const shots = [{ ...motion[0], props: ["banana"] }, { kind: "show", headline: "Go small", props: ["banana", "test-cheeseburger"], items: ["Banana", "Not this"], pose: "talk", cue: "glutes" }, motion[2]];
+  const answer = (newProps, s = shots) => "```json\n" + JSON.stringify({ newProps, shots: s }) + "\n```";
+  const parsed = parseCoachAnswer(answer([burger, { ...burger, id: "test-unused" }]), m);
+  assert.deepEqual(parsed.newPanels.map((p) => [p.id, p.aspect]), [["test-cheeseburger", "1:1"]]);
+  assert.deepEqual(parsed.shots[0].props, ["banana"]);
+  assert.deepEqual(parsed.shots[1].items, ["Banana", "Not this"]);
+  assert.throws(() => parseCoachAnswer(answer([]), m), /not a registered picture/);
+  assert.throws(() => parseCoachAnswer(answer([burger]), m, { newPanels: false }), /only registered pictures/);
+  assert.throws(() => parseCoachAnswer(answer([burger], [shots[0], { ...shots[1], items: ["Banana"] }, shots[2]]), m), /labels/);
+  assert.throws(() => parseCoachAnswer(answer([], [{ ...motion[0], props: ["banana", "banana", "banana"] }, motion[1], motion[2]]), m), /1–2 pictures/);
+  assert.match(coachPrompt(m), /"banana"/);
+  assert.match(coachPrompt(m), /newProps/);
+  const code = coachCode("gymmotion", parsed.shots);
+  assert.deepEqual(lintScene(code, 3, "gymmotion"), []);
+  assert.deepEqual(inspectScene(code, "gymmotion").shots, parsed.shots);
+});

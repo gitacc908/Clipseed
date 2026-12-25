@@ -7,6 +7,7 @@ import { codexStatus } from "./codex.js";
 import { claudeStatus } from "./claude.js";
 import { muapiKey } from "./muapi.js";
 import { chatterboxPython } from "./chatterbox.js";
+import { coachArtProvider } from "./coach-art-provider.js";
 import { coachPack } from "./coach-pack.js";
 import { videoStatus } from "./video-provider.js";
 import { STYLES } from "./styles.js";
@@ -57,9 +58,11 @@ export const NEEDS = {
   chalkgym: { codex: "reviews the artwork for each shot" },
   anime: { codex: "draws new movements for the presenter" },
   secondlook: { codex: "draws the three scenes" },
-  gymmotion: { gymmotionPack: "draws the coach Dex" },
-  gymcomic: { gymcomicPack: "draws the coach Goro", muapi: "paints new manga panels", codex: "checks the panels" },
+  gymmotion: { gymmotionPack: "supplies coach Dex", [coachArtProvider()]: "draws new food and object pictures" },
+  gymcomic: { gymcomicPack: "supplies coach Goro", [coachArtProvider()]: "draws new manga panels" },
   stickstory: { muapi: "paints every frame and voices the narrator Daniel", codex: "keeps captions clear of faces" },
+  whatif: { codex: "draws new locations and action inserts when needed" },
+  ifyou: { codex: "paints a location only when the drawn sets have none like it" },
   chronicle: { chronicleArt: "draws the diorama sets and cast", codex: "checks the cast's eyes" },
   ...Object.fromEntries(GAINSCAN_LOOKS.map(({ id, character }) => [id, {
     codex: `draws ${character === "scan" ? "SCAN" : character.toUpperCase()}'s first frame of every shot`, video: "animates each still into a looping clip" }])),

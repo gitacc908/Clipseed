@@ -21,6 +21,7 @@ import { jobs, enqueue, cancel, view } from "../queue.js";
 import { busyState } from "../update.js";
 import { mediaPath } from "../workspace.js";
 import { OUTPUT_LANGUAGES } from "../languages.js";
+import { GAINSCAN_LOOKS, defaultMusicLevel } from "../gainscan-looks.js";
 
 const router = express.Router();
 export default router;
@@ -72,6 +73,8 @@ router.get("/api/options", (req, res) => {
     outputLanguages: OUTPUT_LANGUAGES,
     music,
     defaultMusicByTheme: DEFAULT_MUSIC_BY_THEME,
+    // the music level each style starts at, in percent (a GainScan beat reel's soundtrack is loud)
+    defaultMusicLevelByTheme: Object.fromEntries(GAINSCAN_LOOKS.map(({ id }) => [id, defaultMusicLevel(id)])),
     themes: stylesByWeeklyUse(process.env.STUDIO_METRICS || path.join(RENDERS, ".metrics")),
     privateNiches: niches,
     workoutExercises: !DEMO && niches.includes("fitness") ? workoutCatalog().map(({id, title, equipment}) => ({id, title, equipment})) : [],

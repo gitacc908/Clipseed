@@ -80,3 +80,7 @@ button,select,input,textarea{font:inherit;color:inherit}button,select,input:not(
     width: min(100%, calc(clamp(180px, 38dvh, 315px) * var(--ratio, .5625)));
   }
 }
+.story-workbench[data-style="whatif"] video { aspect-ratio:16/9; position:sticky; top:14px; z-index:1 }
+.story-workbench .view-links { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 }
+.story-workbench .view-links button { font-size:12px; padding:4px 8px }
+@media(min-width:850px){.story-workbench[data-style="whatif"]{grid-template-columns:minmax(400px, 1.25fr) minmax(320px, 1fr)}}

@@ -12,6 +12,7 @@ export type AnimeMove = {
   landmarks?: Record<string, number[][]>;
 };
 export type BaseProps = {
+  whatIf?: import("./whatif/world").Production | { assets: { version: 2, production: "clifftop", cast: string[] }, tracks: import("../shared/whatif-hotel").HotelTracks };
   secondLook?: {art:Record<string,import("../shared/secondlook").StoryArt>};
   durationInSeconds: number;
   fps: number;
@@ -29,7 +30,19 @@ export type BaseProps = {
   // Chronicle: the diorama sets and cut-out cast of this video (server/chronicle-art.js)
   chronicle?: import("./chronicle").ChronicleArt;
   // GainScan Variation 0: the animated clips of this reel (server/gainscan-art.js) with SCAN's head box on each
-  gainScan?: { character: { id: string; name: string }; clips: Record<string, { file: string; still: string; frames: number; fps: number; head: number[] | null }> };
+  gainScan?: { character: { id: string; name: string }; clips: Record<string, { file: string; still: string; frames: number; fps: number; head: number[] | null;
+    /** Hook targets by muscle (lowercase): the frame the hook freezes on and the muscle box there (fractions), or null. */
+    targets?: Record<string, { frame: number; box: number[] | null; head?: number[] }>;
+    /** An end clip's blank phone screen on each frame (fractions of the frame), when the character holds one up. */
+    screen?: number[][] }>;
+    /** Board shots: the character's empty board, its surface (fractions of the frame), the caption line and each figure's file. */
+    board?: { backdrop: string; area: number[]; caption?: number; figures: Record<string, string> };
+    /**
+     * A beat reel (server/pipeline/beat.js): shots cut to the soundtrack, the closing line the only voice. `unit` is
+     * the cut unit in seconds (a beat of `bpm`, halved or doubled into 0.3–0.5 s), counted from 0; `voiceAt` is when
+     * the closing line starts, or null.
+     */
+    beat?: { kinds: string[]; aura?: string; bpm?: number; unit?: number; voiceAt?: number | null } };
   stickStory?: { character: { id: string; name: string }; art: Record<string, { file: string; framing: string; scene: string; place: string; faces?: number[][] }> };
   // Gym Motion / Gym Comic: the registered artwork of the style's coach (public/<style>/<id>/pack.json)
   coach?: { id: string; name: string; style: string; kind: "cutout" | "panel"; poses: Record<string, { size: number[]; description: string; focus?: number[]; face?: number[] }> };
@@ -39,6 +52,8 @@ export type BaseProps = {
   musicFile: string; // URL музыки задачи, имя в public/ для старого предпросмотра или ""
   voiceFile?: string; // URL озвучки задачи; без него Studio использует прежний public/voiceover.mp3
   musicVolume: number; // 0..1
+  musicStart?: number; // where the music starts playing, in seconds into the track (a beat reel starts on a downbeat)
+  musicDuck?: { at: number; level: number }; // the music drops to `level` of its volume from `at` (under a closing line)
   jobId?: string; // задача студии (подбор кадров «Хроники» пишет в её журнал)
   theme?: string; // Studio style ID or the stored theme of an archived scene
   niche?: string; // ниша канала поверх paper: finance (гроссбух) | tech (синька) | "" — меняет оформление кита

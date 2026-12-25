@@ -73,7 +73,7 @@ export function bindTools({ getDraft, payload, persist, sync, paintProvider }) {
         if (id !== 'voiceMode' || !pending) draft[key] = detail[id];
       }
       if (!pending && detail.voiceMode === 'file') draft.input = 'script';
-      if (!['chatterbox', 'tts', 'silent'].includes(draft.voiceMode)) draft.outputLanguages = [];
+      if (!['chatterbox', 'tts', 'lumean', 'silent'].includes(draft.voiceMode)) draft.outputLanguages = [];
       persist();
       sync();
     }

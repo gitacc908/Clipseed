@@ -2,6 +2,7 @@
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
+import { whatIfFiles } from "./whatif-art.js";
 import { ROOT, JOBS, PUBLIC } from "./config.js";
 
 export function jobDir(id) {
@@ -34,7 +35,7 @@ export function preparePublic(dir, voicePath, musicPath, animeCharacter, moveFil
     for (const item of fs.readdirSync(source, { withFileTypes: true })) {
       if (item.name.startsWith(".") || (source === PUBLIC && /^(voiceover\.mp3|music\.)/i.test(item.name))) continue;
       // The standalone Studio preview holds its own copy. Each render snapshots its selected story art.
-      if (source === PUBLIC && ["secondlook","secondlook-preview.json","stickstory","chronicle","gainscan"].includes(item.name)) continue;
+      if (source === PUBLIC && ["secondlook","secondlook-preview.json","stickstory","chronicle","whatif","whatif-preview.json","ifyou","gainscan"].includes(item.name)) continue;
       if (source === PUBLIC && item.name === "chalkgym" && !gymFiles) continue;
       // Gym Motion and Gym Comic coach art goes only to renders of its own style.
       if (source === PUBLIC && ["gymmotion", "gymcomic"].includes(item.name) && item.name !== coachStyle) continue;
@@ -77,6 +78,20 @@ export function syncStudioPreview(ctx) {
   } else {
     fs.rmSync(storyPreview,{force:true});
   }
+  const whatIfPreview = path.join(root, "public", "whatif-preview.json");
+  if (ctx.P?.whatIf) {
+    for (const name of whatIfFiles(ctx.P.whatIf)) {
+      // Only a separate preview root needs another copy of the installed set.
+      if (root === ROOT && (name.startsWith("v2/") || name === "kitchen.webp")) continue;
+      const file = path.join("whatif", name);
+      atomicCopy(path.join(ctx.publicDir, file), path.join(root, "public", file));
+    }
+    atomicCopy(ctx.propsPath, whatIfPreview);
+  } else {
+    fs.rmSync(whatIfPreview, {force:true});
+  }
+  for (const id of ctx.P?.ifYou?.plates ?? [])
+    atomicCopy(path.join(ctx.publicDir, "ifyou", id + ".webp"), path.join(root, "public", "ifyou", id + ".webp"));
   if (ctx.sceneFile) atomicCopy(ctx.sceneFile, path.join(root, "agent-workspace", "Scene.tsx"));
 }
 export function remotionConfig(dir, sceneFile) {
