@@ -1,9 +1,15 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, lstatSync } from 'node:fs';
 import express from 'express';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { Workspace, settings, assert } from '../long-form/store.js';
-import { Runner } from '../long-form/jobs.js';
+import { configured } from '../long-form/windows/profiles.js';
+import { complete } from '../long-form/youtube/io.js';
+import { saveTest } from '../long-form/youtube/experiments.js';
+import { applyChoice, speechDraft, acceptSpeech } from '../long-form/youtube/production.js';
+import { getModelChoice } from '../claude.js';
+import { lumeanKey, lumeanTemplates } from '../lumean.js';
+import { Runner, lastRound } from '../long-form/jobs.js';
 import { frame, playable, still, mixedCut } from '../long-form/media.js';
 import { health, install, obsStatus } from '../long-form/beamng.js';
 import { bridgePlan, newProject, timeline, youtube } from '../../ui/long-form/model.js';
@@ -46,7 +52,13 @@ export function longFormRoutes(paths) {
   const send = (res, file) => {
     res.sendFile(path.resolve(file), { dotfiles: 'allow' });
   };
-  const jobs = () => w.state.jobs.map(({ snapshot, refs, ...j }) => j);
+  const jobs = () =>
+    w.state.jobs.map((job) => {
+      const { snapshot, refs, youtube, windowsOwners, flight, ...j } = job;
+      const redo = lastRound(w, job);
+      if (redo) j.retake = { chapter: redo.chapter.name, count: redo.refs.length, last: redo.refs.at(-1) };
+      return j;
+    });
   route('get', '/state', () => {
     const { projects, templates, settings, renders, thumbs } = w.state;
     return {
@@ -55,6 +67,12 @@ export function longFormRoutes(paths) {
       settings,
       thumbs,
       jobs: jobs(),
+      youtube: {
+        windows: configured(w),
+        research: !!process.env.YOUTUBE_API_KEY,
+        narration: !!lumeanKey(),
+        writer: getModelChoice(),
+      },
       warning: w.warning,
       library: w.library(),
       bridgeCuts: w.bridgeCuts(),
@@ -67,6 +85,40 @@ export function longFormRoutes(paths) {
     };
   });
   route('get', '/jobs', jobs);
+  route('post', '/youtube-voices', async () => {
+    assert(lumeanKey(), 'Add a Lumean key in Studio first.');
+    return (await lumeanTemplates()).map(({ id, name }) => ({ id: String(id), name }));
+  });
+  route('get', '/youtube/:id/lines', ({ params }) => speechDraft(w, params.id));
+  route('post', '/youtube/:id/lines', async ({ params, body }) => {
+    if (checking) await checking;
+    assert(!runner.active, 'Wait for the current job to finish.', 409);
+    acceptSpeech(w, params.id, body);
+    runner.resume(params.id);
+    return { ok: true };
+  });
+  route('get', '/youtube/:id', ({ params }) => {
+    const { report, job } = complete(w, params.id);
+    return { ...report, experiment: job.experiment };
+  });
+  route('post', '/youtube/:id/test', ({ params, body }) => saveTest(w, params.id, body));
+  route('get', '/youtube/:id/files/:name', ({ params }, res) => {
+    const { dir, report } = complete(w, params.id);
+    const { name } = params;
+    assert(
+      /^[A-Za-z0-9-]+\.(txt|jpg|srt|zip|mp4)$/.test(name) && report.assets.includes(name),
+      'Unknown file.',
+      404,
+    );
+    const file = path.join(dir, name);
+    assert(lstatSync(file, { throwIfNoEntry: false })?.isFile(), 'This file is offline.', 404);
+    res.set('X-Content-Type-Options', 'nosniff');
+    send(res, file);
+  });
+  route('post', '/youtube/:id/apply', ({ params, body }) => {
+    assert(!runner.active, 'Finish the current job before changing the draft.', 409);
+    return applyChoice(w, params.id, body);
+  });
   route('post', '/projects', ({ body }) => {
     const template =
       body.template === 'bridge-plan'
@@ -120,10 +172,14 @@ export function longFormRoutes(paths) {
     if (checking) await checking;
     return { id: runner.start(body) };
   });
+  route('post', '/jobs/:id/retake', ({ params, body }) => {
+    runner.retake(params.id, body.last);
+    return { ok: true };
+  });
   route('post', '/jobs/:id/recover', ({ params }) => {
     const job = w.state.jobs.find((j) => j.id === params.id);
     assert(
-      job?.kind === 'produce' &&
+      (job?.kind === 'produce' || job?.mode === 'produce') &&
         job.snapshot &&
         job.verified &&
         !job.applied &&
@@ -158,7 +214,7 @@ export function longFormRoutes(paths) {
     send(res, file);
   });
   route('get', '/still/:ref', async ({ params, query }, res) => {
-    const file = await still(w, w.source(params.ref), Number(query.time || 0));
+    const file = await still(w, w.source(params.ref), Number(query.time || 0), query.size === 'preview');
     res.set('Cache-Control', 'private, max-age=86400');
     send(res, file);
   });

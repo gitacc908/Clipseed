@@ -30,8 +30,20 @@ import {
   reviewLinks,
   footageView,
   editView,
-  youtubeView,
 } from './views.js';
+import {
+  productionView,
+  progressInfo,
+  resetYouTube,
+  youtubeInput,
+  inputsFor,
+  kitUrl,
+  kitsFor,
+  modes,
+  resumeButton,
+  lineEditor,
+  reviewSpeech,
+} from './youtube.js';
 
 const base = '/api/long-form';
 const request = (path, data) => api(base + path, data);
@@ -42,7 +54,7 @@ const tabs = {
   Capture: ['camera', captureView],
   Footage: ['folder', footageView],
   Edit: ['sliders', editView],
-  YouTube: ['type', youtubeView],
+  YouTube: ['type', productionView],
 };
 const names = {
   test: 'Sound & picture test',
@@ -52,6 +64,7 @@ const names = {
   produce: 'Production',
   edit: 'Auto-edit',
   export: 'Video export',
+  youtube: 'YouTube production',
 };
 const localTime = (t) => new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const running = () => ui.state.jobs.find((j) => j.status === 'running');
@@ -91,6 +104,10 @@ async function flush() {
   saving = request('/projects/' + ui.p.id, ui.p)
     .then((saved) => {
       ui.p.version = saved.version;
+      if (ui.p.youtubePlan && !saved.youtubePlan) {
+        if (ui.yt?.plan === ui.p.youtubePlan.id) ui.yt.plan = '';
+        delete ui.p.youtubePlan;
+      }
       save(draftKey(), dirty ? ui.p : null);
       if (!dirty) $('saved').textContent = '✓ Draft saved';
     })
@@ -160,15 +177,17 @@ function history() {
     ui.state.jobs
       .map((j) =>
         wrap(
-          `<div class="row"><strong>${names[j.kind]}</strong><span class="${j.status === 'failed' ? 'warn' : 'badge'}">${j.status}</span></div>
-    <p>${esc(j.name)}<span class="sub">${localTime(j.created)}</span></p><p class="hint">${esc(j.message)}</p>
-    ${j.verified && j.kind === 'produce' && !j.applied && ['paused', 'failed'].includes(j.status) ? button('recover:' + j.id, 'Open ' + j.verified + ' verified takes as a new draft', 'folder', 'mini') : ''}
+          `<div class="row"><strong>${j.kind === 'youtube' ? 'YouTube · ' + modes[j.mode] : names[j.kind]}</strong><span class="${j.status === 'failed' ? 'warn' : 'badge'}">${j.status}</span></div>
+    <p>${esc(j.name)}<span class="sub">${localTime(j.created)}</span></p>${j.kind === 'youtube' ? progressInfo(j) : `<p class="hint">${esc(j.message)}</p>`}
+    ${j.verified && (j.kind === 'produce' || j.mode === 'produce') && !j.applied && ['paused', 'failed'].includes(j.status) ? button('recover:' + j.id, 'Open ' + j.verified + ' verified takes as a new draft', 'folder', 'mini') : ''}
     <div class="row">${button('project:' + j.project, 'Open episode', null, 'mini')}
+    ${j.kit ? button('ytKit:' + j.id, 'Show results', 'folder', 'mini') : ''}
+    ${j.retake && !running() ? button('ytRetake:' + j.id, 'Refilm last round', 'camera', 'mini') : ''}
     ${
       j.status === 'running'
         ? button('pause:' + j.id, 'Pause', 'pause')
         : ['failed', 'paused'].includes(j.status)
-          ? button('resume:' + j.id, 'Resume', 'play', 'btn', running() ? 'disabled' : '')
+          ? resumeButton(j, !!running())
           : ''
     }</div>`,
         ),
@@ -219,11 +238,41 @@ function showExport() {
     ) +
       reviewLinks(p, issues) +
       (running() ? '<p class="hint">Wait for the current job to finish.</p>' : '') +
+      button('ytFinish', 'Open YouTube production', 'wand', 'btn') +
       button('export', 'Export locally', 'download', 'action wide', blocked || running() ? 'disabled' : ''),
   );
 }
+function showVerifiedTake(j) {
+  const button = $('verifiedTake');
+  const available =
+    j?.project === ui.p.id &&
+    j.mode === 'produce' &&
+    j.verified &&
+    !j.exported &&
+    j.status !== 'done' &&
+    !master() &&
+    !first() &&
+    j.result &&
+    /^[a-f0-9]{24}$/.test(j.result);
+  if (!available) {
+    button.hidden = true;
+    delete button.dataset.ref;
+    return;
+  }
+  if (button.dataset.ref === j.result || j.pending || !$('preview').hidden) return;
+  button.hidden = false;
+  button.dataset.ref = j.result;
+  const at = Math.max(0, (j.impact || 7) - 0.28);
+  button.querySelector('img').src = base + '/still/' + j.result + '?time=' + at.toFixed(2) + '&size=preview';
+  button.querySelector('span').textContent = 'Play verified take ' + j.verified;
+  button.onclick = () => {
+    preview(j.result, 'Verified take ' + j.verified, Math.max(0, at - 3.5), { master: true });
+    $('preview').play().catch(error);
+  };
+}
 function status() {
   const j = running() || ui.state.jobs[0];
+  showVerifiedTake(j);
   $('jobCount').textContent = running() ? '1' : '';
   $('activity').textContent = !j
     ? 'Production history'
@@ -231,6 +280,11 @@ function status() {
       ? j.message + ' ↗'
       : names[j.kind] + ' · ' + j.status + ' ↗';
   $('activity').title = j?.message || '';
+  const progress = $('ytProgress');
+  if (progress && j?.kind === 'youtube') {
+    const markup = progressInfo(j);
+    if (progress.innerHTML !== markup) progress.innerHTML = markup;
+  }
   if (modal === 'jobs') history();
 }
 function paintPanel(reset = false) {
@@ -238,8 +292,19 @@ function paintPanel(reset = false) {
   $('tabs').innerHTML = Object.entries(tabs)
     .map(([tab, [symbol]]) => button('tab:' + tab, tab, symbol, '', ui.tab === tab ? 'aria-current="step"' : ''))
     .join('');
+  const keep = reset
+    ? []
+    : [...$('panel').querySelectorAll('details[open][data-section]')].map((el) => el.dataset.section);
   $('panel').innerHTML = tabs[ui.tab][1](ui);
+  for (const el of $('panel').querySelectorAll('details[data-section]')) {
+    if (keep.includes(el.dataset.section) && el.dataset.section !== 'form') el.open = true;
+  }
   $('panel').scrollTop = prev;
+  if (ui.tab === 'YouTube') {
+    const y = ui.yt;
+    if (y.selected && y.selected !== y.report?.id && y.loading !== y.selected && !y.loadError)
+      loadReport(y.selected);
+  }
 }
 function paintTimeline() {
   const p = ui.p;
@@ -288,6 +353,7 @@ function previewClip(k) {
 function activate(id) {
   const p = ui.state.projects.find((p) => p.id === id) || ui.state.projects[0];
   ui.p = p;
+  resetYouTube(ui);
   const pending = read(draftKey(), null);
   if (pending && pending.version === p.version) {
     Object.assign(p, pending);
@@ -313,6 +379,7 @@ async function reload() {
   if (ui.p) {
     ui.p = data.projects.find((p) => p.id === ui.p.id);
     if (!current()) ui.index = 0;
+    if (!renders().some((r) => r.ref === ui.yt.source)) ui.yt.source = master() || '';
     paint();
   }
 }
@@ -322,6 +389,7 @@ async function job(kind, extra = {}) {
   close();
   ui.state.jobs = await request('/jobs');
   status();
+  if (kind === 'youtube') paintPanel(true);
   if (['test', 'record', 'shoot', 'produce', 'export'].includes(kind)) history();
   const started = ui.state.jobs.find((j) => j.id === id);
   if (started && started.status !== 'running') {
@@ -335,7 +403,26 @@ function completed(j) {
     if (j.rejected || j.result) watch(j.rejected || j.result);
   }
   if (j.status === 'done' && j.project === ui.p.id) {
-    if (['produce', 'export'].includes(j.kind)) episode();
+    if (j.kit) {
+      ui.yt.open = false;
+      ui.yt.loadError = '';
+      ui.yt.selected = j.id;
+      if (j.mode === 'short') ui.yt.preview = j.id;
+      ui.yt.template = '';
+      if (['finish', 'produce', 'voice'].includes(j.mode)) {
+        ui.yt.mode = 'package';
+        ui.yt.source = j.result;
+        ui.yt.csv = ui.yt.transcript = '';
+        episode();
+      }
+      if (ui.tab === 'YouTube') paintPanel(true);
+    }
+    if (['produce', 'export'].includes(j.kind)) {
+      ui.yt.mode = 'package';
+      ui.yt.source = j.result;
+      ui.yt.csv = ui.yt.transcript = '';
+      episode();
+    }
     if (['shoot', 'record'].includes(j.kind)) watch(j.result);
     if (j.kind === 'edit') {
       ui.checked.clear();
@@ -344,7 +431,16 @@ function completed(j) {
       if (!master() && first()) previewClip(first());
     }
   }
-  if (j.status !== 'running' && !modal) notify(j.message);
+  if (
+    j.mode === 'voice' &&
+    j.status === 'paused' &&
+    j.awaitingReview &&
+    j.project === ui.p.id &&
+    ui.tab === 'YouTube' &&
+    !modal
+  ) {
+    youtubeAction('ytLines', j.id).catch(error);
+  } else if (j.status !== 'running' && !modal) notify(j.message);
 }
 async function poll() {
   if (polling || !ui.state || !ui.p) return;
@@ -399,12 +495,296 @@ function update() {
 function confirmAction(name, title, description, action) {
   dialog(name, title, `<p>${esc(description)}</p>` + button(action, title, null, 'action wide'));
 }
+function revealPlayer() {
+  if (window.matchMedia('(max-width: 760px)').matches) $('monitor').scrollIntoView({ block: 'start' });
+}
+function playYouTubePreview() {
+  revealPlayer();
+  return $('preview').play();
+}
+
+// The selected kit may be older than the project's most recent export.
+function showKitVideo(r, at = 0) {
+  if (r.mode === 'short') {
+    preview(r.id, 'Vertical clip', 0, {
+      url: kitUrl(r.id, 'Short.mp4'),
+      master: master(),
+      format: '9:16 · 1080 × 1920',
+    });
+    return;
+  }
+  const source = renders().find((v) => v.ref === r.source);
+  if (source)
+    preview(source.ref, 'Selected export', at, {
+      master: master(),
+      chapters: source.chapters,
+      episode: source.ref === master(),
+      poster: source.ref,
+      format: '16:9  ·  1080p  ·  ' + source.fps + ' fps',
+    });
+}
+async function loadReport(id) {
+  const y = ui.yt;
+  if (!kitsFor(ui).some((j) => j.id === id)) return;
+  y.selected = id;
+  y.loading = id;
+  y.loadError = '';
+  try {
+    const report = await request('/youtube/' + id);
+    if (y.selected === id) {
+      y.report = report;
+      if (ui.yt === y && y.preview === id && ui.tab === 'YouTube') showKitVideo(report);
+      delete y.preview;
+      y.opening =
+        ui.p.youtubePlan?.id === id
+          ? ui.p.youtubePlan.opening
+          : Math.max(0, report.creative?.hooks.findIndex((h) => h.text === report.creative.hook.text) ?? 0);
+    }
+  } catch (e) {
+    if (y.selected === id) y.loadError = e.message;
+  } finally {
+    if (y.loading === id) delete y.loading;
+    if (ui.yt === y && y.selected === id && ui.tab === 'YouTube') paintPanel();
+  }
+}
+function startYouTube() {
+  const input = inputsFor(ui);
+  const count = shootList(ui.p).length;
+  const lines = [];
+  if (input.mode === 'produce' && (input.idea || count))
+    lines.push(
+      (input.idea ? 'Film a new challenge.' : count + ' takes to record.') +
+        (input.capture === 'windows'
+          ? ' Start BeamNG and portable OBS in the dedicated filming profile.'
+          : ' The pilot takes camera control. Clear the drag strip and mute other desktop audio.'),
+    );
+  if (input.template)
+    lines.push(
+      input.reviewVoice
+        ? 'Pause before ordering Lumean speech to review the script. Make sure the clips have no existing speech.'
+        : 'Use the selected Lumean voice for new English narration. This uses credits. Make sure these clips have no existing speech.',
+    );
+  if (lines.length) return confirmAction('yt', 'Start production', lines.join(' '), 'ytRun');
+  return job('youtube', { youtube: input });
+}
+async function youtubeAction(op, arg) {
+  const y = ui.yt,
+    r = y.report,
+    n = Number(arg);
+  switch (op) {
+    case 'ytRetake': {
+      const redo = ui.state.jobs.find((j) => j.id === arg)?.retake;
+      if (!redo) return;
+      return confirmAction(
+        'retake',
+        'Mark round for retake',
+        'Remove ' +
+          redo.count +
+          ' new takes of ' +
+          redo.chapter +
+          ' from this paused edit. The recordings stay in Footage. Choose Resume when ready to refilm.',
+        'ytReset:' + arg + ',' + redo.last,
+      );
+    }
+    case 'ytReset': {
+      const [id, last] = arg.split(',');
+      await request('/jobs/' + id + '/retake', { last });
+      await reload();
+      return history();
+    }
+    case 'ytLines': {
+      const draft = await request('/youtube/' + arg + '/lines');
+      dialog('speech', 'Review narration', lineEditor(arg, draft));
+      reviewSpeech($('dialogBody'));
+      $('modal').scrollTop = 0;
+      return;
+    }
+    case 'ytApprove': {
+      const [id, rev] = arg.split(',');
+      const lines = [...$('dialogBody').querySelectorAll('[data-speech]')].map((el, i) => {
+        if (
+          el.value.trim().split(/\s+/).filter(Boolean).length > Number(el.dataset.speech) ||
+          /[{}<>]/.test(el.value)
+        ) {
+          el.focus();
+          throw Error('Use up to ' + el.dataset.speech + ' plain words on line ' + (i + 1) + '.');
+        }
+        return el.value;
+      });
+      await request('/youtube/' + id + '/lines', { lines, revision: Number(rev) });
+      close();
+      return poll();
+    }
+    case 'ytTest': {
+      if (arg !== r.id) throw Error('Reopen the kit first.');
+      const kind = $('panel').querySelector('[data-yt=testKind]').value;
+      const outcome = $('panel').querySelector('[data-yt=testOutcome]').value;
+      const result = await request('/youtube/' + arg + '/test', {
+        kind,
+        outcome,
+        revision: r.experiment?.revision || 0,
+      });
+      if (ui.yt === y && y.report === r) {
+        r.experiment = result;
+        paintPanel();
+        notify(outcome ? 'Test result saved.' : 'Test result cleared.');
+      }
+      return;
+    }
+    case 'ytStart':
+      return startYouTube();
+    case 'ytRun':
+      return job('youtube', { youtube: inputsFor(ui) });
+    case 'ytFinish':
+      close();
+      y.mode = 'finish';
+      y.open = true;
+      return tab('YouTube');
+    case 'ytVoiceCut':
+    case 'ytVoices': {
+      if (ui.fetchingVoices) return;
+      ui.fetchingVoices = true;
+      paintPanel();
+      try {
+        if (!ui.voices?.length) ui.voices = await request('/youtube-voices', {});
+        if (!ui.voices.length) throw Error('Create a Lumean voice template in Studio first.');
+        if (ui.yt !== y) return;
+        const preferred = ui.voices.find((v) => /Gym Motion/i.test(v.name))?.id;
+        if (op === 'ytVoices') y.template = preferred || '';
+        else if (r?.id === arg && y.selected === arg) {
+          dialog(
+            'voiceCut',
+            'Narrate this cut',
+            `<strong>${esc(r.name)}</strong><p class="hint">${stamp(r.duration)} · ${r.creative.words} words. Use the saved script and the exact picture from this cut. Check that its soundtrack has no speech. The original stays available.</p>` +
+              select(
+                'template',
+                'English narration',
+                Object.fromEntries(ui.voices.map((v) => [v.id, v.name])),
+                preferred || ui.voices[0].id,
+              ) +
+              flag('highlight', 'Also make a Short with the new voice', true) +
+              '<p class="hint">You can edit the script next. Lumean credits apply only after you approve the speech order.</p>' +
+              button('ytPrepareSpeech:' + arg, 'Review saved script', 'type', 'action wide'),
+          );
+        }
+      } finally {
+        ui.fetchingVoices = false;
+        paintPanel();
+      }
+      return;
+    }
+    case 'ytPrepareSpeech':
+      if (modal !== 'voiceCut' || r?.id !== arg || y.selected !== arg)
+        throw Error('Reopen the original kit.');
+      return job('youtube', { youtube: { mode: 'voice', source: arg, ...fields() } });
+    case 'ytRemove':
+      delete y[arg];
+      delete y.files[arg];
+      return paintPanel();
+    case 'ytKit': {
+      const job = ui.state.jobs.find((j) => j.kit === arg);
+      if (!job) return;
+      if (job.project !== ui.p.id) await act('project:' + job.project);
+      close();
+      ui.yt.selected = arg;
+      if (ui.yt.report?.id === arg) showKitVideo(ui.yt.report);
+      else ui.yt.preview = arg;
+      ui.yt.loadError = '';
+      ui.yt.open = false;
+      return tab('YouTube');
+    }
+    case 'ytCopy':
+      await navigator.clipboard.writeText(
+        arg === 'meta' ? r.meta.text : r.creative.variants[Number(arg.slice(5))].title,
+      );
+      return notify('Copied to clipboard.');
+    case 'ytApply':
+      return confirmAction(
+        'choose',
+        'Apply option ' + 'ABC'[n],
+        (r.plan
+          ? 'Use the selected plan and title. An empty episode can take on the new challenge. '
+          : 'Update the current draft’s title, description, hashtags and cover. ') +
+          'Saved videos and earlier release files stay intact.',
+        'ytUse:' + r.id + ',' + n,
+      );
+    case 'ytUse': {
+      const [id, index] = arg.split(',');
+      if (id !== r.id) throw Error('Reopen your chosen option.');
+      await flush();
+      const updated = await request('/youtube/' + r.id + '/apply', {
+        index: Number(index),
+        version: ui.p.version,
+        opening: r.plan ? Number(y.opening) : undefined,
+      });
+      if (updated.id !== ui.p.id) return;
+      close();
+      const planned = !!r.plan;
+      if (planned) {
+        y.idea = false;
+        y.plan = r.id;
+        y.mode = total(updated.chapters) ? 'finish' : 'produce';
+        y.open = true;
+        ui.index = 0;
+        ui.cut = -1;
+      }
+      await reload();
+      if (planned) tab('Plan');
+      return notify('Draft updated.');
+    }
+    case 'ytCompare': {
+      const option = $('panel').querySelectorAll('.yt-option')[n];
+      if (option) {
+        option.focus({ preventScroll: true });
+        option.scrollIntoView({ block: 'start' });
+      }
+      return;
+    }
+    case 'ytIntro':
+      preview(r.source, 'Opening · first 30 seconds', 0, { clip: { end: 30, speed: 1 }, master: master() });
+      return playYouTubePreview();
+    case 'ytWatch':
+      showKitVideo(r);
+      return playYouTubePreview();
+    case 'ytJump':
+      showKitVideo(r, n);
+      revealPlayer();
+      return;
+    case 'ytSpan': {
+      const clip = r.creative.shorts[n];
+      preview(r.source, 'Short preview', clip.start, { clip: { end: clip.end, speed: 1 }, master: master() });
+      return playYouTubePreview();
+    }
+    case 'ytShort': {
+      const when = $('ytLead' + n);
+      if (!when.reportValidity()) return;
+      return job('youtube', {
+        youtube: {
+          mode: 'short',
+          parent: r.id,
+          index: n,
+          source: r.source,
+          headline: $('ytHeadline' + n).value,
+          leadAt: when.value ? Number(when.value) : undefined,
+        },
+      });
+    }
+    case 'ytPlay':
+      preview(r.id, 'Vertical clip', 0, {
+        url: kitUrl(r.id, 'Short.mp4'),
+        master: master(),
+        format: '9:16 · 1080 × 1920',
+      });
+      return playYouTubePreview();
+  }
+}
 async function act(action) {
   const [op, arg] = action.split(':'),
     n = Number(arg);
   const p = ui.p,
     c = current(),
     k = c.clips[ui.cut];
+  if (op.startsWith('yt')) return youtubeAction(op, arg);
   switch (op) {
     case 'tab':
       return tab(arg);
@@ -678,9 +1058,23 @@ async function act(action) {
   }
 }
 
+$('panel').addEventListener(
+  'toggle',
+  (e) => {
+    if (e.target.dataset.section === 'form' && e.target.isConnected && ui.yt) ui.yt.open = e.target.open;
+  },
+  true,
+);
+$('dialogBody').addEventListener('input', (e) => {
+  if (e.target.hasAttribute('data-speech')) reviewSpeech($('dialogBody'));
+});
 $('panel').addEventListener('input', (e) => {
   const el = e.target,
     field = el.dataset.key;
+  if (el.dataset.yt || el.dataset.upload) {
+    youtubeInput(ui, el, paintPanel, loadReport).catch(error);
+    return;
+  }
   if (el.dataset.take) {
     if (el.checked) ui.checked.add(el.dataset.take);
     else ui.checked.delete(el.dataset.take);
@@ -800,7 +1194,11 @@ async function boot() {
     const p = await request('/projects', { concept: '' });
     ui.state.projects.push(p);
   }
-  activate(read(key + 'active', ''));
+  const params = new URLSearchParams(location.search);
+  const kit = ui.state.jobs.find((j) => j.kit && j.kit === params.get('kit'));
+  activate(kit?.project || params.get('project') || read(key + 'active', ''));
+  if (kit) await act('ytKit:' + kit.kit);
+  else if (params.get('tab') === 'YouTube') tab('YouTube');
   if (ui.state.warning) notify(ui.state.warning);
   setInterval(poll, 1800);
 }

@@ -7,6 +7,8 @@ import { throwIfStopped } from '../operation.js';
 import { montageCuts, probeVideo } from '../montage.js';
 import { timeline, youtube, length, total, round, reviewEdit } from '../../ui/long-form/model.js';
 import { assert } from './store.js';
+import { raceOverlay, racePlan } from './youtube/graphics.js';
+import { masterMix } from './youtube/narration.js';
 
 const encode = (task, args, onLine) =>
   run(task, 'ffmpeg', ['-hide_banner', '-nostdin', '-nostats', '-threads', '3', ...args], onLine, 3600000);
@@ -21,7 +23,7 @@ const scale = (w) =>
   (w * 9) / 16 +
   ':(ow-iw)/2:(oh-ih)/2,setsar=1';
 
-export async function inspect(file, task = {}) {
+export async function inspect(file, task = {}, changes) {
   const info = await probeVideo(file, task);
   assert(info.width && info.height && info.duration > 0, 'This recording is incomplete.');
   let peak = null,
@@ -30,9 +32,11 @@ export async function inspect(file, task = {}) {
     t = 0,
     best = -1,
     silence = 0;
+  const freezes = [];
   // Measure decoded sound, freezes and inter-frame motion in a single pass.
   const filters =
-    'fps=8,scale=256:-2,freezedetect=n=-50dB:d=2,tblend=all_mode=difference,' +
+    (changes ? 'fps=30' : 'fps=8') +
+    ',scale=256:-2,freezedetect=n=-50dB:d=2,tblend=all_mode=difference,' +
     'signalstats,metadata=mode=print:key=lavfi.signalstats.YAVG';
   await encode(
     task,
@@ -55,11 +59,16 @@ export async function inspect(file, task = {}) {
       const time = line.match(/pts_time:([\d.]+)/);
       if (time) t = Number(time[1]);
       const diff = line.match(/signalstats.YAVG=([\d.]+)/);
+      if (changes && diff) changes.push([t, Number(diff[1])]);
       if (diff && t > 0.8 && t < info.duration - 0.8 && Number(diff[1]) > best) {
         best = Number(diff[1]);
         moment = t;
       }
-      if (line.includes('freeze_start:')) frozen = true;
+      const freeze = line.match(/freeze_(start|end):\s*([\d.]+)/);
+      if (freeze?.[1] === 'start') {
+        frozen = true;
+        freezes.push([Number(freeze[2]), info.duration]);
+      } else if (freeze?.[1] === 'end' && freezes.length) freezes.at(-1)[1] = Number(freeze[2]);
       const volume = line.match(/max_volume: ([-.\d]+) dB/);
       if (volume) peak = Number(volume[1]);
       const gap = line.match(/silence_duration: ([.\d]+)/);
@@ -71,7 +80,16 @@ export async function inspect(file, task = {}) {
   else if (peak == null || peak < -55) issues.push('Silent audio');
   else if (silence >= 5) issues.push('Silence for ' + Math.round(silence) + 's');
   if (frozen) issues.push('Frozen video ≥2s');
-  return { ...info, peak, frozen, silence, moment, issues, checked: Date.now() };
+  return {
+    ...info,
+    peak,
+    frozen,
+    ...(frozen ? { freezes } : {}),
+    silence,
+    moment,
+    issues,
+    checked: Date.now(),
+  };
 }
 
 export async function frame(source, file, at, width, task = {}) {
@@ -124,10 +142,11 @@ async function cached(file, build) {
   }
   return pending.get(file);
 }
-export function still(w, item, at) {
+export function still(w, item, at, preview = false) {
   assert(Number.isFinite(at) && at >= 0 && at < 86400, 'Invalid frame time.');
-  return cached(path.join(w.cache, item.fingerprint + '-' + at.toFixed(1) + '.jpg'), (tmp) =>
-    frame(item.file, tmp, at, 320),
+  const suffix = preview ? '-preview.jpg' : '.jpg';
+  return cached(path.join(w.cache, item.fingerprint + '-' + at.toFixed(1) + suffix), (tmp) =>
+    frame(item.file, tmp, at, preview ? 960 : 320),
   );
 }
 export function playable(w, item) {
@@ -201,7 +220,7 @@ export function mixedCut(w, clip, fps) {
   );
 }
 
-async function segment(task, w, clip, fps, frames, file, preview = false) {
+async function segment(task, w, clip, fps, frames, file, preview = false, shot) {
   const source = w.source(clip.ref),
     audio = clip.audioRef ? w.source(clip.audioRef) : source;
   const sound = clip.audioRef ? clip.audioStart : clip.start;
@@ -214,6 +233,7 @@ async function segment(task, w, clip, fps, frames, file, preview = false) {
     'Select a sound take long enough for ' + source.name + '.',
   );
   const duration = (frames / fps).toFixed(8);
+  const overlay = shot && raceOverlay(shot.file, clip, shot, frames / fps, w.report(clip.ref)?.flight);
   const video =
     'setpts=(PTS-STARTPTS)/' +
     clip.speed +
@@ -222,7 +242,8 @@ async function segment(task, w, clip, fps, frames, file, preview = false) {
     ',fps=' +
     fps +
     ',format=yuv420p,tpad=stop_mode=clone:stop_duration=0.2,trim=end_frame=' +
-    frames;
+    frames +
+    (overlay ? ',' + overlay : '');
   const sync =
     clip.offset < 0
       ? ',atrim=start=' + -clip.offset / 1000 + ',asetpts=PTS-STARTPTS'
@@ -278,7 +299,8 @@ export async function exportEpisode(ctx) {
   );
   w.scan();
   const checked = new Set();
-  for (const c of p.chapters) {
+  // Narrating a saved cut uses the existing MP4 even when the raw footage has been archived.
+  for (const c of ctx.previousCut ? [] : p.chapters) {
     for (const k of c.clips) {
       for (const ref of [k.ref, k.audioRef].filter(Boolean)) {
         if (checked.has(ref)) continue;
@@ -293,18 +315,22 @@ export async function exportEpisode(ctx) {
       }
     }
   }
-  const issue = reviewEdit(p, w.library()).find((x) => !x.warning);
+  const issue = !ctx.previousCut && reviewEdit(p, w.library()).find((x) => !x.warning);
   if (issue) throw Error(p.chapters[issue.index].name + ' • Cut ' + (issue.cut + 1) + ' • ' + issue.message);
   const dir = path.join(w.output, job.id),
     parts = path.join(dir, 'parts');
   fs.mkdirSync(parts, { recursive: true });
   const clips = p.chapters.flatMap((c) => c.clips);
   // Unchanged imported pictures and audio can be repackaged with new chapter metadata losslessly.
-  const original = w.state.renders.find((r) => r.imported);
+  const original = ctx.previousCut || w.state.renders.find((r) => r.imported);
   const passthrough =
-    original &&
-    p.fps === original.snapshot.fps &&
-    JSON.stringify(clips) === JSON.stringify(original.snapshot.chapters.flatMap((c) => c.clips));
+    ctx.previousCut ||
+    (!ctx.graphics &&
+      !ctx.voiceTrack &&
+      original &&
+      p.fps === original.snapshot.fps &&
+      JSON.stringify(clips) === JSON.stringify(original.snapshot.chapters.flatMap((c) => c.clips)));
+  const shots = ctx.graphics && racePlan(p, ctx.story, job.teaser);
   let elapsed = 0,
     list = 'ffconcat version 1.0\n';
   for (const [i, clip] of (passthrough ? [] : clips).entries()) {
@@ -318,7 +344,8 @@ export async function exportEpisode(ctx) {
     checkpoint('Encoding clip ' + (i + 1) + ' of ' + clips.length);
     const temp = file + '.' + randomUUID() + '.mov';
     try {
-      await segment(task, w, clip, p.fps, frames, temp);
+      const shot = shots && { ...shots[i], file: path.join(parts, i + '.ass') };
+      await segment(task, w, clip, p.fps, frames, temp, false, shot);
       fs.renameSync(temp, file);
     } finally {
       fs.rmSync(temp, { force: true });
@@ -333,25 +360,26 @@ export async function exportEpisode(ctx) {
   const temp = path.join(dir, randomUUID() + '.mp4');
   try {
     const input = passthrough
-      ? ['-i', w.source(original.ref).file]
+      ? ['-i', w.source(ctx.previousCut?.source || original.ref).file]
       : ['-f', 'concat', '-safe', '1', '-i', concat];
+    const inputs = [...input, '-i', meta, ...(ctx.voiceTrack ? ['-i', ctx.voiceTrack] : [])];
+    const mix = ctx.master ? await masterMix(ctx, inputs) : null;
     await encode(task, [
       '-v',
       'error',
-      ...input,
-      '-i',
-      meta,
+      ...inputs,
+      ...(mix ? ['-filter_complex', mix] : []),
       '-map',
       '0:v:0',
       '-map',
-      '0:a:0',
+      mix ? '[master]' : '0:a:0',
       '-map_metadata',
       '1',
       '-map_chapters',
       '1',
       '-c:v',
       'copy',
-      ...(passthrough ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '224k']),
+      ...(passthrough && !mix ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '224k']),
       '-movflags',
       '+faststart',
       temp,
@@ -369,6 +397,7 @@ export async function exportEpisode(ctx) {
     throwIfStopped(task);
     fs.renameSync(temp, path.join(dir, 'episode.mp4'));
     w.state.reports[job.id] = report;
+    if (ctx.voiceTrack) fs.copyFileSync(path.join(ctx.dir, 'English.srt'), path.join(dir, 'episode.en.srt'));
     w.state.renders.unshift({
       ref: job.id,
       project: job.project,
@@ -378,6 +407,7 @@ export async function exportEpisode(ctx) {
       height: 1080,
       duration: report.duration,
       snapshot: p,
+      ...(ctx.voiceTrack ? { addedVoice: true } : {}),
     });
     w.state.thumbs[job.project] = job.id;
     w.scan();

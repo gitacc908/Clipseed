@@ -10,6 +10,7 @@ import {
   vehicles,
   obstacles,
   newProject,
+  shotKey,
   types,
   round,
   total,
@@ -157,7 +158,9 @@ export class Workspace {
   update(id, body) {
     const p = this.project(id);
     assert(body.version === p.version, 'This episode changed in another window. Reload before editing.', 409);
-    Object.assign(p, draft(body), { version: p.version + 1, updated: Date.now() });
+    const next = draft(body);
+    if (p.youtubePlan && (shotKey(p) !== shotKey(next) || p.title !== next.title)) delete p.youtubePlan;
+    Object.assign(p, next, { version: p.version + 1, updated: Date.now() });
     this.save();
     return p;
   }

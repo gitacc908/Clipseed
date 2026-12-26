@@ -43,6 +43,12 @@ export function timeline(chapters) {
 export function stamp(s) {
   return [Math.floor(s / 60), Math.floor(s % 60)].map((n) => String(n).padStart(2, '0')).join(':');
 }
+// Clips may be added after approval. Changes to the premise or staging invalidate the plan.
+export const shotKey = (p) =>
+  JSON.stringify([
+    p.concept,
+    p.chapters.map((c) => [c.name, c.obstacle, c.vehicle, c.speed, c.buses, c.angle]),
+  ]);
 export function youtube(p) {
   const chapters = timeline(p.chapters)
     .filter((c) => c.duration)

@@ -79,6 +79,11 @@ input[type=checkbox] { accent-color: #07877a; width: 15px; height: 15px; margin:
 #playerBox:fullscreen { margin: 0; background: #101314; padding: 0 18px; }
 #picture { position: relative; flex: 1; display: grid; place-items: center; min-height: 0; }
 #preview { cursor: pointer; position: absolute; width: 100%; height: 100%; object-fit: contain; border-radius: 9px; }
+#verifiedTake { position: absolute; width: 100%; height: 100%; padding: 0; background: transparent; color: var(--light); }
+#verifiedTake:not([hidden]) { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; }
+#verifiedTake img { width: 100%; height: 100%; object-fit: contain; }
+#verifiedTake span { font-weight: 600; }
+#verifiedTake:not([hidden]) + #empty, #preview:not([hidden]) + #verifiedTake { display: none; }
 #empty { text-align: center; color: var(--mute); padding: 24px; }
 #empty strong { display: block; color: white; margin: 12px 0 5px; font-size: 16px; }
 #empty .ico { width: 42px; height: 42px; }
@@ -157,6 +162,7 @@ input[type=checkbox] { accent-color: #07877a; width: 15px; height: 15px; margin:
   #panel { overflow: visible; }
   #monitor { order: -1; }
   #picture { flex: auto; aspect-ratio: 16/9; }
+  #picture:has(#preview[src$="/files/Short.mp4"]) { aspect-ratio: 9/16; max-height: 70dvh; }
   .preview-head, .outputs { font-size: 11px; height: 36px; min-height: 36px; }
   #strip .still { max-height: 54px; }
   #strip { margin-top: 8px; }
@@ -186,3 +192,39 @@ input[type=checkbox] { accent-color: #07877a; width: 15px; height: 15px; margin:
 .review { display: block; width: 100%; padding: 10px 13px; border-radius: 9px; background: var(--field); text-align: left; font-size: 12px; overflow-wrap: anywhere; }
 .review:hover { background: var(--tint); }
 #cutIssues:empty { display: none; }
+
+/* YouTube production and results */
+.yt { font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.yt .row { flex-wrap: wrap; }
+.yt .row > .yt-title { flex: 1; min-width: 135px; font-size: 15px; line-height: 1.3; letter-spacing: -.3px; }
+.yt summary { cursor: pointer; color: var(--ink); font-weight: 600; padding: 3px 0; }
+.yt summary::marker { color: var(--teal); }
+.yt summary .sub { margin-left: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yt details > div { margin-top: 10px; }
+.yt .yt-section { border-top: 1px solid var(--line); padding-top: 9px; }
+.yt .yt-section[open] { padding-bottom: 4px; }
+.yt .yt-manual > summary { color: var(--teal); }
+.yt .yt-form > summary { font-size: 14px; }
+.yt .yt-form:not([open]) { padding-block: 9px; }
+.yt .yt-form > summary > .sub { font-size: 12px; }
+.yt .yt-cover { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: var(--field); border-radius: 8px; }
+.yt .yt-index { border-radius: 7px; color: var(--teal); background: var(--tint); display: grid; place-items: center; width: 28px; height: 28px; font-weight: 700; }
+.yt .yt-brief { border-radius: 9px; color: var(--ink); background: var(--field); padding: 10px 12px; }
+.yt .yt-checks { font-size: 12px; color: var(--muted); }
+.yt .yt-checks .badge { margin-right: 4px; }
+.yt .yt-option, .yt .yt-item + .yt-item { border-top: 1px solid var(--line); padding-top: 13px; }
+.yt .yt-option > a { display: block; }
+.yt .yt-comparison { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.yt .yt-comparison button { min-width: 0; padding: 0 0 4px; background: var(--field); color: var(--ink); border-radius: 6px; overflow: hidden; }
+.yt .yt-comparison img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin-bottom: 4px; }
+.yt .yt-comparison button:hover, .yt .yt-option:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.yt .yt-option { scroll-margin: 10px; }
+.yt .yt-curve { display: block; width: 100%; height: auto; background: var(--field); padding: 6px 8px; color: var(--teal); border-radius: 8px; }
+.yt a.action, .yt a.action:hover { color: white; }
+.yt .action:disabled { opacity: .56; cursor: not-allowed; }
+.yt .hint { margin-bottom: 0; }
+.yt-progress { width: 100%; height: 7px; display: block; margin: 10px 0 4px; accent-color: var(--teal); }
+.yt .yt-item > .hint { margin-top: 4px; }
+.yt .yt-form input[type=file] { overflow: hidden; }
+.yt .yt-form input[type=file]::file-selector-button { border: 0; padding: 3px 6px; border-radius: 4px; color: var(--teal); background: var(--tint); font-size: 12px; }
+@media (max-width: 420px) { .yt .box { padding-inline: 12px; } }
