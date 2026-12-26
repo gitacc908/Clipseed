@@ -147,7 +147,19 @@ export function framing(score: Score, frame: number) {
     w.scene.partner === "solo" || w.partner.gone
       ? w.hero.x
       : (w.hero.x + w.partner.x) / 2;
-  const rail = max(0, min(32, 16 + (location - 640) / 18));
+  const design = w.scene.design;
+  const travel = view.travel;
+  const progress = travel ? ramp(frame, travel.start, travel.end) : 0;
+  const slide = travel?.move === "slide" && !design?.backdrop;
+  const rail = max(
+    0,
+    min(
+      32,
+      16 +
+        (location - 640) / 18 +
+        (slide ? (progress - 0.5) * 22 * travel.direction : 0),
+    ),
+  );
   const index = Math.floor(rail);
   const clean = closeSingle(score, view, w.scene.kit);
   const focus = angle === "listener" && !listener.a.gone ? listener : lead;
@@ -160,14 +172,18 @@ export function framing(score: Score, frame: number) {
     : 0;
   // Sample whole exposures during a fast move. Blending far-apart
   // views gives vertical edges two outlines for several frames.
-  const name = crane
-    ? "crane" + Math.round(height)
-    : cameraName(
-        clean ? "pov" : angle,
-        view.place,
-        index,
-        (clean ? focus.side : info.subject) === "hero" ? 1 : -1,
-      );
+  const name = design?.backdrop
+    ? "0"
+    : slide
+      ? "rail" + index
+      : crane
+        ? "crane" + Math.round(height)
+        : cameraName(
+            clean ? "pov" : angle,
+            view.place,
+            index,
+            (clean ? focus.side : info.subject) === "hero" ? 1 : -1,
+          );
   const track = name.startsWith("rail");
   const project = projector(track ? "rail" + rail : name);
   const cast = (w.scene.partner === "solo" ? [lead] : [listener, lead]).filter(
@@ -276,11 +292,38 @@ export function framing(score: Score, frame: number) {
         : w.scene.kit === "case"
           ? [load[0], load[1] + 74]
           : load;
-      zoom = 2.05;
+      zoom = design?.object ? 3.55 : 2.05;
       break;
     case "cable":
     case "coast":
       break;
+  }
+  // Zoom about the subject only in dialogue. Leave the entire approach
+  // and landing in wide shots. Final headroom is still enforced below.
+  if (
+    travel &&
+    ["push", "pull"].includes(travel.move) &&
+    [
+      "face",
+      "listener",
+      "pov",
+      "shoulder",
+      "two",
+      "hands",
+      "prop",
+      "letter",
+    ].includes(angle)
+  ) {
+    const amount = travel.move === "push" ? progress : 1 - progress;
+    zoom *= 0.91 + 0.17 * amount;
+  }
+  if (
+    travel &&
+    ["push", "pull"].includes(travel.move) &&
+    angle === "wide" &&
+    ["look", "nod", "speak", "hesitate"].includes(info.action)
+  ) {
+    zoom = 1 + 0.068 * (travel.move === "push" ? progress : 1 - progress);
   }
   // Compose against the same coordinates the actors and props use.
   const [baseX, baseY] = project([640, floor]),
@@ -422,8 +465,8 @@ export function framing(score: Score, frame: number) {
     plane,
     angle,
     dark,
-    plate: root + ".webp",
-    moon: root + "-night.webp",
+    plate: design?.backdrop ? design.backdrop + ".webp" : root + ".webp",
+    moon: design?.backdrop ? design.backdrop + ".webp" : root + "-night.webp",
   };
 }
 export type Frame = ReturnType<typeof framing>;

@@ -1,3 +1,4 @@
+import { gestureAt, impacts, tickAt } from "../../../shared/whatif-cinema.ts";
 import type { Beat, Score, Side } from "../../../shared/whatif-ensemble.ts";
 import {
   elbowBend,
@@ -368,6 +369,25 @@ export function performanceAt(score: Score, frame: number) {
     t = frame / fps;
   const p = motionPhase(e, frame);
   const w = play(start, e, p);
+  // Impulses ring across edits but never leak into another room or time.
+  let recoil = 0,
+    lift = 0;
+  if (e.scene.design) {
+    for (let i = index; i >= 0 && frame - events[i].frame < 1.45 * fps; i--) {
+      const hit = events[i];
+      if (
+        hit.scene.place !== e.scene.place ||
+        hit.scene.period !== e.scene.period ||
+        hit.scene.memory !== e.scene.memory
+      )
+        break;
+      if (!impacts.has(hit.action) || frame < hit.frame) continue;
+      const age = (frame - hit.frame) / fps;
+      const strength = hit.action === "stamp" ? 0.57 : 1;
+      recoil += strength * sin(age * 21) * Math.exp(-age * 3.7);
+      lift += strength * abs(sin(age * 15)) * Math.exp(-age * 4.4);
+    }
+  }
   if (w.glow > 0) w.glow *= envelope(score, frame, e);
   if (e.support)
     w[e.subject].feeling = ramp((frame - e.frame) / fps, 0.21, 1.12);
@@ -439,8 +459,13 @@ export function performanceAt(score: Score, frame: number) {
   actLine(w, e, frame, fps);
   let active: Beat | undefined;
   for (let i = events.length - 1; i >= 0; i--) {
-    const beat = events[i], words = beat.words;
-    if (words.length && words[0][0] <= frame && words[words.length - 1][1] >= frame) {
+    const beat = events[i],
+      words = beat.words;
+    if (
+      words.length &&
+      words[0][0] <= frame &&
+      words[words.length - 1][1] >= frame
+    ) {
       active = beat;
       break;
     }
@@ -474,6 +499,9 @@ export function performanceAt(score: Score, frame: number) {
     : 0;
   return {
     start,
+    recoil,
+    lift,
+    tick: w.scene.design?.object ? tickAt(score, frame) : undefined,
     w,
     e,
     p,
@@ -561,6 +589,26 @@ export function prop(s: Sample): Point {
         const hip: Point = [owner.x - owner.dir * 110, 475];
         const carried = lerp(carry, hip, open);
         carried[1] += sin(PI * open) * 43;
+        // A child or crouching performer may bring a device into their
+        // chin. Lower the shared carry target before solving either arm.
+        if (w.scene.design && !w.parcelArc && !open) {
+          for (const side of ["hero", "partner"] as const) {
+            if (
+              w[side].gone ||
+              w[side].fall ||
+              (side === "partner" && w.scene.partner === "solo")
+            )
+              continue;
+            const h = skeleton(s, side);
+            const dx = carried[0] - h.head[0],
+              clearance = 128 * h.scale + 73;
+            if (abs(dx) < clearance && carried[1] > h.head[1])
+              carried[1] = max(
+                carried[1],
+                h.head[1] + Math.sqrt(clearance ** 2 - dx ** 2),
+              );
+          }
+        }
         return lerp(carried, [w.tableX, 440], w.onTable);
       }
       return lerp(carry, [w.tableX, 397], w.onTable);
@@ -678,8 +726,35 @@ function skeleton(s: Sample, side: Side) {
       : w.scene.kit === "churn"
         ? a.crank * 0.067
         : 0;
+  // Let the listener notice the news, lean in and settle. Hands carrying
+  // a load, a held embrace and all contact motions keep their own solver.
+  const answer =
+    w.scene.design &&
+    quiet &&
+    !a.grip &&
+    !a.joining &&
+    !a.embrace &&
+    !a.fall &&
+    !a.seated &&
+    !e.handPause &&
+    !e.balancing
+      ? side === e.subject
+        ? (e.delivery === "curious"
+            ? 0.075
+            : e.delivery === "dry"
+              ? -0.041
+              : 0) * pulse(s.p, 0.06, 0.46, 1)
+        : (e.reaction === "surprised"
+            ? -0.095
+            : e.reaction === "suspicious"
+              ? 0.074
+              : e.reaction === "tender"
+                ? 0.043
+                : 0) * pulse(s.p, 0.19, 0.59, 1)
+      : 0;
   const angle = mix(
-    (lean + dir * brace) * (1 - 0.84 * highLoad) + dir * highLoad * 0.008,
+    (lean + dir * (brace + answer)) * (1 - 0.84 * highLoad) +
+      dir * highLoad * 0.008,
     -dir * 1.36,
     f,
   );
@@ -1254,15 +1329,23 @@ export function actor(s: Sample, side: Side) {
       const tap = kit === "bell" && i;
       const offset =
         dir * (w.sharing * 0.5 + (meet ? sin(PI * w.receiver) : 0));
+      // Keep the middle of a drawn device readable. Support its two edges
+      // and let the giver yield space to the other pair of hands.
+      const device = kit === "parcel" && w.scene.design?.object;
+      const align = ramp(p, 0.01, 0.25) * (1 - ramp(p, 0.75, 0.99));
+      const openGrip = device ? (meet || toss ? 1 - align : 1) : 0;
+      const holdWidth = mix(19 - 7 * w.press, 37 - 4 * w.press, openGrip);
       const polish = i ? w.shine : 0;
       to(
         [
           objective[0] +
-            (tap ? 0 : k * (19 - 7 * w.press) * (1 - tucked)) -
-            offset * 19 +
+            (tap ? 0 : k * holdWidth * (1 - tucked)) -
+            offset * (19 - 11 * openGrip) +
             polish * 14 * cos(p * 31),
           objective[1] +
-            (tap ? -74 + w.bell * 13 : tucked * 32) -
+            (tap
+              ? -74 + w.bell * 13
+              : 13 * openGrip * (1 - tucked) + tucked * 32) -
             w.sharing * 13 * (1 - owner) +
             polish * (56 + 20 * sin(p * 31)),
         ],
@@ -1277,6 +1360,28 @@ export function actor(s: Sample, side: Side) {
         w.letter * (1 - ramp(w.paperOnDesk, 0.85, 1)),
         0.55,
       );
+    }
+    if (
+      i &&
+      busy &&
+      e.gesture &&
+      !a.fall &&
+      !a.embrace &&
+      !a.joining &&
+      !e.handPause &&
+      !e.balancing &&
+      !w.letter
+    ) {
+      const { key, weight } = gestureAt(e.gesture, p);
+      to(
+        [
+          shoulder[0] + dir * key[1] * pose.age,
+          shoulder[1] + key[2] * pose.age,
+        ],
+        weight,
+        key[3],
+      );
+      spread = mix(spread, 1 - key[3], weight);
     }
     // A quick recoil or startle should not carry a loose fist through the chin.
     if (grip < 0.1 || (a.rim > 0 && grip < 0.999)) {

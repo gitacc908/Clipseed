@@ -1,3 +1,4 @@
+import { impacts, heldSounds } from "./whatif-cinema.ts";
 import { framing } from "../src/whatif/ensemble/camera.ts";
 import { performanceAt, actor } from "../src/whatif/ensemble/sampler.ts";
 import { floor, unit, knockBeats } from "../src/whatif/ensemble/blocking.ts";
@@ -137,6 +138,36 @@ export function foley(tracks: Score) {
         name,
         level,
       });
+    if (e.scene.design && !e.linger && e.sound !== "hush") {
+      const prop =
+        e.scene.design.dressing ??
+        (e.scene.place === "gym" ? "bottle" : undefined);
+      if (impacts.has(m) && prop) {
+        const name =
+          prop === "bottle"
+            ? "click"
+            : prop === "ball"
+              ? "thump"
+              : prop === "plant"
+                ? "paper"
+                : "wood";
+        const frame = e.frame + Math.round(0.16 * fps);
+        const next = tracks.events[i + 1];
+        if (!next || next.scene.place === e.scene.place || next.start > frame)
+          result.push({ frame, name, level: 0.16 });
+      }
+      if (e.gesture) add("if_sleeve", e.gesture[0][0], 0.15);
+    }
+    if (e.sound === "applause") {
+      for (const offset of [0, 0.16, 0.32, 0.47, 0.65])
+        result.push({
+          frame: e.frame + Math.round(offset * fps),
+          name: "if_palm",
+          level: (e.distance === "far" ? 0.17 : 0.32) * (1 - 0.6 * offset),
+        });
+    }
+    if (e.sound === "click")
+      result.push({ frame: e.frame, name: "click", level: 0.4 });
     if (e.sound === "bell")
       for (const t of [0.04, 0.43, 0.82])
         result.push({
@@ -386,7 +417,22 @@ export function soundtrack(tracks: Score) {
     list.push(cue);
     cues.set(cue.frame, list);
   }
+  // Some stories save physical sounds for a later reveal. Compress the
+  // intervening cue times into a brief burst, in their original order.
+  const waits = heldSounds(tracks);
+  const held = (n: number) => waits.find((w) => n >= w.start && n < w.end);
   for (const cue of foley(tracks)) {
+    const wait = held(cue.frame);
+    if (wait) {
+      if (!Number.isFinite(wait.end)) continue;
+      cue.frame =
+        wait.end +
+        Math.round(
+          (0.61 * tracks.fps * (cue.frame - wait.start)) /
+            Math.max(1, wait.end - wait.start),
+        );
+      cue.level *= 0.68;
+    }
     if (cue.frame < 0 || cue.frame >= tracks.length) continue;
     const f = framing(tracks, cue.frame),
       { angle, s } = f;
@@ -402,12 +448,14 @@ export function soundtrack(tracks: Score) {
   }
   const stride = Math.max(1, Math.round(tracks.fps / 4));
   for (let frame = 0; frame < tracks.length; frame += stride) {
+    if (held(frame)) continue;
     const { w, e, p, view } = performanceAt(tracks, frame);
     const { place, weather, memory } = w.scene;
     const rain = weather === "rain" && !memory;
     const outside = ["vista", "coast", "cable"].includes(view.angle);
     const quiet = ["sad", "tender", "ashamed", "relieved"].includes(e.mood);
     const hush =
+      (e.linger && p > 0.67) ||
       e.sound === "hush" ||
       (e.action === "alarm" && p > 0.71) ||
       (e.action === "hesitate" && p > 0.4) ||
@@ -426,6 +474,8 @@ export function soundtrack(tracks: Score) {
         (quiet ? 0.16 : 0.245) * (open ? 1 : 0.46) * (hush ? 0.39 : 1),
       );
     if (hush) continue;
+    if (!open && !rain && w.scene.design?.air === "breeze")
+      bed("amb_wind", 0.04);
     if (!rain && !open && w.blackout < 0.5)
       bed("if_room", quiet ? 0.075 : 0.125);
     if (place === "terrace" || outside)

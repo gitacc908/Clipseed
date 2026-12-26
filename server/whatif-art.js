@@ -131,6 +131,11 @@ function hybridAssets(board, rehearsalPlates) {
   if(board[0].production==="ensemble"){
     // Use only names derived from the registered board, including for
     // previews. A miss should fail here, not half way through a render.
+    for (const {design:d} of board) if(d?.location) {
+      if (!registeredInsert(d.backdrop)) throw Error("Missing illustrated What If room. Regenerate the storyboard.");
+      const file=d.backdrop+".webp";
+      if(!rehearsalPlates || rehearsalPlates.has(file)) files.add(file);
+    }
     for (const file of ensembleFiles(board))
       if (!rehearsalPlates || rehearsalPlates.has("v2/" + file)) register(file);
     if (rehearsalPlates) {

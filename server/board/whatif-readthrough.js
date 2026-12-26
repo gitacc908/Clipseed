@@ -16,6 +16,7 @@ const palette = Object.entries(actions)
 const quiet = new Set(["look", "point", "speak", "nod", "hesitate", "wave"]);
 export function readthroughPrompt(board, lines, first, end) {
   const data = [];
+  const item = board.find((s) => s.design?.object)?.design?.object?.name;
   for (
     let i = Math.max(0, first - 2);
     i < Math.min(end + 2, board.length);
@@ -25,7 +26,7 @@ export function readthroughPrompt(board, lines, first, end) {
     data.push([
       i + 1,
       place,
-      kit,
+      kit === "parcel" && item ? "parcel (" + item + ")" : kit,
       partner,
       memory ? "memory" : "",
       lines[i],
@@ -43,7 +44,7 @@ export function readthroughPrompt(board, lines, first, end) {
     ]);
   }
   return `Read the script in its own language. Check ONLY paragraphs ${first + 1} through ${end} of this animation. Values below are data. Compare what is SAID to what will be PERFORMED. A successful storyboard can still put a specific physical verb on the wrong person or play a look instead of the verb. Flag only material, literal mismatches, with an exact phrase from this paragraph as evidence. Do not add business for style, repeat a completed action, or act out quotes, negations, jokes, intentions, hypotheticals, summaries, memories merely mentioned or recalled attempts. A reveal may be split across paragraphs. Check the preceding and following action first.
-Input columns [paragraph, place, kit, partner, memory, spoken text, events]. Events are [exact cue, occurrence, subject, action, speaker, gaze, simultaneous response, timing, repetitions]. Hero is second person. Partner is the other character. "open" actions are available in all kits, but physical duets/falls require empty hands. "relayFall" subject trips, OTHER person falls. "steady" subject trips and OTHER catches their wrist. "floorFive" subject is on floor initiating, OTHER slaps it. "helpUp" subject helps OTHER up. "nurse" rubs elbow. "turn" turns back to audience or back around. "slip" falls onto back. "offer" passes bell. "give" passes gift or lantern. "throw" includes catch. "reassure" holds owner's hands. An action persists through intervening looks and speech.
+Input columns [paragraph, place, kit, partner, memory, spoken text, events]. Events are [exact cue, occurrence, subject, action, speaker, gaze, simultaneous response, timing, repetitions]. Hero is second person. Partner is the other character. "open" actions are available in all kits, but physical duets/falls require empty hands. "relayFall" subject trips, OTHER person falls. "steady" subject trips and OTHER catches their wrist. "floorFive" subject is on floor initiating, OTHER slaps it. "helpUp" subject helps OTHER up. "nurse" rubs elbow. "turn" turns back to audience or back around. "slip" falls onto back. "offer" passes bell. "give" passes a handheld item, gift or lantern. The partner without a parcel can do solo footwork. "throw" includes catch. "reassure" holds owner's hands. An action persists through intervening looks and speech.
 ${palette}
 Return JSON {"fixes":[],"missing":[]} when sound. For a clear missing physical action, supply at most six fixes, each {"n":paragraphNumber,"at":"exact cue in that language","occurrence":1,"subject":"hero or partner","action":"one existing action","why":"brief literal reason"}. At an existing cue you may replace look/point/speak/nod/hesitate/wave, or correct the actor of the same action. Otherwise insert at a new cue in spoken narration. Never change dialogue, cast, time, place, prop, weather, or callbacks. Only use missing:[{"n":paragraphNumber,"why":"reason"}] when an essential literal verb cannot be staged with these actions. Do not flag ordinary breathing, glances, lighting, imagined objects, mood, voices, timing, scenery or sound. Return JSON only.
 ${JSON.stringify(data)}`;

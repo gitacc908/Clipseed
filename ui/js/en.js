@@ -506,6 +506,8 @@ window.STUDIO_EN = {
   "Основные позы ведущего.": "The host's core poses.",
   "Сцены": "Scenes",
   "Сцены, нарисованные для роликов. Новые ролики могут брать их повторно.": "Scenes drawn for reels. New reels can reuse them.",
+  "Предметы": "Objects",
+  "Новые истории могут использовать эти рисунки. Готовые раскадровки хранят свою копию.": "New stories can reuse these drawings. Saved storyboards keep their own copy.",
   "Герои": "Cast",
   "Куклы героев со всеми позами. Убирается герой целиком.": "Cast puppets with all their poses. A cast member is removed whole.",
   "Декорации": "Sets",

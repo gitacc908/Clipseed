@@ -1,3 +1,4 @@
+import { musicDips } from "../whatif-sound.js";
 // Этап «звук»: голос со сдвигом, музыка и звуковые эффекты сводятся ffmpeg в одну дорожку,
 // куски кадров склеиваются с ней без пересжатия видео; временные куски и сборка проекта удаляются.
 import fs from "fs";
@@ -8,8 +9,9 @@ import { sfxPlan } from "../sfx.js";
 import { DUCK } from "./beat.js";
 
 export async function verifyFrameCount(job, file, expected) {
-  const lines = await run(job, "ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=nb_frames", "-of", "csv=p=0", file]);
-  const actual = Number(lines.at(-1));
+  const lines = await run(job, "ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=nb_frames", "-of", "default=noprint_wrappers=1", file]);
+  // A display matrix or other side data can add an empty column in CSV.
+  const actual = Number(lines.find(line => /^nb_frames=\d+$/.test(line))?.split("=")[1]);
   if (actual !== expected) throw Error("What If · expected " + expected + " video frames after assembly, found " + (Number.isFinite(actual) ? actual : "no frame count"));
   return actual;
 }
@@ -34,13 +36,14 @@ export async function audioStage(ctx) {
   const mixIn = ["[v]"];
   if (musicFile) {
     aArgs.push("-stream_loop", "-1", "-i", musicPath);
+    const expression = directed && ctx.whatIfTracks ? musicDips(ctx.whatIfTracks) : "";
     const fadeOut = Math.max(1, duration - 1.5);
     // A beat reel's soundtrack starts on its first downbeat at full level, so the first frame lands on a hit, and
     // ducks under the closing line (./beat.js); other reels fade the music in under the voice.
     const duck = beat?.voiceAt != null ? `,volume='1-${(1 - DUCK).toFixed(2)}*clip((t-${Math.max(0, beat.voiceAt - 0.2).toFixed(3)})/0.25,0,1)':eval=frame` : "";
     filter += beat
       ? `;[1:a]atrim=start=${beat.musicStart.toFixed(3)},asetpts=PTS-STARTPTS,volume=${P.musicVolume}${duck},afade=t=in:st=0:d=0.02,afade=t=out:st=${fadeOut.toFixed(2)}:d=1.5[m]`
-      : `;[1:a]volume=${P.musicVolume},afade=t=in:st=0:d=0.5,afade=t=out:st=${fadeOut.toFixed(2)}:d=1.5[m]`;
+      : `;[1:a]volume=${P.musicVolume}${expression},afade=t=in:st=0:d=0.5,afade=t=out:st=${fadeOut.toFixed(2)}:d=1.5[m]`;
     mixIn.push("[m]");
   }
   // звуковые эффекты: метки [SFX]/[AMB] из рендера → файлы из sfx/ (свои) или assets/sfx (встроенные)

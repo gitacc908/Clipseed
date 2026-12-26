@@ -10,6 +10,7 @@ import { checkVoice, sharedVoice } from "./voice-request.js";
 const home = path.join(homedir(), ".local", "share", "chatterbox-v3");
 export const chatterboxPython = path.join(home, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
 const weights = path.join(home, "weights");
+const miraReference = path.join(ROOT, "assets", "whatif", "voice-en-f1.flac");
 // Each coach has a tuned delivery. Dex (Gym Motion) uses Chatterbox's built-in male voice, bright and brisk.
 // Lower cfg slows the pace; higher exaggeration adds intensity.
 // Chatterbox has no speed or EQ control, so `master` finishes each coach's delivery with ffmpeg:
@@ -123,18 +124,19 @@ export function chatterboxVoiceFile(text, language, log = () => {}, isCancelled 
 // narration. Individual takes survive a wording change elsewhere in the film.
 function recordEnsemble(turns,lang,retakes,log,isCancelled,signal,audition){
  const digest=(data)=>createHash("sha256").update(JSON.stringify(data)).digest("hex");
- const referenceId=createHash("sha256").update(fs.readFileSync(miraReference)).digest("hex");
+ let referenceId;
  const alternate=new Map(retakes.map(v=>typeof v==="number"?[v,1]:[v.index,v.variant]));
  const order=audition?retakes:turns.map((_,index)=>({index,variant:alternate.get(index)??0}));
  const plan=order.map(({index,variant})=>{
    const turn=turns[index];
-   const female=["mom","gran","sister"].includes(turn.role);
+   const female=["mom","gran","sister"].includes(turn.role)||turn.friendVoice==="mira";
+   if(female) referenceId ??= createHash("sha256").update(fs.readFileSync(miraReference)).digest("hex");
    const countIn=(variant===3||variant===6)&&lang==="en";
    const line=readingFor(turn.text,lang,turn.role,variant===1,turn.takingABow,variant===7||variant===5);
    const reading=countIn?"One. "+line.replace(/^, /,""):line;
    // Preserve previous first takes and first retries. More candidates vary
    // the random seed without changing text or pitch for an individual line.
-   const key=digest([countIn?"lead-1":"acting-v2",lang,female?referenceId:"default",turn.role,reading,turn.mood,variant>1?variant:!!variant]);
+   const key=digest([countIn?"lead-1":"acting-v2",lang,female?referenceId:"default",turn.role,reading,turn.mood,variant>1?variant:!!variant,...(turn.directed||turn.delivery?["direction-1",turn.delivery??null]:[])]);
    const gap=audition?{pause:.67,minimum:0,audition:true}:{};
    return {...turn,...gap,...(countIn?{countIn:true}:{}),...(variant>=5?{clarify:variant}:{}),key,reading,reference:female?miraReference:null};
  });

@@ -1,3 +1,4 @@
+import { whatIfGuide } from "./whatif-guide.js";
 import { isCoachStyle, coachPrompt, writeCoachBoard } from "./board/coach.js";
 import { stickPrompt, writeStickBoard } from "./board/stickstory.js";
 import { whatIfPrompt, writeWhatIf } from "./board/whatif.js";
@@ -114,7 +115,7 @@ export async function writeScene(params, task, onStage) {
   const fitness = isFitness(params);
   if (!isTopicRequest(params)) return writeStoryboard(params, task, onStage);
   let narrationCost = 0, priced = true;
-  const checkpoint = !fitness && artworkCheckpoint("narration", [...(params.theme==="whatif"?["acting-2"]:[]), params.theme, params.niche, params.text, params.idea,
+  const checkpoint = !fitness && artworkCheckpoint("narration", [...(params.theme==="whatif"?[whatIfGuide("story")]:[]), params.theme, params.niche, params.text, params.idea,
     params.sourceLanguage, params.rate, params.plotMode, params.plot, params.format,
     ...(params.durationMode === "manual" ? ["manual", params.durationSeconds ?? params.durationInSeconds] : [])]);
   const prior = checkpoint && checkpoint.read();

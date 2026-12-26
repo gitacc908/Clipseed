@@ -20,6 +20,7 @@ import { codexJSON } from "./artwork-review.js";
 import { coachArtProvider } from "./coach-art-provider.js";
 import { PANEL_ID, comicKit, drawNewPanels, readNewPanels } from "./board/comic-art.js";
 import { propsKit, readNewProps } from "./board/motion-props.js";
+import { drawingItems } from "./board/whatif-design.js";
 
 const exec = promisify(execFile);
 const HEX32 = /^[a-f0-9]{32}$/, HEX24 = /^[a-f0-9]{24}$/, REMOVED_ID = /^[a-z0-9]{6,12}-[a-f0-9]{6}$/;
@@ -148,6 +149,7 @@ const PROVIDERS = {
     ...sceneGroup(asset("stickstory", "library"), (art) => ({ title: [art.place, art.framing].filter(Boolean).join(" · "), text: art.scene || "" })),
   ],
   whatif: () => [
+    { id:"objects", title:"Предметы", note:"Новые истории могут использовать эти рисунки. Готовые раскадровки хранят свою копию.", items:drawingItems() },
     ...fixedGroup("cast", "What If", "Герой, чемодан и кухня.", ["lead","suitcase","kitchen"].map(name => [name,path.join(PUBLIC,"whatif",name+".webp")])),
     ...sceneGroup(asset("whatif","library"), art=>({title:art.kind, text:art.scene})).map(group=>({...group,shape:"wide"})),
   ],
@@ -204,6 +206,7 @@ export function styleAssetFile(style, groupId, itemId, kind) {
 // GainScan frames are 1.5 MB each, so the grid shows small copies kept in .cache; a movement strip shows its first frame.
 const building = new Map();
 export async function thumbnail(file, frames = 1) {
+  if (path.extname(file)===".svg") return file;
   const info = fs.statSync(file);
   const key = crypto.createHash("sha1").update([file, info.mtimeMs, info.size, frames].join("|")).digest("hex").slice(0, 24);
   const out = path.join(ROOT, ".cache", "style-assets", key + ".webp");

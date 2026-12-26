@@ -1,3 +1,4 @@
+import type { Design, Delivery, Move, Gesture } from "./whatif-cinema.ts";
 // Ensemble passages stay in the v2 word/cue protocol. No camera owns a pose.
 import { cueOffset, cueTime } from "./whatif.ts";
 import type { Cue } from "./whatif.ts";
@@ -196,12 +197,24 @@ export const performance: Record<string, readonly number[]> = Object.assign(
 );
 export type Side = "hero" | "partner";
 export type Event = {
+  delivery?: Delivery;
+  linger?: boolean;
+  gesture?: Gesture;
   id: string;
   subject: Side;
   action: string;
   timing?: "late" | "quick";
   response?: "knock" | "nod" | "wave" | "flinch";
-  sound?: "hush" | "laughter" | "bell" | "hum" | "horn";
+  sound?:
+    | "hush"
+    | "hold"
+    | "release"
+    | "applause"
+    | "click"
+    | "laughter"
+    | "bell"
+    | "hum"
+    | "horn";
   path?: "toward" | "away";
   repeats?: number;
   intensity?: number;
@@ -214,8 +227,15 @@ export type Event = {
   remember?: string;
   payoff?: string;
 };
-export type View = { phase?: number; angle: string; event: string; cue?: Cue };
+export type View = {
+  move?: Move;
+  phase?: number;
+  angle: string;
+  event: string;
+  cue?: Cue;
+};
 export type Passage = {
+  design?: Design;
   production: "ensemble";
   version: 2;
   place: string;
@@ -233,6 +253,7 @@ export type Passage = {
 };
 export type Scene = Pick<
   Passage,
+  | "design"
   | "place"
   | "partner"
   | "kit"
@@ -270,6 +291,7 @@ export type Beat = Event & {
   words: number[][];
 };
 export type Cut = View & {
+  travel?: { move: Move; start: number; end: number; direction: number };
   detail?: Side;
   // Saved shots with no path retain their fixed view.
   crane?: { start: number; end: number; from: number; to: number };
@@ -310,6 +332,7 @@ export function cameraName(angle: string, set: string, index = 16, side = 1) {
 // Resolve the setting once for rendering, asset staging and validation.
 function locationOf(board: Passage[]) {
   const school =
+    !board.some((s) => s.design?.location) &&
     board.some((s) => ["gym", "court", "corridor"].includes(s.place)) &&
     !board.some((s) =>
       ["lobby", "terrace", "station", "cabin"].includes(s.place),
@@ -335,6 +358,7 @@ function followHeight(
   const starts = views.filter((c) => c.holdFrom == null);
   for (const [i, cut] of starts.entries()) {
     if (
+      cut.move ||
       !verticalSets.includes(cut.place) ||
       !["wide", "low"].includes(cut.angle)
     )
@@ -423,6 +447,7 @@ export function ensembleFiles(board: Passage[]) {
     }
     // A detail may cut back to a face once its information is clear.
     const angles = s.views.map((v) => v.angle);
+    if (s.views.some((v) => v.move === "slide")) angles.push("track");
     if (s.events.some((e) => e.action === "stumble")) angles.push("feet");
     if (angles.at(-1) === "feet" || s.events.some(checksFooting))
       angles.push("face");
@@ -656,6 +681,23 @@ export function score(
   const events: Beat[] = [],
     views: Cut[] = [];
   const place = locationOf(board);
+  // Store drawings once on the board. A return to a room always sees the
+  // same object, even in a flashback or a direct seek into a later chapter.
+  const holder = board.find((row) => row.design?.holder)?.design?.holder;
+  const handheld = board.find((row) => row.design?.object)?.design?.object;
+  const rooms = new Map<string, Design>();
+  for (const row of board)
+    if (row.design) {
+      const key = place(row),
+        d = row.design;
+      const room = rooms.get(key) ?? {};
+      room.dressing ??= d.dressing;
+      room.air ??= d.air;
+      room.edge ??= d.edge;
+      room.backdrop ??= d.backdrop;
+      room.location ??= d.location;
+      rooms.set(key, room);
+    }
   const rugs = new Set(board.filter((s) => s.rug).map(place));
   const note = board.some(
     (s) =>
@@ -685,7 +727,18 @@ export function score(
             ?.partner ??
           "mom")
         : undefined;
+    const room = rooms.get(place(s));
     const scene = {
+      ...(room || (s.kit === "parcel" && handheld)
+        ? {
+            design: {
+              ...room,
+              air: s.design?.air ?? room?.air,
+              holder: s.kit === "parcel" ? holder : undefined,
+              object: s.kit === "parcel" ? handheld : undefined,
+            },
+          }
+        : {}),
       period: s.memory ? flashback : period,
       note,
       passenger,
@@ -1105,7 +1158,12 @@ export function score(
   for (let i = 1; i < views.length; i++) {
     const a = views[i - 1],
       b = views[i];
-    if (a.angle !== b.angle || a.place !== b.place || a.passage === b.passage)
+    if (
+      b.move ||
+      a.angle !== b.angle ||
+      a.place !== b.place ||
+      a.passage === b.passage
+    )
       continue;
     const prior = events.find((e) => e.id === a.event)!,
       next = events.find((e) => e.id === b.event)!;
@@ -1126,5 +1184,26 @@ export function score(
       b.holdFrom = a.holdFrom ?? a.frame;
   }
   followHeight(events, views, fps, length);
+  // One clock per uninterrupted move, including holds across paragraphs.
+  for (let i = 0; i < views.length; i++) {
+    const cut = views[i];
+    if (cut.holdFrom != null) {
+      if (views[i - 1].travel) cut.travel = views[i - 1].travel;
+      continue;
+    }
+    if (!cut.move || cut.move === "still" || cut.crane) continue;
+    const end =
+      views.find((v) => v.frame > cut.frame && v.holdFrom == null)?.frame ??
+      length;
+    if (end - cut.frame < fps * 0.75) continue;
+    const direction =
+      events.find((e) => e.id === cut.event)?.subject === "partner" ? -1 : 1;
+    cut.travel = {
+      move: cut.move,
+      start: cut.frame,
+      end: Math.min(end - 1, cut.frame + fps * 4),
+      direction,
+    };
+  }
   return { fps, events, views, length };
 }

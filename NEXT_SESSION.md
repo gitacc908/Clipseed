@@ -1,5 +1,13 @@
 # Next session · Long form → What If
 
+## 27 December 2026 · What If direction and picture review
+
+The current checkout is `/home/lawlight/Desktop/Clipseed`. Start with [the director guide](prompts/whatif/SKILL.md) and the Long-form animated stories section in [Developer notes](DEVELOPER_NOTES.md). The [timer test](renders/whatif-deep-dive/timer.mp4) and the [style comparison](renders/whatif-deep-dive/index.html) are local. The test job is `my4yk7gm085a` in the separate Studio under `.cache/whatif/craft`. Its Motion Lab rehearsal of passages 7–8 covers the handoff and fall. The regular Studio needs a restart to load changes. No release was pushed.
+
+The timer was directed by Studio from its own locked script. Use the same writer, preview and render flow for further tests. Keep the pose review separate from the checks on recorded timing. The real film covers the regular gym. A fresh illustrated room has only been tested with a simulated image request. Run `node --test tests/whatif*.test.mjs` and `python tests/whatif-audio.py` with the Studio environment.
+
+## Previous handoff
+
 26 December 2026 · `/home/lawlight/Clipseed`
 
 Read [AGENTS.md](AGENTS.md), [VIDEO_COMPARISON.md](VIDEO_COMPARISON.md), [DEVELOPER_NOTES.md](DEVELOPER_NOTES.md), the [hybrid plan](docs/research/what-if-hybrid-plan.md) and the [reference storyboard](docs/research/toi-storyboard.md). Preserve unrelated work. `26e6b8d` contains the first part of this implementation. `72ae2ba` adds the remaining code, art and sounds. Check `git status` before making changes. No Clipseed release was pushed. Already running Studio processes need a fresh start to load new code. This session used additional local servers for the tests.

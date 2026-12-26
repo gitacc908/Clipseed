@@ -273,7 +273,9 @@ export function inspectScreen(tracks, count = tracks.length) {
           const center =
             kit === "lantern" ? [objective[0], objective[1] + 50] : objective;
           avoid(
-            dist(a.head, center) - a.scale * 124 - (kit === "bell" ? 44 : 59),
+            dist(a.head, center) -
+              a.scale * 124 -
+              (kit === "bell" ? 44 : w.scene.design?.object ? 70 : 59),
             "object crosses face",
           );
         }

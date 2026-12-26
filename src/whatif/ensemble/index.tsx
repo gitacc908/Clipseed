@@ -1,3 +1,4 @@
+import { basketMotion, Scenery } from "./scenery";
 import { soundtrack } from "../../../shared/whatif-foley";
 import React from "react";
 import { AbsoluteFill, Img, staticFile, useCurrentFrame } from "remotion";
@@ -32,6 +33,7 @@ export function Performance({ tracks }: { tracks: Score }) {
         ? "#ff903a"
         : "#504978";
   const actors = f.actors;
+  const basket = basketMotion(f);
   const load = prop(s);
   const armSide = angle === "shoulder" ? f.listener.side : "";
   const world = plane(640);
@@ -98,13 +100,29 @@ export function Performance({ tracks }: { tracks: Score }) {
       {f.dark > 0 && (
         <Img
           src={staticFile("whatif/" + f.moon)}
-          style={{ ...paint, opacity: duskAmount }}
+          style={{
+            ...paint,
+            opacity: duskAmount,
+            ...(w.scene.design?.backdrop
+              ? { filter: "brightness(.37) saturate(.66) hue-rotate(12deg)" }
+              : {}),
+          }}
         />
       )}
       {f.blend && f.dark > 0 && (
         <Img
           src={staticFile("whatif/" + f.blend.root + "-night.webp")}
           style={{ ...paint, opacity: f.blend.weight * duskAmount }}
+        />
+      )}
+      {basket && (
+        <Img
+          src={staticFile("whatif/" + (f.dark > 0.5 ? f.moon : plate))}
+          style={{
+            ...paint,
+            maskImage: basket.maskImage,
+            transform: paint.transform + ` translateY(${basket.offset / 7.2}%)`,
+          }}
         />
       )}
       {angle === "coast" && (
@@ -179,6 +197,7 @@ export function Performance({ tracks }: { tracks: Score }) {
                   opacity=".42"
                 />
               )}
+              <Scenery f={f} />
               <g transform={world}>
                 <SetPieces f={f} layer="far" />
                 {behindCast(w) && <SetPieces f={f} layer="prop" />}
@@ -204,6 +223,7 @@ export function Performance({ tracks }: { tracks: Score }) {
                 >
                   {layer("body")}
                 </g>
+                {w.scene.design?.object && layer("sleeves")}
                 {!behindCast(w) && <SetPieces f={f} layer="prop" />}
                 {kit === "doors" && <CabinGate f={f} />}
                 <Letter f={f} />

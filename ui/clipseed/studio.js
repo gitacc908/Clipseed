@@ -870,10 +870,15 @@ byId('whatIfCheck').onclick=async()=>{
     const cast=data.assets.production==='ensemble'?data.assets.cast.map(name=>name[0].toUpperCase()+name.slice(1)).join(' + '):data.assets.cast.length===2?'Hero + Sister':'Hero';
     const plan=scene.whatIfPlan;
     const check=plan?.review?.length
-      ? plan.review.map(item=>'Check passage '+item.n+' — '+item.why).join(' · ')
+      ? plan.review.map(item=>item.n?'Check passage '+item.n+' — '+item.why:item.why).join(' · ')
       : plan?.actionsChecked ? plan.actionsChecked+' passages checked' : 'All moves available';
     const price=Number.isFinite(plan?.textEstimateUsd)?['Writing this run ~$'+plan.textEstimateUsd.toFixed(2)+' at API rates']:[];
-    message.textContent=[cast,...places,'Estimated timing',check,count+(count===1?' new drawing':' new drawings'),...price].join(' · ');
+    const art=[];
+    if(plan?.picturePassages?.length) art.push('Picture review · '+plan.picturePassages.join(', '));
+    if(plan?.pictureEdits?.length) art.push(plan.pictureEdits.length+' camera or scenery changes');
+    if(plan?.reusedDrawings) art.push(plan.reusedDrawings+' reused drawings');
+    if(plan?.illustratedSets) art.push(plan.illustratedSets+' illustrated locations');
+    message.textContent=[cast,...places,'Estimated timing',check,...art,count+(count===1?' new drawing':' new drawings'),...price].join(' · ');
     previewScene={...p,fromTopic:false,text:scene.text,code:scene.code};
     render.disabled=false;
   } catch(e){if(request===planning)message.textContent=e.message}

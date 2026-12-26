@@ -1,3 +1,4 @@
+import { validateDesigns, validateAccent } from "./whatif-design.js";
 import {
   duets,
   footwork,
@@ -104,9 +105,11 @@ const reveal = [
   "crank",
 ];
 const broad = ["wide", "two", "low", "high", "track"];
-export function validateEnsemble(shots, lines) {
+export function validateEnsemble(shots, lines, { partial = false } = {}) {
   if (!shots.length || shots.length !== lines.length)
     throw Error("Supply one ensemble passage per line.");
+  validateDesigns(shots);
+  let holdingSound = false;
   const ids = new Set(),
     setups = new Set();
   for (const [i, s] of shots.entries()) {
@@ -153,6 +156,7 @@ export function validateEnsemble(shots, lines) {
       )
         reject("Use unique event IDs.");
       ids.add(e.id);
+      validateAccent(e, s, reject);
       if (
         !["hero", "partner"].includes(e.subject) ||
         !moods.includes(e.mood) ||
@@ -197,9 +201,24 @@ export function validateEnsemble(shots, lines) {
         reject("Use path toward or away for travel or a spin.");
       if (
         e.sound != null &&
-        !["laughter", "hush", "bell", "hum", "horn"].includes(e.sound)
+        ![
+          "laughter",
+          "hush",
+          "bell",
+          "hum",
+          "horn",
+          "hold",
+          "release",
+          "applause",
+          "click",
+        ].includes(e.sound)
       )
         reject("Choose a registered offscreen sound.");
+      if (e.sound === "hold" || e.sound === "release") {
+        if ((e.sound === "hold") === holdingSound)
+          reject("Pair each sound hold with a later release.");
+        holdingSound = e.sound === "hold";
+      }
       if (e.action === "curtain" && s.place !== "stage")
         reject("The curtain belongs to the stage.");
       if (
@@ -263,6 +282,11 @@ export function validateEnsemble(shots, lines) {
       if (
         !e ||
         !lenses.includes(v.angle) ||
+        (v.move !== undefined &&
+          !["push", "pull", "slide", "still"].includes(v.move)) ||
+        (v.move === "slide" &&
+          (!railSets.includes(s.place) ||
+            !["wide", "track"].includes(v.angle))) ||
         (s.partner === "solo" &&
           ["listener", "shoulder", "two"].includes(v.angle)) ||
         (v.angle === "cable" && s.kit !== "winch") ||
@@ -306,15 +330,24 @@ export function validateEnsemble(shots, lines) {
           (v) =>
             v &&
             (broad.includes(v.angle) ||
-              (["offer", "give", "unzip", "peel", "light", "dim"].includes(
-                e.action,
-              ) &&
+              ([
+                "offer",
+                "give",
+                "unzip",
+                "peel",
+                "light",
+                "dim",
+                "squeeze",
+                "present",
+              ].includes(e.action) &&
                 ["hands", "prop"].includes(v.angle))),
         )
       )
         reject("Keep " + e.action + " in a readable shared view.");
     }
   }
+  if (!partial && holdingSound)
+    throw Error("Release the held sounds before the ending.");
   const t = score(shots, estimates(shots, lines), 24);
   const starts = rehearsal(t);
   const props = new Map(),
@@ -418,10 +451,17 @@ export function validateEnsemble(shots, lines) {
     const parked = handheld && w.onTable === 1;
     const unencumbered =
       parked ||
+      (kit === "parcel" && m === "flinch" && !!w.scene.design) ||
       (free &&
-        ["stumble", "flinch", "stamp", "sideFall", "limp", "nurse"].includes(
-          m,
-        ));
+        [
+          "stumble",
+          "flinch",
+          "stamp",
+          "sideFall",
+          "limp",
+          "nurse",
+          "spin",
+        ].includes(m));
     if (
       footwork.includes(m) &&
       ((kit !== "open" && !unencumbered) || w.letter || a.seated)

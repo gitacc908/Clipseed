@@ -135,7 +135,8 @@ export function Face({
       a.shock * 8 +
       a.impact * 14 -
       a.trailing * 9 +
-      s.w.wind * 11) *
+      s.w.wind * 11 +
+      s.recoil * 10) *
     h.dir;
   return (
     <g strokeWidth="7">
@@ -589,10 +590,13 @@ export function Player({
         <Face actor={h} s={s} reverse={reverse} />
       </g>
     );
+  // Thread a drawn device between the sleeves and fingers. Otherwise
+  // a left-facing forearm can hide the dial for the entire close-up.
+  if (layer === "sleeves") return arm(1);
   if (layer === "hands")
     return (
       <g>
-        {arm(1)}
+        {!s.w.scene.design?.object && arm(1)}
         {(a.embrace < 0.4 ||
           (s.w.scene.kit === "parcel" && h.hands[0].grip > 0.6)) && (
           <Hand actor={h} i={0} />
@@ -703,7 +707,11 @@ export function Player({
                   opacity=".47"
                 />
                 <path
-                  d={`M-29 2l${-12 + a.motion * 17} 60M5 2l${sin(a.step * PI) * a.motion * 19} 54`}
+                  d={
+                    !s.recoil && !s.lift
+                      ? `M-29 2l${-12 + a.motion * 17} 60M5 2l${sin(a.step * PI) * a.motion * 19} 54`
+                      : `M-29 2q${s.recoil * 7} 28 ${-12 + a.motion * 17 + s.recoil * 29} ${60 - s.lift * 14}M5 2q${-s.recoil * 9} 23 ${sin(a.step * PI) * a.motion * 19 + s.recoil * 23} ${54 - s.lift * 9}`
+                  }
                   stroke="#fff3de"
                   strokeWidth="7"
                 />

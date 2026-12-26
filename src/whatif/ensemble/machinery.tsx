@@ -1,3 +1,4 @@
+import { Illustrated } from "./scenery";
 import { Badge, Cap, seq, Shadow, tr } from "../hotel-actors";
 import { Bell, Brick, Case, Glass } from "../hotel-props";
 import type { Frame } from "./camera";
@@ -714,26 +715,37 @@ export function SetPieces({ f, layer }: { f: Frame; layer: string }) {
             "scale(" + (1 - w.press * 0.123) + " " + (1 + w.press * 0.053) + ")"
           }
         >
-          <rect
-            x="-49"
-            y="-42"
-            width="98"
-            height="86"
-            rx="8"
-            fill="url(#case)"
-          />
-          <path d="M-48-3H47M0-41V42" stroke="#fff8bb" strokeWidth="14" />
-          <path
-            d="M0-41Q-9-71-24-59Q-38-44 0-41Q8-66 22-58Q36-42 0-41"
-            fill="url(#rose)"
-            strokeWidth="4"
-          />
-          <path
-            d="M-46 32 L-18 9 L-32 10 L-16 -8 M46 26 L23 13 L36 12"
-            stroke="#a33f2f"
-            strokeWidth="5"
-            opacity={w.press * 0.68}
-          />
+          {w.scene.design?.object ? (
+            <Illustrated
+              art={w.scene.design.object}
+              t={f.s.t}
+              tick={f.s.tick}
+              slot="object"
+            />
+          ) : (
+            <>
+              <rect
+                x="-49"
+                y="-42"
+                width="98"
+                height="86"
+                rx="8"
+                fill="url(#case)"
+              />
+              <path d="M-48-3H47M0-41V42" stroke="#fff8bb" strokeWidth="14" />
+              <path
+                d="M0-41Q-9-71-24-59Q-38-44 0-41Q8-66 22-58Q36-42 0-41"
+                fill="url(#rose)"
+                strokeWidth="4"
+              />
+              <path
+                d="M-46 32 L-18 9 L-32 10 L-16 -8 M46 26 L23 13 L36 12"
+                stroke="#a33f2f"
+                strokeWidth="5"
+                opacity={w.press * 0.68}
+              />
+            </>
+          )}
         </g>
       </g>
     );

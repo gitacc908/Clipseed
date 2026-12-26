@@ -148,7 +148,12 @@ export function setup(s: Scene) {
     sharing: 0,
     shine: 0,
     glow: 0,
-    receiver: s.kit === "bell" && s.partner !== "solo" ? 1 : 0,
+    receiver:
+      (s.kit === "bell" ||
+        (s.kit === "parcel" && s.design?.holder === "partner")) &&
+      s.partner !== "solo"
+        ? 1
+        : 0,
     bell: 0,
     parcelY: 0,
     parcelArc: 0,

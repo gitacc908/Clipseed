@@ -6,10 +6,21 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.whatif_voice import after_count_in, chunks
+from scripts.whatif_voice import after_count_in, chunks, performance
 
 
 class PickupTest(unittest.TestCase):
+    def test_delivery_keeps_character_pitch_and_legacy_settings(self):
+        original = dict(role="friend", mood="plain")
+        self.assertEqual(performance(original), (.48, .48, .71, .98, -17, .96))
+        directed = dict(original, directed=True, friendVoice="mira")
+        quiet = performance(dict(directed, delivery="hushed"))
+        rush = performance(dict(directed, delivery="rush"))
+        self.assertLess(quiet[3], rush[3])
+        self.assertLess(quiet[4], rush[4])
+        self.assertEqual(quiet[5], rush[5])
+        self.assertNotEqual(quiet[5], performance(dict(original, directed=True))[5])
+
     def test_keep_the_whole_reply(self):
         def tone(ms, volume):
             return np.full(ms * 24, volume, dtype="<i2").tobytes()

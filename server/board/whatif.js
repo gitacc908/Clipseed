@@ -104,7 +104,7 @@ export async function writeWhatIf(params, task, onStage = () => {}, ask = askCla
   const lines = splitText(params.text, true),
     board = [];
   if(ensembleStory(params)){
-    const result=await directEnsemble(params,lines,task,onStage,ask);
+    const result=await directEnsemble(params,lines,task,onStage,ask,draw);
     return {...result,code:whatIfCode(result.shots)};
   }
   let world = initialWorld();

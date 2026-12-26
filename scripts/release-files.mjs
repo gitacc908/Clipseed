@@ -1,6 +1,7 @@
 // Only these plates and camera manifests belong to the built-in What If sets.
 // Other drawings under public/whatif belong to the owner's last preview.
 function whatIfAsset(file) {
+  if (file === 'assets/whatif/voice-en-f1.flac') return true;
   if (/^public\/whatif\/(?:lead|kitchen|suitcase)\.webp$/.test(file)) return true;
   const prefix = 'public/whatif/v2/';
   if (!file.startsWith(prefix)) return false;

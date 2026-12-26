@@ -42,3 +42,35 @@ export function acoustics(e) {
   }
   return { filters, gain: lift[name] ?? 1 };
 }
+
+// Use the actual performance clock, including language-specific pauses.
+// Lower only the optional music, leaving contact sounds and dialogue intact.
+export function musicDips(tracks) {
+  const ranges = [];
+  for (const event of tracks.events) {
+    if (!event.scene.design || (!event.linger && event.sound !== "hush"))
+      continue;
+    const start = Math.max(0, event.frame / tracks.fps - 0.24);
+    const end = Math.min(
+      tracks.length / tracks.fps,
+      event.end / tracks.fps + 0.19,
+    );
+    const last = ranges.at(-1);
+    if (last && start <= last.end + 0.45) last.end = Math.max(last.end, end);
+    else ranges.push({ start, end });
+  }
+  // Several small filters avoid deeply nested expressions in a long film.
+  return ranges
+    .map(({ start, end }) => {
+      const down = start.toFixed(3),
+        up = end.toFixed(3);
+      return (
+        ",volume='1-0.82*clip((t-" +
+        down +
+        ")/0.22,0,1)*clip(1-(t-" +
+        up +
+        ")/0.42,0,1)':eval=frame"
+      );
+    })
+    .join("");
+}

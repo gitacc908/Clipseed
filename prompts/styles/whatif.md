@@ -6,6 +6,8 @@ The recurring lead has a pale round face with a dark tuft, ink outlines, a teal 
 
 For a new story use the ensemble cast and sets. Choose a main partner with their own plans. A sister, mother, grandmother, school friend or station attendant can play opposite the hero. The hotel has a lobby, hall, kitchen, terrace, station and cabin. The school has a gym, courtyard, corridor and theatre. The refrigerator and floating luggage stories have a separate kitchen player. Reopen a saved board with its original player.
 
+For the regular cast, use the What If director guide in `prompts/whatif/`. Read `story.md` for the writing pass, `direction.md` and `animation.md` for staging, `performance.md` for voice and sound, and `review.md` for the check against the reference. Keep the discovery in the picture whenever possible. Give the narrator room to be surprised.
+
 Give the director a physical question the audience can answer just by watching. Identify the cause of a failed attempt, what changes and how success becomes visible. Use an activity the actors can carry out. Ask for new movement or a new asset if the story depends on something the cast cannot do yet. An isolated illustration cannot show a missing handoff.
 
 ## Shape the story
@@ -38,6 +40,8 @@ In the hall choose hall, reverse, hero, sister or exchange. A cutaway to the sis
 
 ## Keep drawings consistent
 
-Use the registered actors and props for all interactions. The kitchen player can also use a one-off insert of an empty location. Describe its light, material and distinctive detail in English and request it through Studio. Carry the existing world state through the insert. Ensemble passages use the registered views. A new recurring prop needs tested grip points and a consistent design.
+Use the registered actors and props for all interactions. The kitchen player can also use a one-off insert of an empty location. Describe its light, material and distinctive detail in English and request it through Studio. Carry the existing world state through the insert. In an ensemble story, reuse a named drawing or design one small object for the parcel movements. Keep the grip and the identity of the object throughout. Give empty hands a gesture of their own. An illustrated room can take the place of the hall if no registered set fits. Keep that viewpoint fixed. Let one small background detail move in response to a landing. Keep all effects behind the cast.
+
+Review the rehearsal poses at the size of a phone screen. A change of view should reveal evidence. Reserve the sideways move for a room with a camera track. Keep the start of a fall and the landing in the frame. Leave a listener time to react before the next sentence.
 
 Check the result in Motion Lab. Watch once with sound off to check the physical cause and effect. Then check the spoken cue against the first frame of each reveal. Check that the costume, prop shape and room match on both sides of each insert. Flag an illustration that needs another pass before planning more scenes around it.

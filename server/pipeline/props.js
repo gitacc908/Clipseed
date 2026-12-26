@@ -154,6 +154,7 @@ export async function propsStage(ctx) {
     introCast: P.theme === "stickman" && P.code ? introCast(P.code) : undefined,
   };
   if (props.whatIf) {
+    ctx.whatIfTracks=props.whatIf.tracks;
     const check = inspectPerformance(props.whatIf, Math.round(duration * P.fps));
     fs.writeFileSync(path.join(dir, "whatif-check.json"), JSON.stringify(check));
     if (check.issues.length) {

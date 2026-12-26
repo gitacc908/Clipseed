@@ -65,7 +65,7 @@ export function readingFor(
 // waveform at an estimated word boundary or change the user's source text.
 function characterIndex(line, offset) {
   let n = 0;
-  for (let i = 0; i < line.length;) {
+  for (let i = 0; i < line.length; ) {
     const char = String.fromCodePoint(line.codePointAt(i));
     if (/[\p{L}\p{M}\p{N}]/u.test(char)) {
       if (n >= offset) return i;
@@ -100,6 +100,8 @@ function actionBreak(line, current, role, e) {
   return current.seconds * 0.94 - speech > 0.61;
 }
 export function dialogue(board, lines) {
+  const friendVoice = board.find((row) => row.design?.friendVoice)?.design
+    ?.friendVoice;
   const result = [];
   for (const [index, s] of board.entries()) {
     const line = lines[index];
@@ -137,6 +139,9 @@ export function dialogue(board, lines) {
           text: line.slice(start).trim(),
           role,
           mood,
+          ...(s.design ? { directed: true } : {}),
+          ...(role === "friend" && friendVoice ? { friendVoice } : {}),
+          ...(e.delivery ? { delivery: e.delivery } : {}),
           seconds: 0,
           distant: e.distance === "far",
           radio:
@@ -147,6 +152,7 @@ export function dialogue(board, lines) {
         };
         result.push(current);
       }
+      if (e.linger) current.linger = true;
       if (e.action === "bow") current.takingABow = true;
       current.seconds += playLength(e);
       if (
@@ -182,7 +188,16 @@ export function dialogue(board, lines) {
             ? 0.13
             : 0.18) + (v.hold ? 0.29 : 0);
     const minimum = v.seconds * 0.94 + (v.mood === "soft" ? 0.48 : 0);
-    return { ...v, pause, minimum };
+    const breath = v.linger
+      ? 0.42
+      : v.delivery === "dry"
+        ? 0.16
+        : v.delivery === "warm" || v.delivery === "hushed"
+          ? 0.12
+          : v.delivery === "rush"
+            ? -0.05
+            : 0;
+    return { ...v, pause: pause + breath, minimum };
   });
 }
 
