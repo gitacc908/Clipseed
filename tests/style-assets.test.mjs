@@ -28,6 +28,14 @@ test("every Studio style lists its artwork in the Assets window", () => {
     assert.ok(Array.isArray(removed));
     for (const group of groups) for (const item of group.items) assert.equal(typeof item.id, "string");
   }
+  for (const id of ["tinycinema", "atlastoons"]) {
+    const [group] = styleAssets(id).groups;
+    assert.ok(group.items[0].locked);
+    for (const kind of ["image", "video"]) {
+      const { file } = styleAssetFile(id, group.id, group.items[0].id, kind);
+      assert.ok(fs.statSync(file).size > 10000);
+    }
+  }
   const goro = styleAssets("gymcomic").groups[0];
   assert.deepEqual(goro.add, { aspects: ["3:4", "4:3"], provider: process.env.COACH_ART_PROVIDER === "muapi" ? "muapi" : "codex" });
   const master = goro.items.find((item) => item.tags.includes("образец"));

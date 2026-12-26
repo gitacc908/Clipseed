@@ -160,21 +160,22 @@ test("Провайдеры: готовый звук и тайминги повт
   }
 });
 
-test("Mira shares her Chatterbox voice between Studio previews and renders with a separate audio cache", async (t) => {
+test("Dex shares his Chatterbox voice between Studio previews and renders with a separate audio cache", async (t) => {
   const { voiceApi } = await import("../server/voiceapi.js");
   const { normalize } = await import("../server/params.js");
   const { VOICE_UPLOADS } = await import("../server/config.js");
-  const params = { theme: "anime", animeCharacter: "mira", voiceMode: "chatterbox", chatterboxLanguage: "en",
+  const params = { theme: "gymmotion", voiceMode: "chatterbox", chatterboxLanguage: "en",
     text: "The next set.", code: "import React from 'react'; export const Scene = () => null;" };
   const requestHash = crypto.createHash("sha256").update(JSON.stringify(["v3", "en", params.text]));
   const defaultFile = "chatterbox_" + requestHash.copy().digest("hex") + ".wav";
-  const sample = fs.readFileSync(new URL("../public/anime/mira/voice-en-f1.flac", import.meta.url));
-  const miraFile = "chatterbox_" + requestHash.update(sample).digest("hex") + ".wav";
+  const { SPEAKERS } = await import("../server/chatterbox.js");
+  const tuning = Object.entries(SPEAKERS.dex).filter(([key]) => key !== "reference");
+  const dexFile = "chatterbox_" + crypto.createHash("sha256").update(JSON.stringify(["v3", "en", params.text, tuning])).digest("hex") + ".wav";
   const exists = fs.existsSync;
   t.mock.method(fs, "existsSync", file => path.dirname(String(file)) === VOICE_UPLOADS &&
     /^chatterbox_.*[.]wav$/.test(path.basename(String(file))) || exists(file));
-  for (const [p, expected] of [[params, miraFile], [normalize(params), miraFile],
-    [{ ...params, animeCharacter: "ren" }, defaultFile], [{ ...params, theme: "paper" }, defaultFile]]) {
+  for (const [p, expected] of [[params, dexFile], [normalize(params), dexFile],
+    [{ ...params, theme: "paper" }, defaultFile]]) {
     const voice = voiceApi(p);
     assert.equal((await voice.file(params.text, voice.v1)).audio, expected);
   }

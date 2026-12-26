@@ -9,38 +9,47 @@ Plain-language notes on how Clipseed works and what changed: anything important 
 - **One lesson per reel.** Every paragraph serves the same lesson. A second tip belongs in another reel.
 - **Each paragraph is one shot.** The writer only says what a shot of that style can show.
 
-## The attention loop
+## Clipseed Story Loop
 
-A lesson we took from short-form storytelling. Four steps keep a viewer watching:
+**Every Short form style uses Story Loop by default when Studio writes from a topic.** There is nothing to paste or switch on. All 1,500 characters in Creative direction are available for your own instructions. The style category decides whether Story Loop runs, regardless of the duration or frame shape.
 
-| Step | What it means | How Clipseed does it |
-|---|---|---|
-| Stakes | The viewer cares about the outcome | The hook names the mistake and what it costs the viewer |
-| Big question | A question the viewer wants answered | The first line gives a detail that looks wrong or a guess to make |
-| Head fake | The viewer assumes A, the reel shows B | The contested take (below) |
-| Re-hook | A new question right after the answer | The re-hook rule (below) |
+- **Opening.** The writer compares three openings. Each should give the viewer a reason to care, something to guess and a visible clue.
+- **Reveal.** The next detail can change what the viewer expects. A clear demonstration works when there is no genuine twist.
+- **Follow-up.** If the answer comes early, the writer can show a consequence or explain a remaining clue. The editor checks for filler after the answer and makes sure the story delivers what it promised.
+- **Pictures.** The storyboard shows the clue early and keeps later reveals out of the opening title. These instructions run inside the existing writing and planning steps. There is no extra model call.
+- **Scope.** Long form keeps its own writing rules, even for a 30-second film. Finished scripts, uploaded narration and existing videos keep their wording. Story Loop does not change voice settings. Its effect on views has yet to be measured.
 
-- **Contested take.** A blunt claim part of the audience will want to argue with in the comments, which the reel then backs up. Example: "Knee push-ups aren't cheating." It must be true as the reel explains it. The writer may not invent a belief nobody holds or overstate the evidence.
-- **Emotion.** The script names what the viewer feels (a stalled lift, the ego hit of going lighter, months with nothing to show), so the lesson answers a frustration.
-- **Re-hook.** Once the opening question is answered, the script raises a second question from the same lesson and answers it before the end. It never follows the answer with a plain list of tips. Example: "So is whole grain the enemy? Nope."
+## How Story Loop fits each Short
 
-## Which styles get what
-
-The contested take, the emotion line and the re-hook apply to gym styles only, for now.
-
-| Rule | Styles |
+| Style | What carries the story |
 |---|---|
-| All three auditioned openings are contested takes | GainScan, Gym Motion, Anime, Chalk Gym, Gym Comic |
-| Emotion line | The same five gym styles |
-| Re-hook | Gym Motion, Anime, Chalk Gym, Gym Comic at 40 seconds or more. GainScan reels are 30 seconds and have no room for one |
-| Every other style | Unchanged. Stick Story and Chronicle already had twists, open loops and re-hooks of their own |
+| Flat Science | Predict what happens to an object, see the cause up close and watch the outcome. |
+| Tiny Cinema | A physical change to one miniature object reveals how it works. |
+| Atlas Toons | A missing fact explains an odd choice and changes the meaning of the opening. |
+| Stick Story | A clue reveals the cost of both options. The viewer still casts the final vote. |
+| Gym Motion | A visible comparison settles a training or nutrition question. |
+| Gym Comic | The coach tests a claim in the panels and demonstrates the correction. |
+| GainScan | The exercises prove one claim. Music-led variations use a silent title and demonstrations. The chosen closing rule stays in place. |
+
+Gym Motion, Gym Comic and GainScan still try three claims people may disagree about. They must be true and address a real frustration. Gym Motion and Gym Comic require a connected second question when the target is at least 40 seconds. GainScan keeps one compact workout.
 
 ## Short and long video projects
 
 - **Choose a workspace.** The header switches between Shorts and Long-form. Long-form opens Stories. Choose BeamNG.drive beside Stories to edit gameplay. Full Studio keeps its own short and long style switch.
-- **Drafts and shared work.** Shorts and Stories each remember their own style list, recent picks, brief, script, narrator, language and export settings. Old drafts open under their existing style. They share Studio's production queue, asset manager and finished library. Scheduled jobs keep their settings.
-- **Long stories.** Start with a topic or paste a script. Choose a target length for a topic. Every long style uses widescreen 16:9. What If and Chronicle run at 24 frames per second and If You Were at 30. The recording determines the finished length. A pasted script keeps its wording.
-- **Length choices.** What If starts at 90 seconds and accepts a target up to 30 minutes. Chronicle starts at 3 minutes and goes up to 20. If You Were starts at 90 seconds and accepts up to 30 minutes. Above 6 minutes the writer outlines the chapters, drafts them separately and checks the whole story. The plan and remaining checks are in `docs/research/long-form-plan.md`.
+- **Compact Studio.** The video brief groups the text, scene plan, language and story length. Visual style and audio follow. The bottom row keeps export settings beside **Make video**. Playback controls sit below the picture. On wide screens, recent exports sit under the Stories preview or under the Shorts editor to leave room for vertical video. On phones, open **Preview & exports**.
+- **Drafts and shared work.** Shorts and Stories each remember their own style list, recent picks, brief, script, narrator, language and export settings. New short drafts use Gym Motion. If a saved style is gone, Studio keeps the text and opens an available style. Saved story premises open as topics. They share Studio's production queue, asset manager and finished library. Scheduled jobs keep their settings.
+- **Long stories.** Start with a topic or paste a script. Choose a target length for a topic. Every long style uses widescreen 16:9. What If and Chronicle run at 24 frames per second. If You Were and Deep Dive run at 30. The recording determines the finished length. A pasted script keeps its wording.
+- **Length choices.** What If starts at 90 seconds and accepts a target up to 30 minutes. Chronicle starts at 3 minutes and goes up to 20. If You Were starts at 90 seconds and accepts up to 30 minutes. For those three styles the writer drafts separate chapters above 6 minutes. Deep Dive starts at one minute and accepts up to 10. The plan and remaining checks are in `docs/research/long-form-plan.md`.
+
+## Flat Science
+
+- **Where to find it.** In Shorts, open Browse styles and select Flat Science. In Full Studio, choose Short form. The poster and the complete preview of **The Black Hole Halo Illusion** are also in Assets.
+- **Length and format.** A new topic aims for 24 seconds, within the original skill’s 18 to 30 second range. The manual setting accepts 15 to 60 seconds. The recording determines the actual ending. Studio stops if the full take and its pauses exceed one minute. The frame is vertical 9:16 at 30 frames per second. The default export is 1080 × 1920.
+- **What to ask for.** Pick one question about light, gravity, space, matter or cells. The writer uses both examples from the supplied skill and chooses among 62 animated views. Each paragraph gets a new view. Studio checks the labels and spoken cues and allows two corrections. The writer can flag a missing illustration. Adding new subjects to the library still takes a separate illustration and review step.
+- **Inside the immune system.** The writer can show an antibody in close-up, its tips binding to a virus and a white blood cell gripping the exposed stems. Other views follow the virus into the cell and show its breakdown. The shapes and timing are simplified for a phone screen.
+- **How the pictures work.** The title stays above the action. Subjects are framed individually so circles stay round and movement is easy to follow on a phone. A numbered badge marks each phase. Short captions below the picture highlight a key word. The progress line and captions follow the recording.
+- **Narration and cost.** Jessica is the default British narrator. For a quicker, more playful delivery, choose `Clipseed · Flat Science · Curious Cass` in the Lumean voice list on this account. The writer and voice service may charge for a new story. The drawings, score and effects run locally. Reusing the same script and Lumean preset reuses the take.
+- **Existing videos.** The earlier widescreen film remains in the library. Motion Lab plays both formats using the saved video dimensions. New Flat Science exports use the Shorts format.
 
 ## BeamNG.drive episodes
 
@@ -73,6 +82,43 @@ The contested take, the emotion line and the re-hook apply to gym styles only, f
 - **Faces.** Speech bubbles avoid every head for the whole shot, including camera moves. A bystander who would stand under the words is left out. Objects and weather stay behind people.
 - **Voice and music.** It uses a fast, dry voice of its own and the Chronicle storybook music. A translation keeps the pictures and finds the matching words again.
 - **Limits.** Poses are simple, so an unusual action is shown through a reaction. Animals have one drawing each: every dog breed is the same dog in another colour. The words in a bubble are sometimes shorter than the spoken line. The longest finished test is 7 minutes 33 seconds. The half-hour limit is untested, and so is a finished translated video.
+
+## Deep Dive: narrated science films
+
+- **What it is.** A long-form style for one physical idea, such as why lightning climbs up. The camera dives from an everyday moment into what causes it, and the opening object comes back changed at the end. Films run from 30 seconds to 10 minutes in 16:9 at 30 frames per second. The default is one minute.
+- **The skill behind it.** The style is bound to the kutzergast skill the owner supplied. Its instructions, guides, examples and benchmark frames are in `prompts/kutzergast`, and Studio reads them each time it writes a film. Editing those files changes the style. The skill's own films show the level of craft only. Their subjects are never reused.
+- **The picture.** The writer draws every shot in code, so there is no picture or video service to pay for. It uses deep indigo and saturated warm colours, one strong light, cutaways and jumps in scale. Every film gets its own characters and world.
+- **How a film is made.** The writer finishes the script. The narrator records it. The writer then plans the shots, draws the shared characters and places once, and draws the shots side by side, timed to the recorded words. It looks at its own frames twice, reviews the whole film once and redraws the weakest shots.
+- **Voice.** It always uses a Lumean voice: Frederick Surrey, a calm British documentary narrator, unless another Lumean voice is chosen. An own recording or no voice also work. No other voice service is used as a stand-in. Without a Lumean key, Studio stops before any drawing starts and says what is missing.
+- **Music.** Studio composes a score for each film from its cuts. It wakes up at a big event before the middle of the film, puts a deep hit under every other big event, thins out after the last one and rises on the final picture. The score is made on this computer, so there is no licence to clear. Other styles can use it too, except the GainScan beat reels: choose "Original score (made for each video)" as the music.
+- **Checks.** Each drawing runs in a closed page without internet. Errors, frozen or empty pictures and slow frames go back to the writer. So does anything that passes over a face, even for one frame: labels, rain, leaves, a wave or a hand. The check knows a face only from a mark in the drawing, so a face the writer forgot to mark is not protected. Transitions between shots are not checked for this.
+- **Interrupted work.** The plan, the shared drawings and every finished shot are kept. Making the same script again continues from there and reuses the recording.
+- **Time and size.** The first one-minute film took 37 minutes after its script and plan were ready: about 35 for drawing and reviewing and under two for the render. Making it again from the saved drawings took under three. A one-minute file at 1080p is about 147 MB, because the film grain compresses poorly.
+- **Limits.** Correct numbers depend on the writer, so check the figures before posting. Films longer than about a minute and translated films have not been made yet. A translation keeps the pictures and the English labels.
+
+## Tiny Cinema: directed 3D shorts
+
+Tiny Cinema is a style for narrated 9:16 shorts of up to a minute. It is bound to the director skill, which ships in `prompts/director`. The skill makes one directed film of 6–15 seconds; Studio makes one such scene per spoken paragraph and cuts them together under one narrator.
+
+- **Look.** Miniature sets built in 3D by code, with one bright spot of light, a soft background, grain and motion blur. No picture or video service is used, so there is no artwork cost.
+- **Order of work.** The script is written, the narrator reads it, and only then are the scenes planned and built, so every move, light change and sound sits on a real spoken word. The render reuses that recording.
+- **Shared props.** The hero object is built once and used in every scene, so it never changes design.
+- **Checks.** Each scene is built in a closed page and held to the skill's rules: moves at one steady speed, no wind-up, silent hits, dead stretches, an empty, dark or burnt-out picture, a lost or tiny hero, words over a face. The writer then looks at its own frames twice, and once at the whole film.
+- **Voice.** Always a Lumean voice: Jesse, the warm storyteller, unless another is chosen. An own recording or no voice also work.
+- **Sound.** All effects and the music come from the skill's own sound kit. The effects are saved in three pitches as `assets/sfx/cine_*`; `scripts/cinema-sounds.mjs` makes them again. The music falls silent just before the biggest moment.
+- **Limits.** 9:16 only, 3D only. It suits objects, machines and places better than people, who should stay small or be seen from behind. Rendering needs a graphics card to be quick. A one-minute film takes close to an hour to write and is about 75 MB.
+
+## Atlas Toons: 3D cartoon shorts
+
+- **What it is.** A vertical short of 30 to 90 seconds (48 by default) for history, comedy and short explainers. White ball-headed players act in small 3D sets. The story starts with a choice that looks ridiculous and makes sense by the last shot.
+- **Where it comes from.** The atlas-toons skill, saved whole in `prompts/atlastoons` with its example film, The Rat Bonus. Studio reads the skill's guide and example each time it writes, so editing those files changes the style. The example's story and sets are never reused.
+- **How a film is made.** The writer finishes the script and plans it: one scene per paragraph, two to four camera views in each. It builds the cast, props and sets once in code, then every scene. Each scene runs in a closed browser page, and the writer looks at its own frames before it is accepted. At the end it reviews the whole film and rebuilds the weakest scenes. No image or video service is used.
+- **Timing.** Cuts, actions and captions follow the exact word times of the recording. A translation keeps the scenes and finds the matching words again.
+- **Faces.** Studio measures every head in every view and picks a caption height that never touches a face. If there is none, the scene goes back to the writer. A prop held in front of a face is only caught by the picture review.
+- **Voice.** Always Lumean. The style's voice is Moses, chosen from its description (clear, witty, conversational). Another Lumean voice, your own recording or no voice also work. It never falls back to another voice service.
+- **Music.** Walking bass, soft chords and clicks, based on the example's own score and written for each film's length. It pauses before the turn of the story.
+- **Graphics card.** Scenes are drawn on the graphics card. NVIDIA cards dropped parts of characters until the engine was made to wait for each picture to finish. A computer without a card can preview scenes slowly in software. A full render without a card is untested.
+- **Limits.** Every player shares one body shape and differs by clothes, hat and colours. Unusual actions depend on what the writer can build. Checks measure captions, titles, errors and motion. They cannot tell whether a joke lands.
 
 ## Production speed
 
@@ -122,10 +168,11 @@ Measured on 2026-12-12 with Studio's normal settings, three reels at a time.
 
 ## The Assets window
 
-- **Tied to the style.** The "Style assets" button sits in the Visual style card, next to "Browse styles", and in the header of the style list. It opens on the style that is selected, and a switcher at the top shows any other style. Each style shows its own artwork in tabs: the coach's pictures for Gym Comic and Gym Motion, the food and object pictures for Gym Motion, the character sheet, clips, start frames and muscle figures for each GainScan variation, the drawn movements for Chalkboard Gym and Anime, and the drawn scenes, cast and sets for Stick Story, Clue & Choice and Chronicle. What If shows the lead, suitcase, kitchen and saved drawings.
+- **Built-in previews.** Flat Science, Tiny Cinema and Atlas Toons each show a locked poster and playable example in Assets.
+- **Tied to the style.** The "Style assets" button sits in the Visual style card, next to "Browse styles", and in the header of the style list. It opens on the style that is selected, and a switcher at the top shows any other style. Each style shows its own artwork in tabs: the coach's pictures for Gym Comic and Gym Motion, the food and object pictures for Gym Motion, the character sheet, clips, start frames and muscle figures for each GainScan variation, and the drawn scenes, cast and sets for Stick Story and Chronicle. What If shows the lead, suitcase, kitchen and saved drawings.
 - **Preview.** Click a picture to see it full size. Clips play under the mouse and in the full view. GainScan clips carry a tag: "in library" (new reels reuse it), "old look" (made before the character was redrawn) or "flagged" (the check noted a problem).
 - **Remove.** Removing a picture or clip takes it out of use at once: the writer no longer picks it, and a clip that is needed again is made again. Nothing is erased. It moves to that style's Removed tab, where it can be put back exactly as it was or deleted for good. Removing a GainScan start frame also removes the clips made from it.
-- **What cannot be removed.** Artwork the style itself depends on is shown with a lock: character sheets, the master picture every other picture of a set is drawn from, and the fixed parts of the Chalkboard Gym coach and the Anime hosts.
+- **What cannot be removed.** A lock marks character sheets and master pictures that the style needs to draw the rest of a set.
 - **Add.** Gym Comic (Goro's panels) and Gym Motion (Dex's poses, food and object pictures) take new pictures, because the writer picks those by name. Give a name and a short description, then either upload your own image or describe what to draw. Drawing uses Codex by default and goes through the same check as pictures drawn during a reel. A rejected drawing is not kept. An uploaded picture is always kept; for a Gym Comic panel the check also finds the face so lettering stays off it, and shows its opinion as a note.
 - **Other styles have no Add.** Their scenes, movements and clips are made for a specific moment of a reel, so new ones come from making reels.
 - **Shared assets.** The old tabs (stickman characters, backgrounds, people photos, own footage, memes, the stock-footage key and the zip backup) are under "Shared assets" at the end of the style switcher. No current style uses them.
@@ -146,6 +193,85 @@ Measured on 2026-12-12 with Studio's normal settings, three reels at a time.
 - **Native-speaker review.** After the post text is drafted, Claude reads every language again as a native creator in that country would, and rewrites lines that sound translated, stiff or odd, using the words people there actually search for. The length, hashtag and emoji rules are checked again, and a rewrite that breaks one is dropped in favour of the draft. It adds about a minute per reel.
 
 ## Change log
+
+### 2026-12-26 — Combined the new styles with the latest What If tools
+
+- Kept the new Short form writer and science styles alongside the What If cast, saved rehearsals and updated gym artwork. The shared recording step keeps the timing of each speaker when dialogue overlaps.
+- Added the missing Tiny Cinema and Atlas Toons previews to Assets so every style appears in the switcher. Checked the posters, clips, writing rules, recording timing and rehearsal tools in the combined app.
+
+### 2026-12-26 — Made Story Loop the default for every Short form style
+
+- New topic-based Shorts use the skill during drafting, editing and storyboarding so creators can get a clear opening and a visible payoff without pasting a prompt. The copied writer guide includes the same direction.
+- Checked all 11 Short form styles and all four Long form styles with sample drafts and the running Studio guides. Checked that finished scripts, uploaded recordings and multipart scripts skip the skill. The test used no new voice orders or public posts.
+- Corrected an old test that assumed GainScan had a ten-minute limit. Its existing 90-second limit is unchanged.
+
+### 2026-12-26 — Packaged Clipseed Story Loop for Shorts
+
+- Adapted the storytelling lesson into a reusable skill and a short prompt. This lets a creator try a visual mystery in Flat Science without changing other videos or adding a writing step.
+- Validated the package and used saved Flat Science drafts to check that both writing steps and the storyboard receive the full direction. No new recording or public post was made for this test. The effect on views is unknown.
+
+### 2026-12-26 — Tried a more curious voice for The Fork Mystery
+
+- Studio revised the antibody Short around a question the viewer can answer from the animation. The new script names antibodies aloud and saves the joke for the last line. Cass gives the question more lift. The original Jessica cut and the style default are unchanged.
+- The new version runs 28.6 seconds, down from 34.67. The export is `flat_science_005.mp4`. Checked the final mix, the timing of all 64 words, the posting kit and all eight scenes in Motion Lab job `my4ln6jv7330`. Audience retention has not been measured.
+
+### 2026-12-26 — Added Deep Dive, narrated science films
+
+- Added a long-form style that runs on the kutzergast skill the owner supplied. It is in Stories → Long-form and in Full Studio, with its own preview still and clip. The section "Deep Dive" above describes how it works.
+- It always narrates with Lumean. Frederick Surrey was chosen from voice descriptions as the closest match to a calm documentary narrator, and has not been compared by ear. There is no stand-in voice, so a missing key stops the film before any drawing.
+- Added "Original score (made for each video)" to the music list. Studio composes it for the cuts of the video.
+- The first film is `deep_dive_001.mp4`, **Lightning Climbs Up**: 59 seconds, 11 shots, 1080p at 30 frames per second. The Motion Lab job is `my4lk87s3747`. Studio wrote the script, planned the shots and drew everything. No scene or picture was made by hand.
+- The first cut had a shock wave, leaves and rain crossing the girl's face for a moment. Studio now checks every frame for anything drawn over a face, and the writer redrew those shots. The jump into her eye now moves the camera in first. The score now hits on the explosion, and the narration was raised to reach the skill's loudness target.
+- Saved drawings from the first cut were carried over by hand after a change to the instructions, so they did not have to be paid for again.
+- Checked the whole film at two frames a second and the face moments closely. Loudness is −15.3 LUFS. Checked the tile, the hover clip, Full Studio and all 11 passages in Motion Lab in Chrome. Nobody has listened to the sound mix yet.
+- The supplied skill has no licence file. Confirm the rights before pushing `prompts/kutzergast` to the public repository.
+
+### 2026-12-26 — Reorganized the compact Studio editor
+
+- Grouped related controls and made **Make video** the main action. Wide screens show all four story styles together. A missing Deep Dive sample has a static illustration.
+- Moved playback controls clear of the picture. Kept the existing drafts, settings and production process.
+- Checked both workspaces in Chrome at phone, tablet and desktop sizes, in English and Russian. Tested light and dark themes, the settings windows, playback, full screen and recent exports. The Studio tests used simulated render requests.
+
+### 2026-12-26 — Added Atlas Toons, a 3D cartoon style for Shorts
+
+- The owner supplied the atlas-toons skill and asked for it as a style with a Lumean voice, plus a first film. The skill is saved whole in Clipseed and guides every Atlas Toons script and scene. The standing section above describes how it works.
+- The first film explains why Britain painted ships in loud stripes in 1917. It is `atlas_toons_001.mp4`: 57.7 seconds, nine scenes, Moses on Lumean, Motion Lab job `my4lfr4f1865`. The topic and a list of checked facts were supplied. Studio wrote the script and every scene, and nothing in them was edited by hand. The style preview is the first 20 seconds.
+- It took about 56 minutes from request to finished file, nearly all of it writing and polishing scenes. The file is 82 MB.
+- On the owner's NVIDIA card some body parts vanished from frames. Waiting for each picture to finish fixed it: test frames then matched the slow software drawing exactly.
+- Checked size, length, loudness, long freezes and black gaps, still frames through the whole film, and the Motion Lab job. The style has its own tests. A person has not yet listened to the voice.
+
+### 2026-12-26 — Added Tiny Cinema, a directed 3D style for Shorts
+
+- The owner supplied a skill that directs short 3D films and asked for it as a style. Studio now plans, builds, checks and reviews one directed scene per spoken paragraph. The standing section above describes how.
+- The first film, about how a pin tumbler lock knows its own key, is `tiny_cinema_002.mp4`: 61 seconds, nine scenes, Jesse on Lumean, Motion Lab job `my4ldbdxe15f`. The style preview is its first 18 seconds. Studio wrote the script and every scene; nothing in the scenes was edited by hand.
+- The first export, `tiny_cinema_001.mp4`, was 204 MB because film grain does not compress. Grain is now lighter for the whole style, which brought the same film to 76 MB. On-screen words also got a soft shadow after one label crossed a bright lamp. The film was exported again with both changes.
+- One film took about 50 minutes, nearly all of it writing and polishing scenes. The render itself takes under a minute on the graphics card.
+- Checked the size, length, loudness and still frames from every scene, the Motion Lab job, the style's own tests and the Studio pages in a browser. A person has not yet listened to the whole film.
+
+### 2026-12-26 — Followed a virus from the first antibody to a white blood cell
+
+- Studio wrote **This Virus Looks Wrong** around one question. Why is this virus covered in forks? The first storyboard called for drawings the library lacked. I reviewed and registered eight new animated views and adjusted the antibody tips to stay attached to the spikes across shots.
+- The finished Short uses Jessica on Lumean. Studio reused the approved recording for export. The 34.67-second video is `flat_science_004.mp4`. A local posting kit includes the video, cover, subtitles and suggested post text with sources.
+- Checked the portrait export, audio and all 77 spoken words. Opened all nine scenes in Motion Lab job `my4lckfz8546` and tested that Studio can use the new views in future stories.
+
+### 2026-12-26 — Moved Flat Science to Shorts
+
+- Restored the portrait composition and short pacing of the supplied animation skill. Flat Science is now in Shorts in both editors. Its preview follows the light from the far side of a black hole’s disk to explain the halo.
+- Studio wrote six scenes and recorded Jessica through Lumean. The new preview uses the entire 22.77-second Short. The export is `flat_science_003.mp4` and the Motion Lab job is `my4kk4oy579d`.
+- Checked all 54 views in portrait, the style lists, the default resolution and preview playback in both editors. Verified the full export at 1080 × 1920 and 30 frames per second. Motion Lab opened all six scenes and the earlier 43-scene widescreen film.
+
+### 2026-12-26 — Removed three unused short styles
+
+- Removed Chalkboard Gym, Anime Explainer and Clue & Choice from both Studio views. Deleted their artwork, voice references, previews and pose editor.
+- Finished MP4s remain in Exports. Motion Lab opens saved reels and storyboards for current styles. Old scenes that used the removed artwork cannot be rendered again.
+- Checked the live style list, a saved story premise and the Motion Lab reel list in Chrome. TypeScript passed.
+
+### 2026-12-26 — Added Flat Science for long science films
+
+- Adapted the supplied portrait animation skill for widescreen stories. The first experiment follows a beacon falling through a black hole's horizon. Studio wrote the script and selected the 43 scenes from a brief. The illustrations were built for the style and refined after checking the first cut.
+- Added Jessica as the Lumean narrator and updated voice search after Lumean retired its old catalog address. The key stays in local voice settings. Both cuts used one recording.
+- Verified the 24-second preview in Stories and Full Studio. Tested all 54 views. Fixed an issue where a long film leading the weekly rankings could open a retired draft in the wrong workspace.
+- The final film is `flat_science_002.mp4`, **The Flash That Never Arrives**. It runs 5 minutes 46 seconds at 1080p and 30 frames per second. Studio matched every word and reported no picture warnings. Checked playback and all 43 passages in Motion Lab job `my4jl3axf4e5`.
 
 ### 2026-12-26 — Combined the What If updates with the Long-form workspace
 

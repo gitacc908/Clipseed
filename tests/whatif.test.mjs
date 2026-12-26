@@ -22,7 +22,7 @@ test("form membership is independent of duration and What If has its own fiction
     STYLES.filter((s) => s.contentForm === "long")
       .map((s) => s.id)
       .sort(),
-    ["chronicle", "ifyou", "whatif"],
+    ["chronicle", "ifyou", "kutzergast", "whatif"],
   );
   assert.equal(requestStyle("whatif").format, "16:9");
   assert.match(writerGuide({ theme: "whatif" }), /second-person animated comedy/);

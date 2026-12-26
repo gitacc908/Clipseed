@@ -81,17 +81,17 @@ export async function lumeanTemplates() {
 
 /**
  * Каталог голосов ElevenLabs через Lumean (быстрый старт, шаг 1): поиск, язык (по умолчанию русский), пол.
- * Страницы — с нуля. Объекты голосов провайдер отдаёт как есть — берём то, что есть.
+ * Studio нумерует страницы с нуля, Lumean с единицы.
  */
 export async function lumeanVoices({ search = "", lang = "ru", gender = "", page = 0 } = {}) {
-  const q = new URLSearchParams({ page: String(page), page_size: "30" });
+  const q = new URLSearchParams({ provider: "elevenlabs", page: String(Math.max(0, Math.trunc(Number(page) || 0)) + 1), per_page: "30" });
   if (search) q.set("search", String(search).slice(0, 100));
-  if (lang) q.set("required_languages", lang);
+  if (lang) q.set("language", lang);
   if (gender === "male" || gender === "female") q.set("gender", gender);
-  const d = await api("GET", `/voices/elevenlabs/library?${q}`);
+  const d = await api("GET", `/voices?${q}`);
   return {
     hasMore: !!d?.has_more,
-    voices: (d?.voices ?? []).map((v) => ({
+    voices: (d?.items ?? []).map((v) => ({
       id: v.voice_id, name: v.name ?? v.voice_id, preview: v.preview_url ?? "",
       gender: v.gender ?? "", age: v.age ?? "", accent: v.accent ?? "", lang: v.language ?? "",
       desc: String(v.description ?? v.descriptive ?? v.use_case ?? "").slice(0, 120),

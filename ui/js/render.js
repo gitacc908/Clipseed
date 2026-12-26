@@ -2,7 +2,7 @@
 // ── шаг 4: рендер ──
 function motionMoment(jobId, theme) {
   const button = $("openMotionMoment");
-  button.classList.toggle("hidden", !jobId || !["chalkgym","anime","secondlook","gymmotion","gymcomic","stickstory","chronicle","ifyou","gainscan"].includes(theme) || isDemo());
+  button.classList.toggle("hidden", !jobId || !visibleCards.some(card => card.id === theme) || isDemo());
   button.onclick = () => {
     const video = $("video");
     video.pause();
@@ -147,7 +147,7 @@ async function preview() {
   status.classList.add("hidden");
   b.disabled = true; b.textContent = window.StudioI18n.translate("Генерация…");
   try {
-    const { url } = await api("/api/voice-preview", { text: p.text || "This is how the voice sounds.", voice: p.voice, rate: p.rate, pitch: p.pitch, voiceMode: p.voiceMode, chatterboxLanguage: p.chatterboxLanguage, theme: p.theme, animeCharacter: p.animeCharacter });
+    const { url } = await api("/api/voice-preview", { text: p.text || "This is how the voice sounds.", voice: p.voice, rate: p.rate, pitch: p.pitch, voiceMode: p.voiceMode, chatterboxLanguage: p.chatterboxLanguage, theme: p.theme });
     const a = $("previewAudio");
     a.src = url; a.classList.remove("hidden"); a.play();
   } catch (e) {

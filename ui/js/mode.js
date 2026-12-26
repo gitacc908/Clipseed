@@ -25,16 +25,11 @@ const hasSections = (t) => /^TITLE:/m.test(t) || t.split(/\n\s*\n/).some((p) => 
 });
 /** Каким путём пойдёт текст: "claude" — одна часть, "batch" — «Ролик целиком», "" — текста нет. */
 const makeRoute = () => {
-  if ($("theme").value === "secondlook") return (activeTopic() || ($("secondLookSource").value === "script" && $("text").value.trim())) ? "claude" : "";
   if (activeTopic()) return "claude"; const t = $("text").value; return !t.trim() ? "" : speechSec(t) > MAKE_SPLIT || hasSections(t) ? "batch" : "claude"; };
 /** Строка под кнопкой: сколько речи и каким путём (зовёт меню шагов раз в секунду). */
 function updateMakeRoute() {
   if (hasLanguageOutputs()) {
     $("makeRoute").textContent = `Отдельных языковых версий: ${languageValues().outputLanguages.length}. Каждая — со своим голосом и временем сцен.`;
-    return;
-  }
-  if ($("theme").value === "secondlook" && $("secondLookSource").value === "premise" && !activeTopic()) {
-    $("makeRoute").textContent = "Введите завязку истории в шаге «Текст ролика».";
     return;
   }
   if (activeTopic()) { $("makeRoute").textContent = "ИИ напишет озвучку и сцены по теме."; return; }
@@ -67,12 +62,6 @@ $("modeSwitch").onclick = (e) => {
 $("makeBtn").onclick = () => {
   if (hasLanguageOutputs()) return startLanguageOutputs();
   const r = makeRoute();
-  if (!r && $("theme").value === "secondlook" && $("secondLookSource").value === "premise") {
-    setFolded("answer", false, { save: false });
-    $("secondLookTopic").focus();
-    $("secondLookTopic").scrollIntoView({block:"center"});
-    return;
-  }
   if (!r) {
     claudeSt("Вставьте текст ролика в шаге «Текст ролика»", true);
     stepEl("answer").scrollIntoView({ behavior: "smooth", block: "start" });

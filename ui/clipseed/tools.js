@@ -17,7 +17,7 @@ export function bindTools({ getDraft, payload, persist, sync, paintProvider }) {
     if (!frame?.ready) return;
     const draft = getDraft();
     const voice = Object.fromEntries(Object.entries(voiceMapping).map(([id, key]) => [id, draft[key]]));
-    Object.assign(voice, { theme: draft.theme, animeCharacter: draft.cast, text: payload().text });
+    Object.assign(voice, { theme: draft.theme, text: payload().text });
     frame.el.contentWindow.postMessage(
       { type: 'clipseed:tool-state', tool, theme: document.documentElement.dataset.theme, voice, paused },
       location.origin,

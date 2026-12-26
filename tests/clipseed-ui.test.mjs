@@ -74,6 +74,7 @@ test(
       );
     }
     await page.setViewport({ width: 1280, height: 720 });
+    await layout(page);
     async function pick(style) {
       const tile = '[data-style="' + style + '"]';
       if (!(await page.$('#styleCards ' + tile))) {
@@ -82,7 +83,7 @@ test(
       } else await page.click('#styleCards ' + tile);
       await page.waitForSelector('#styleCards ' + tile + '[aria-pressed="true"]');
     }
-    for (const style of ['chalkgym', 'secondlook', 'anime', 'gymmotion', 'gymcomic', 'stickstory', 'gainscan']) {
+    for (const style of ['gymmotion', 'gymcomic', 'stickstory', 'gainscan']) {
       const tile = `[data-style="${style}"]`;
       await pick(style);
       assert.equal(await page.$eval(tile + ' img', (image) => image.getAttribute('src')), '/examples/' + style + '.jpg');
@@ -123,18 +124,14 @@ test(
     const fiction = await make('/api/claude/auto');
     assert.deepEqual([fiction.theme, fiction.format, fiction.fps, fiction.durationSeconds], ['whatif', '16:9', 24, 480]);
     await page.click('button[data-form=short]');
-    await pick('anime');
+    await pick('gymmotion');
     await replaceBrief('How to pace a repetition');
     const topic = await make('/api/claude/auto', '#headerRender');
-    assert.equal(topic.animeCharacter, 'mira');
+    assert.equal(topic.theme, 'gymmotion');
     assert.equal(topic.voiceMode, 'chatterbox');
     assert.equal(topic.fromTopic, true);
-    await page.click('[data-input="premise"]');
-    await replaceBrief('A ferry ticket to an impossible destination.');
-    const story = await make('/api/claude/auto');
-    assert.equal(story.theme, 'secondlook');
-    assert.equal(story.format, '9:16');
-    await pick('chalkgym');
+    assert.equal(await page.$('[data-input="premise"]'), null);
+    await pick('gymcomic');
     await page.click('[data-input="script"]');
     await replaceBrief('FIRST SET\n\nCount each rep.');
     const batch = await make('/api/batch');
@@ -179,7 +176,7 @@ test('Style library searches the whole catalog and keeps the editor compact', { 
     });
     if (url.pathname.startsWith('/examples/test-style-')) {
       const extension = url.pathname.split('.').at(-1);
-      return request.continue({ url: origin + '/examples/anime.' + extension });
+      return request.continue({ url: origin + '/examples/gymmotion.' + extension });
     }
     return request.continue();
   });
@@ -247,7 +244,7 @@ test('Video forms keep independent drafts, styles, previews and output settings'
   })), [['16:9', true], ['24', true]]);
   assert.equal(await page.$eval('#player', e => e.getAttribute('src')), '/examples/chronicle.mp4');
   await page.click('#browseStyles');
-  assert.equal(await page.$('#styleLibrary [data-style=anime]'), null);
+  assert.equal(await page.$('#styleLibrary [data-style=gymmotion]'), null);
   await page.keyboard.press('Escape');
   await page.click('#newProject');
   await page.click('#confirmNew');
@@ -273,17 +270,27 @@ test('Full Studio restores each form and shows its own style list', { skip: !ori
   }, value);
   const read = () => page.$eval('#text', el => el.value);
   await change('short');
-  assert.ok((await styles()).includes('anime'));
+  assert.ok((await styles()).includes('gymmotion'));
   assert.ok(!(await styles()).includes('whatif'));
+  assert.ok((await styles()).includes('flatscience'));
+  await page.$eval('#styles [data-id=flatscience]', tile => tile.click());
+  assert.equal(await page.$eval('#stylePreview', video => video.getAttribute('src')), '/examples/flatscience.mp4');
+  assert.equal(await page.$eval('#fps', el => el.value), '30');
+  assert.deepEqual(await page.$eval('#format', el => [el.value, el.disabled]), ['9:16', true]);
+  assert.equal(await page.$eval('#quality', el => el.value), '1080');
   await write('Short script');
   await change('long');
-  assert.deepEqual(await styles(), ['whatif', 'ifyou', 'chronicle']);
-  assert.equal(await page.$eval('#theme', el => el.value), 'whatif');
-  assert.equal(await page.$eval('#fps', el => el.value), '24');
+  // Weekly use determines both the order and the first style of a fresh form.
+  const catalog = (await (await fetch(origin + '/api/options')).json()).themes.filter(s => s.contentForm === 'long');
+  assert.deepEqual(await styles(), catalog.map(s => s.id));
+  assert.equal(await page.$eval('#theme', el => el.value), catalog[0].id);
+  assert.equal(await page.$eval('#fps', el => el.value), String(catalog[0].fps));
   await write('Long script');
   await change('short');
   assert.equal(await read(), 'Short script');
+  assert.equal(await page.$eval('#theme', el => el.value), 'flatscience');
   await change('long');
+  assert.ok(!(await styles()).includes('flatscience'));
   assert.equal(await read(), 'Long script');
   assert.deepEqual(errors, []);
 });

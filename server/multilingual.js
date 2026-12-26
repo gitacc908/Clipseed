@@ -1,6 +1,9 @@
 import { cueOffset } from "../shared/whatif.ts";
 import { whatIfCode } from "./board/whatif.js";
 import { ifYouCode } from "./board/ifyou.js";
+import { tinycinemaCode } from "./board/tinycinema.js";
+import { atlasCode } from "./board/atlastoons.js";
+import { kutzergastCode } from "./board/kutzergast.js";
 import { isFitness, requestStyle } from "./styles.js";
 // Translate one source composition, then independently voice and render each language.
 import { BOARDS, isCoachStyle } from "./board/coach.js";
@@ -10,7 +13,6 @@ import ts from "typescript";
 import { ROOT } from "./config.js";
 import { askClaude } from "./claude.js";
 import { inspectScene } from "./motion-lab/moments.js";
-import { countWords, validateDirections } from "../shared/anime-directions.ts";
 import { requestedVoiceMode } from "./voiceapi.js";
 import { normalize } from "./params.js";
 import { jobs, cancel } from "./queue.js";
@@ -66,7 +68,7 @@ function anchorPlan(source) {
 // The translator never rewrites the board. One shared spoken position can drive
 // several actors and cuts. Keep those references linked in the new recording.
 function hybridPlan(source) {
-  if(source.theme!=="whatif"&&source.theme!=="ifyou")return;
+  if(!["whatif","ifyou","kutzergast","atlastoons","tinycinema"].includes(source.theme))return;
   const shots=inspectScene(source.code,source.theme).shots;
   if(source.theme==="whatif"&&shots[0]?.version!==2)return;
   const paragraphs=paragraphsOf(source.text);
@@ -86,7 +88,8 @@ function hybridPlan(source) {
       add(e,"cue",e.subject+" "+e.action+speaks);
       add(e,"endCue","land");
     }
-    for(const v of shot.views){
+    if(source.theme==="kutzergast"||source.theme==="atlastoons"||source.theme==="tinycinema")shot.cues.forEach((c,k)=>add(shot.cues,k,c.id));
+    for(const v of shot.views??[]){
       add(v,"cue",(v.angle??v.screen?.kind??v.frame??"wide")+" cut");
       if(source.theme==="ifyou")for(const a of v.cast??[])for(const c of a.then??[])add(c,"cue",a.who+" "+(c.pose??c.emotion??"change"));
     }
@@ -113,11 +116,11 @@ function localizeHybrid(source,plan,data) {
       const offset=cueOffset(row.text,cue);
       if(offset<=last)throw Error(`Paragraph ${i+1} cue ${j+1} needs a later word or occurrence.`);
       last=offset;
-      for(const {obj,key} of refs)obj[key]={phrase:cue.phrase,occurrence:cue.occurrence};
+      for(const {obj,key} of refs)obj[key]={...obj[key],phrase:cue.phrase,occurrence:cue.occurrence};
     });
     return row.text.trim();
   }).join("\n\n");
-  const result={...source,text,code:(source.theme==="ifyou"?ifYouCode:whatIfCode)(plan.shots)};
+  const result={...source,text,code:({ifyou:ifYouCode,kutzergast:kutzergastCode,atlastoons:atlasCode,tinycinema:tinycinemaCode}[source.theme]??whatIfCode)(plan.shots)};
   normalize(result);
   return result;
 }
@@ -179,8 +182,7 @@ Return exactly TWO fenced blocks:
 Keep exactly ${paragraphsOf(source.text).length} narration paragraphs, in the same order. Translate naturally without adding or removing facts, claims, names or numbers.
 Translate all viewer-facing headings, labels and captions in the TSX as well as the narration and intro title/subtitle. Preserve brands, URLs and proper names where appropriate. Preserve all code comments, including machine markers РАСКАДРОВКА and ШОТЫ ДЛЯ ГЕНЕРАЦИИ, exactly as in the source. Keep asset identifiers and stock search queries unchanged.
 This is the SAME video in another language: preserve the shot order, layout, colors, animation, music, footage, images, asset paths, imports and component API. Do not replace footage, add downloads, or invent new visuals. Text embedded in supplied photos/screenshots stays as supplied.
-For Second Look preserve the three view and art IDs and the clue kind. Translate cue to an exact spoken word in the second passage, update occurrence, and localize the inscription and both choices.
-For Anime shot directions, localize on, until and graphic labels. Anchor them to words in the same translated passage, adjusting occurrence for repeated words. Preserve direction order, kind, target, graphic position and shot continuity. Translate spoken cue and marks strings to the words used in the translated narration. Translate each Anime repsOn count word to the word spoken in the same translated passage, keeping their number and order. Preserve numerical values and the order of exercise, view, and effect identifiers. Translate literal cue() search phrases and word comparisons so they match the corresponding translated narration EXACTLY. Keep paragraph indices aligned.
+For Flat Science translate title, badge and label. Set caption to the whole translated paragraph and cue to an exact short phrase in it. Keep view, sound and count unchanged.
 Use actual segment/word timestamps (props.segments, cue, seg.end) for timing; no fixed assumptions about the original narration's duration. Do not stretch or truncate the new voice to fit the old duration.
 For longer headings use wrapping or sensible font-size adjustments within the existing boxes. Keep a sans-serif fallback with target-language glyphs.
 For Chinese use Mandarin with Simplified Chinese text; for Portuguese use Brazilian Portuguese. For Chinese/Japanese/Korean use a suitable Noto Sans CJK SC/JP/KR font fallback, allow natural line wrapping, and do not depend on spaces to find words. Preserve spaces in Korean. Never translate code identifiers, CSS values or object keys.
@@ -200,26 +202,28 @@ function sceneResources(code, theme) {
   const source = ts.createSourceFile("Scene.tsx", code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   if (source.parseDiagnostics.length) throw new Error("Переведённый код сцены содержит синтаксическую ошибку.");
   const resources = new Set();
-  const fixedStrings = theme === "secondlook" ? ["view", "art", "kind"] : theme === "anime" ? ["asset", "playback", "study"] :
-    theme === "chalkgym" ? ["exercise", "view", "effect"] : theme === "stickstory" ? ["tone", "art", "framing", "move", "kind"] :
+  const fixedStrings = theme === "stickstory" ? ["tone", "art", "framing", "move", "kind"] :
     isGainScan(theme) ? ["kind", "view", "clip", "dose"] :
     theme === "whatif" ? ["place", "action", "angle", "emotion", "art"] :
     theme === "ifyou" ? ["place", "who", "pose", "item", "art", "set"] :
+    theme === "flatscience" ? ["view", "sound", "count"] :
+    theme === "tinycinema" ? ["draw", "world", "bed", "hush", "cue", "label", "place"] :
+    theme === "atlastoons" ? ["draw", "world", "sound"] :
+    theme === "kutzergast" ? ["draw", "world", "kind", "sound", "ambience"] :
     theme === "chronicle" ? ["mood", "art", "set", "framing", "light", "move", "pose", "do", "kind", "on"] :
     isCoachStyle(theme) ? BOARDS[theme].fixed : [];
-  const gymFields = new Set([...fixedStrings, "values", "loads", "reps", "plates", "sessions"]);
   const visit = (node) => {
     if (fixedStrings.length && ts.isPropertyAssignment(node) && ts.isStringLiteralLike(node.initializer)) {
       const key = node.name.getText(source).replace(/["']/g, "");
       if (fixedStrings.includes(key)) resources.add(key + "=" + node.initializer.text);
     }
-    if ((["chalkgym","secondlook","stickstory","chronicle","whatif","ifyou",...Object.keys(BOARDS)].includes(theme) || isGainScan(theme)) && ts.isVariableDeclaration(node) && node.name.getText(source) === "shots" && node.initializer && ts.isArrayLiteralExpression(node.initializer)) {
+    if ((["stickstory","chronicle","whatif","ifyou","kutzergast","atlastoons","tinycinema","flatscience",...Object.keys(BOARDS)].includes(theme) || isGainScan(theme)) && ts.isVariableDeclaration(node) && node.name.getText(source) === "shots" && node.initializer && ts.isArrayLiteralExpression(node.initializer)) {
       node.initializer.elements.forEach((shot, i) => {
         if (!ts.isObjectLiteralExpression(shot)) return;
         for (const prop of shot.properties) {
           if (!ts.isPropertyAssignment(prop)) continue;
           const key = prop.name.getText(source).replace(/["']/g, "");
-          if (theme === "chalkgym" ? !gymFields.has(key) : !fixedStrings.includes(key)) continue;
+          if (!fixedStrings.includes(key)) continue;
           const value = ts.isStringLiteralLike(prop.initializer)
             ? prop.initializer.text : prop.initializer.getText(source).replace(/\s|,(?=\])/g, "");
           // A GainScan dose is shown on screen ("3x10/side"), so its words are translated: only its numbers are fixed.
@@ -254,31 +258,6 @@ export function parseTranslation(answer, source) {
   if (original.size !== translated.size || [...original].some((v) => !translated.has(v))) {
     const changed = [...original].filter((v) => !translated.has(v)).slice(0, 3).join("; ");
     throw new Error(`Перевод изменил материалы или импорты сцены${changed ? ` (${changed})` : ""}. Нужен перевод с теми же материалами.`);
-  }
-  if (source.theme==="anime") {
-    const originalShots=inspectScene(source.code,"anime").shots;
-    if (originalShots.some(s=>s.directions?.length || s.continueShot || s.repsOn?.length)) {
-      const localized=inspectScene(code,"anime").shots;
-      if (localized.length!==originalShots.length || localized.length!==data.paragraphs.length) throw Error("Preserve the directed Anime shots.");
-      originalShots.forEach((s,i)=>{
-        const row=localized[i], expected=s.directions??[], actual=row.directions??[];
-        if (row.pose!==s.pose || row.asset!==s.asset || !!row.continueShot!==!!s.continueShot || actual.length!==expected.length)
-          throw Error("Preserve Anime shot continuity and direction count.");
-        for (const key of ["lowerOn","riseOn","motionOn","motionEnd"]) {
-          if (s[key] && (!row[key] || !data.paragraphs[i].toLocaleLowerCase().includes(row[key].toLocaleLowerCase())))
-            throw Error("Translate the Anime pose cue to the words spoken in the same passage.");
-        }
-        if (s.repsOn?.length && (!Array.isArray(row.repsOn) || row.repsOn.length!==s.repsOn.length ||
-            !countWords(data.paragraphs[i],row.repsOn,row.motionOn).counts))
-          throw Error("Translate each repsOn count word to the word spoken in the same passage, in spoken order.");
-        validateDirections(actual,data.paragraphs[i],["figure",...expected.map(d=>d.target).filter(Boolean)]);
-        expected.forEach((d,j)=>{
-          const other=actual[j];
-          if (d.kind!==other.kind || d.target!==other.target || (d.pointing??"down")!==(other.pointing??"down") || !!d.until!==!!other.until || !!d.label!==!!other.label ||
-              (d.dx??0)!==(other.dx??0) || (d.dy??0)!==(other.dy??0)) throw Error("Preserve the camera and graphic placement in each Anime direction.");
-        });
-      });
-    }
   }
   const result = { ...source, text: data.paragraphs.map((p) => p.trim()).join("\n\n"), title: data.title, subtitle: data.subtitle, code };
   normalize(result); // Reject incomplete code/text before ordering a voice.

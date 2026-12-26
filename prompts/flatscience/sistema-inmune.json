@@ -1,0 +1,32 @@
+{
+  "titulo": "Así destruye tu cuerpo un virus en segundos",
+  "etiqueta_superior": "BIOLOGÍA · SISTEMA INMUNE",
+  "escena": "sistema_inmune",
+  "duracion": 20,
+  "fases": [
+    {
+      "inicio": 0,
+      "subtitulo": "Un invasor entra en tu torrente sanguíneo.",
+      "destacada": "invasor",
+      "badge": "DETECCIÓN"
+    },
+    {
+      "inicio": 0.25,
+      "subtitulo": "El macrófago lo localiza y sale a cazarlo.",
+      "destacada": "macrófago",
+      "badge": "PRIMERA LÍNEA"
+    },
+    {
+      "inicio": 0.5,
+      "subtitulo": "Lo rodea por completo y lo absorbe.",
+      "destacada": "lo absorbe.",
+      "badge": "FAGOCITOSIS"
+    },
+    {
+      "inicio": 0.75,
+      "subtitulo": "Tus anticuerpos guardan su firma de memoria.",
+      "destacada": "de memoria.",
+      "badge": "INMUNIDAD ACTIVA"
+    }
+  ]
+}

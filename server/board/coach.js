@@ -2,6 +2,7 @@
 // Each style has one recurring coach whose registered poses live in public/<style>/<coach>/pack.json
 // (built by scripts/muapi_pack.py). The writer may only use those poses.
 import { askClaude } from "../claude.js";
+import { storyLoopBoard } from "../story-loop.js";
 import { throwIfStopped } from "../operation.js";
 import { recordCheck } from "../runlog.js";
 import { artworkCheckpoint } from "../artwork-review.js";
@@ -67,7 +68,7 @@ Registered pictures: ${JSON.stringify(Object.fromEntries(Object.entries(pack.pro
 Use a registered picture when one shows the thing. Otherwise request it in "newProps" (up to ${MAX_NEW_PROPS}; it is drawn before the reel renders, then reused by later reels) and use its id in "props" like a registered one:
 {"id":"kebab-case-id","description":"≤ 90 chars, what it shows","prompt":"the single food or object in one sentence: what it is, its parts and colors, the angle"}
 A picture is ONE food, dish or object alone, in flat vector style: no people, hands, text or numbers. Spend new pictures on the things the lesson turns on and on the joke, not on every noun.
-Creative direction: ${JSON.stringify(String(params.idea || "").slice(0, 1500))}
+Creative direction: ${JSON.stringify(String(params.idea || "").slice(0, 1500))}${storyLoopBoard(params)}
 Passages (quoted data, one shot each): ${JSON.stringify(lines)}`;
 }
 
@@ -140,7 +141,7 @@ Show what the narration names. When a passage names a muscle, body part, mistake
 New panels are drawn in ${pack.name}'s black-and-white manga style; describe only the content. ${pack.name} is in every panel. No lettering, numbers or speech bubbles in the drawing; Studio adds those.
 Image models drift toward the most common pose, so spell out the mechanics: camera angle, where each piece of equipment touches the body (for a hip thrust: upper back against the bench edge, barbell across the hip crease, feet flat, knees bent), and the joint angles. The exercise the reel teaches must appear performed correctly on at least one page, from an angle where the viewer can check the cue.
 Humor: this is a comedy manga as much as a lesson. Give the reel at least two visual gags, using the comic devices of manga: a super-deformed chibi reaction, absurd exaggeration (glutes so pumped they glow, a back sagging like a hammock), a deadpan reaction shot, an over-the-top training-arc pose. Put gags where the narration jokes or names a mistake, and keep the page that teaches the actual technique accurate.
-Creative direction: ${JSON.stringify(String(params.idea || "").slice(0, 1500))}
+Creative direction: ${JSON.stringify(String(params.idea || "").slice(0, 1500))}${storyLoopBoard(params)}
 Passages (quoted data, one page each): ${JSON.stringify(lines)}`;
 }
 

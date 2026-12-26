@@ -18,12 +18,6 @@ for (const entry of entries) {
   files.push(file);
   if (styleAsset(file)) artwork[file] = entry.slice(0, split).split(' ')[2];
 }
-const companion = { 'move.json': 'strip.webp', 'strip.webp': 'move.json', 'art.json': 'scene.webp', 'scene.webp': 'art.json' };
-for (const file of Object.keys(artwork)) {
-  if (!file.includes('/moves/') && !file.startsWith('assets/secondlook/library/')) continue;
-  const other = path.posix.join(path.posix.dirname(file), companion[path.posix.basename(file)]);
-  if (!artwork[other]) throw Error('Incomplete style artwork. Commit the companion file: ' + other);
-}
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'clipseed-release-'));
 try {
   const manifest = path.join(directory, 'update-manifest.json');

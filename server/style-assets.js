@@ -1,5 +1,5 @@
 // The Assets window, by style: the artwork each style keeps, shown as groups of pictures and clips.
-//   list     what a style has: coach packs, drawn scenes, movements, GainScan clips, their start frames and figures;
+//   list     what a style has: coach packs, drawn scenes, GainScan clips, their start frames and figures;
 //   remove   moves an item into assets/removed/<style>/<id>/ with a record of where it came from, so it can be put
 //            back. A pose also leaves its pack (the spec in prompts/packs and pack.json), so the writer stops picking it;
 //   add      for packs a writer picks from by name (Goro's panels, Dex's poses, Gym Motion's pictures): an uploaded
@@ -16,8 +16,6 @@ import { run } from "./proc.js";
 import { STYLES } from "./styles.js";
 import { GAINSCAN_LOOKS } from "./gainscan-looks.js";
 import { gainscanCharacter, gainscanLibraryPath, gainscanMovements } from "./gainscan-art.js";
-import { animeMoves } from "./anime-moves.js";
-import { animePack, listAnimePacks } from "./anime.js";
 import { codexJSON } from "./artwork-review.js";
 import { coachArtProvider } from "./coach-art-provider.js";
 import { PANEL_ID, comicKit, drawNewPanels, readNewPanels } from "./board/comic-art.js";
@@ -60,18 +58,6 @@ const fixedGroup = (id, title, note, files) => {
     ({ id: name, title: name, text: "", tags: [], image: file, paths: [], locked: "Часть самого стиля." }));
   return items.length ? [{ id, title, note, items }] : [];
 };
-
-/** Drawn movement strips of an Anime host or the Chalkboard Gym coach. */
-function movesGroup(id, title, character, style) {
-  let moves;
-  try { moves = animeMoves(character, style); } catch { return []; }
-  const base = style === "chalkgym" ? path.join(PUBLIC, "chalkgym") : path.join(PUBLIC, "anime", character);
-  const items = Object.entries(moves).map(([name, move]) => {
-    const strip = path.join(base, move.file);
-    return { id: name, title: name, text: move.description || "", tags: [], image: strip, frames: move.frames, paths: [path.dirname(strip)] };
-  }).sort(byTitle);
-  return [{ id, title, note: "Нарисованные движения. Сценарист выбирает их по имени; убранное движение при необходимости будет нарисовано заново.", items }];
-}
 
 /** A library of drawn scenes: <dir>/<id>/{art.json, scene.webp}. */
 function sceneGroup(dir, label) {
@@ -141,18 +127,17 @@ function gainscanGroups(look) {
   ];
 }
 
+function previewGroup(style, id = "preview", itemId = "example", title, note = "") {
+  const label = STYLES.find(s => s.id === style).label;
+  const file = path.join(ROOT, "ui/examples", style);
+  return [{ id, title: label, shape: "tall", note,
+    items: [{ id: itemId, title: title ?? label, tags: [], text: "", image: file + ".jpg", video: file + ".mp4",
+      paths: [], locked: "Часть самого стиля." }],
+  }];
+}
+
 const NAMED = "Сценарист выбирает эти картинки по имени. Новая картинка доступна следующим роликам сразу.";
 const PROVIDERS = {
-  chalkgym: () => [
-    ...fixedGroup("parts", "Тренер и зал", "Детали шарнирного тренера и зал.",
-      folders(path.join(PUBLIC, "chalkgym"), /\.webp$/).map((file) => [file.replace(/\.webp$/, ""), path.join(PUBLIC, "chalkgym", file)])),
-    ...movesGroup("moves", "Движения", "coach", "chalkgym"),
-  ],
-  anime: () => listAnimePacks().flatMap(({ id, name }) => [
-    ...fixedGroup(id + "-poses", name, "Основные позы ведущего.", Object.keys(animePack(id).cels).map((cel) => [cel, path.join(PUBLIC, "anime", id, cel + ".webp")])),
-    ...movesGroup(id + "-moves", `${name}: движения`, id, "anime"),
-  ]),
-  secondlook: () => sceneGroup(asset("secondlook", "library"), (art) => ({ title: "", text: art.scene || "" })),
   gymmotion: () => [
     ...packGroup("gymmotion", "dex", { note: NAMED, add: { aspects: ["3:4", "1:1", "4:3"] } }),
     ...packGroup("gymmotion", "props", { note: NAMED, add: { aspects: [] } }),
@@ -167,6 +152,12 @@ const PROVIDERS = {
     ...sceneGroup(asset("whatif","library"), art=>({title:art.kind, text:art.scene})).map(group=>({...group,shape:"wide"})),
   ],
   ifyou: () => sceneGroup(asset("ifyou","library"), art=>({title:"", text:art.scene || ""})).map(group=>({...group,shape:"wide"})),
+  flatscience: () => previewGroup("flatscience", "diagrams", "accretion", "Аккреционный диск", "Анимация строится по словам диктора."),
+  tinycinema: () => previewGroup("tinycinema"),
+  atlastoons: () => previewGroup("atlastoons"),
+  // Every picture is drawn in code for its own film: the style's only fixed artwork is the skill's benchmark sheet.
+  kutzergast: () => fixedGroup("benchmark", "Deep Dive", "Эталон мастерства: сценарист сверяет с ним каждый кадр. Все картинки рисуются кодом заново для каждого фильма.",
+    [["benchmark", path.join(ROOT, "prompts/kutzergast/benchmark.jpg")]]).map((group) => ({ ...group, shape: "wide" })),
   chronicle: chronicleGroups,
   ...Object.fromEntries(GAINSCAN_LOOKS.map((look) => [look.id, () => gainscanGroups(look)])),
 };

@@ -6,7 +6,7 @@ function dropZone(el, onFiles) {
   el.addEventListener("dragleave", () => el.classList.remove("over"));
   el.addEventListener("drop", (e) => { e.preventDefault(); el.classList.remove("over"); if (e.dataTransfer.files.length) onFiles(e.dataTransfer.files); });
 }
-const FIELDS = ["code","text","title","subtitle","introSeconds","voice","customVoice","rate","pitch","format","quality","fps","durationMode","durationSeconds","music","musicVolume","theme","voiceMode","chatterboxLanguage","voiceAudio","voiceTiming","lumeanTemplate","elevenVoice","sfx","sfxVolume","idea","plot","plotMode","secondLookSource","secondLookTopic","longTopic","gymTopic","gymMotion","gymAnatomy","animeTopic","animeCharacter","animePalette","animeMotion","sourceLanguage","languageSource"];
+const FIELDS = ["code","text","title","subtitle","introSeconds","voice","customVoice","rate","pitch","format","quality","fps","durationMode","durationSeconds","music","musicVolume","theme","voiceMode","chatterboxLanguage","voiceAudio","voiceTiming","lumeanTemplate","elevenVoice","sfx","sfxVolume","idea","plot","plotMode","longTopic","sourceLanguage","languageSource"];
 // подписи загруженных файлов своей озвучки (что показывать после перезагрузки окна)
 const vfInfo = (() => { try { return JSON.parse(localStorage.getItem("motion-voicefiles") || "{}"); } catch { return {}; } })();
 const saveVf = () => { try { localStorage.setItem("motion-voicefiles", JSON.stringify(vfInfo)); } catch {} };
@@ -51,6 +51,11 @@ const restore = (defaultMode) => {
   $("voiceMode").value = defaultMode;
   try {
     const v = JSON.parse(localStorage.getItem("motion-studio") || "{}");
+    if (v.theme && !visibleCards.some(card => card.id === v.theme)) {
+      if (v.code) localStorage.setItem("motion-studio-retired-" + v.theme, JSON.stringify(v));
+      v.longTopic ||= v.secondLookTopic || v.animeTopic || v.gymTopic || "";
+      v.code = "";
+    }
     // Earlier versions saved the old default on every refresh, even without a voice selection.
     if (v.voiceMode === (v.defaultVoiceMode || "tts") || (isDemo() && v.voiceMode === "chatterbox")) delete v.voiceMode;
     for (const f of FIELDS) {
@@ -60,7 +65,8 @@ const restore = (defaultMode) => {
       el.value = v[f];
     }
   } catch {}
-  if (!currentCard() && visibleCards.length) setStyleFields(visibleCards[0]);
+  // A long film can lead the weekly ranking. Keep the default workspace for missing or retired styles.
+  if (!currentCard() && visibleCards.length) setStyleFields(visibleCards.find(c => contentForm(c) === "short") ?? visibleCards[0]);
 };
 const flash = (btn, text, back, ms = 2200) => {
   btn.textContent = text; btn.classList.add("done");
@@ -96,12 +102,6 @@ const prepareSheet = () => {
 
 function refreshUi() {
   if (document.documentElement.dataset.tool === "audio") return refreshToolVoice();
-  const th = $("theme").value;
-  $("longControls").hidden = currentCard()?.contentForm !== "long";
-  $("chalkGymControls").hidden = th !== "chalkgym";
-  $("secondLookPremise").hidden = $("secondLookSource").value !== "premise";
-  $("secondLookControls").hidden = th !== "secondlook";
-  $("animeControls").hidden = th !== "anime";
   refreshVoice();
   markStyle();
   $("guideBtn").textContent = `📋 Скопировать инструкцию: «${guideName()}»`;
@@ -122,20 +122,17 @@ function refreshUi() {
 }
 
 function activeTopic() {
-  if ($("theme").value === "secondlook") return $("secondLookSource").value === "premise" ? $("secondLookTopic").value.trim() : "";
   if ($("text").value.trim()) return "";
-  const field = currentCard()?.contentForm === "long" ? "longTopic" : { chalkgym: "gymTopic", anime: "animeTopic" }[$("theme").value];
-  return field ? $(field).value.trim() : "";
+  return $("longTopic").value.trim();
 }
 
 function writerPayload() {
   const p = payload();
   const topic = activeTopic();
-  if (p.theme === "secondlook" && $("secondLookSource").value === "premise") return { ...p, text:topic, fromTopic:true };
   return topic ? { ...p, text: topic, fromTopic: true } : p;
 }
 
 function payload() {
-  const { secondLookSource, secondLookTopic, longTopic, gymTopic, gymMotion, gymAnatomy, animeTopic, animeCharacter, animePalette, animeMotion, ...v } = values();
-  return { ...v, ...(v.theme === "chalkgym" ? { gymMotion, gymAnatomy } : {}), ...(v.theme === "anime" ? { animeCharacter, animePalette, animeMotion } : {}), voice: v.customVoice.trim() || v.voice, ...languageValues() };
+  const { longTopic, ...v } = values();
+  return { ...v, voice: v.customVoice.trim() || v.voice, ...languageValues() };
 }

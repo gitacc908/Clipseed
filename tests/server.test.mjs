@@ -4,8 +4,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
-import { parseGymBoard } from "../server/board/chalkgym.js";
-import { parseAnimeBoard } from "../server/board/anime.js";
+import { coachCode } from "../server/board/coach.js";
 import { MONTAGE_UP } from "../server/montage.js";
 import os from "node:os";
 import path from "node:path";
@@ -70,8 +69,8 @@ after(() => {
 // ───────── окно студии ─────────
 test("options: стили студии, голоса, лимит длительности", async () => {
   const o = await api("/api/options");
-  assert.deepEqual(o.themes.map((t) => t.id), ["chalkgym", "anime", "secondlook", "gymmotion", "gymcomic", "stickstory", "whatif", "ifyou", "chronicle", "gainscan", "gainscan2", "gainscan3", "gainscan6", "gainscan7"]);
-  assert.deepEqual(o.themes.filter(t => t.contentForm === "long").map(t => t.id), ["whatif", "ifyou", "chronicle"]);
+  assert.deepEqual(o.themes.map((t) => t.id), ["gymmotion", "gymcomic", "stickstory", "tinycinema", "atlastoons", "flatscience", "whatif", "ifyou", "kutzergast", "chronicle", "gainscan", "gainscan2", "gainscan3", "gainscan6", "gainscan7"]);
+  assert.deepEqual(o.themes.filter(t => t.contentForm === "long").map(t => t.id), ["whatif", "ifyou", "kutzergast", "chronicle"]);
   assert.ok(o.voices.length > 5);
   assert.ok(o.maxSeconds >= 300);
 });
@@ -133,15 +132,16 @@ test("загрузка: не тайминги и не звук — отказ", 
 
 // ───────── настоящие сборки ─────────
 const TEXT = "The first plate is on.\n\nAt the end record the load.";
-const gym = parseGymBoard(JSON.stringify({ scenes: [
-  { view: "load", title: "The first plate" }, { view: "log", title: "Record the load", values: [1] },
-] }), { text: TEXT }, []).code;
+const gym = coachCode("gymmotion", [
+  { kind: "title", headline: "The first plate", pose: "point", cue: "plate" },
+  { kind: "pose", headline: "Record the load", pose: "squat", cue: "load" },
+]);
 
-test("Chalkboard Gym: сборка с голосом студии — видео, звук, имя, контактный лист", { timeout: 600000 }, async (t) => {
-  const j = await renderAndWait({ code: gym, text: TEXT, theme: "chalkgym", voiceMode: "tts", voice: "en-US-AndrewNeural" });
+test("Gym Motion: сборка с голосом студии — видео, звук, имя, контактный лист", { timeout: 600000 }, async (t) => {
+  const j = await renderAndWait({ code: gym, text: TEXT, theme: "gymmotion", voiceMode: "tts", voice: "en-US-AndrewNeural" });
   if (j.status === "error" && /403|speech\.platform|генерации речи/.test(j.error ?? "")) return t.skip("бесплатный TTS (edge-tts) сейчас недоступен — 403 от Microsoft");
   assert.equal(j.status, "done", j.error ?? "");
-  assert.match(j.videoUrl, /chalkgym_\d{3}\.mp4$/);
+  assert.match(j.videoUrl, /gymmotion_\d{3}\.mp4$/);
   const p = probe(fileOf(j.videoUrl));
   assert.ok(p.streams.some((s) => s.codec_type === "audio"), "есть звук");
   assert.equal(p.streams.find((s) => s.codec_type === "video").r_frame_rate, "30/1");
@@ -150,10 +150,10 @@ test("Chalkboard Gym: сборка с голосом студии — видео
 });
 
 test("повторная сборка того же текста берёт прошлую озвучку; номер ролика растёт", { timeout: 600000 }, async (t) => {
-  const j = await renderAndWait({ code: gym, text: TEXT, theme: "chalkgym", voiceMode: "tts", voice: "en-US-AndrewNeural" });
+  const j = await renderAndWait({ code: gym, text: TEXT, theme: "gymmotion", voiceMode: "tts", voice: "en-US-AndrewNeural" });
   if (j.status === "error" && /403|speech\.platform|генерации речи/.test(j.error ?? "")) return t.skip("бесплатный TTS недоступен");
   assert.equal(j.status, "done", j.error ?? "");
-  assert.match(j.videoUrl, /chalkgym_\d{3}\.mp4$/);
+  assert.match(j.videoUrl, /gymmotion_\d{3}\.mp4$/);
   assert.ok(j.log.some((l) => /из прошлого раза/.test(l)), "озвучка не делалась заново");
 });
 
@@ -169,7 +169,7 @@ test("своя озвучка: часть из общего файла, 60 ка�
   const ut = await api("/api/upload-voice?name=timing.json", JSON.stringify({ words }), true);
   assert.ok(ua.id && ut.id, "файлы загружены");
   assert.equal(ut.words, words.length);
-  const j = await renderAndWait({ code: gym, text: TEXT, theme: "chalkgym", voiceMode: "file", voiceAudio: ua.id, voiceTiming: ut.id, fps: 60 });
+  const j = await renderAndWait({ code: gym, text: TEXT, theme: "gymmotion", voiceMode: "file", voiceAudio: ua.id, voiceTiming: ut.id, fps: 60 });
   assert.equal(j.status, "done", j.error ?? "");
   const line = j.log.find((l) => /Своя озвучка/.test(l));
   assert.ok(line && /часть/.test(line), "найдена часть: " + line);
@@ -178,19 +178,19 @@ test("своя озвучка: часть из общего файла, 60 ка�
   // длина = отрезок двух абзацев + паузы студии, а не весь файл
   const partLen = words.at(-1).end - words.find((w) => w.word === "The").start;
   assert.ok(Number(p.format.duration) < partLen + 3, "взят только отрезок части");
-  // The plate loading and shot transition markers reach the audio mixer.
+  // The shot transition markers reach the audio mixer.
   const snd = j.log.find((l) => /🔊/.test(l)) ?? "";
   assert.match(snd, /Звуки: [1-9]\d* эффектов/, "звуковые эффекты: " + snd);
 });
 
 test("звуковые эффекты выключены — меток в сборке нет", { timeout: 600000 }, async () => {
   const fv = await fakeVoice(TEXT);
-  const j = await renderAndWait({ code: gym, text: TEXT, theme: "chalkgym", ...fv, sfx: "off" });
+  const j = await renderAndWait({ code: gym, text: TEXT, theme: "gymmotion", ...fv, sfx: "off" });
   assert.equal(j.status, "done", j.error ?? "");
   assert.ok(!j.log.some((l) => /🔊/.test(l)), "без звуков");
   const moment = await api("/api/motion-lab/jobs/" + j.id);
   assert.equal(moment.http, 200);
-  assert.equal(moment.style, "chalkgym");
+  assert.equal(moment.style, "gymmotion");
   assert.equal(moment.name, path.basename(j.videoUrl));
 });
 
@@ -199,22 +199,22 @@ test("своя озвучка: текст не из этой озвучки — 
   const ut = await api("/api/upload-voice?name=other.json", JSON.stringify({ words }), true);
   const mp3 = path.join(TMP, "voice.mp3");
   const ua = await api("/api/upload-voice?name=voice.mp3", fs.readFileSync(mp3), true);
-  const j = await renderAndWait({ code: gym, text: TEXT, theme: "chalkgym", voiceMode: "file", voiceAudio: ua.id, voiceTiming: ut.id });
+  const j = await renderAndWait({ code: gym, text: TEXT, theme: "gymmotion", voiceMode: "file", voiceAudio: ua.id, voiceTiming: ut.id });
   assert.equal(j.status, "error");
   assert.match(j.error, /Своя озвучка/);
 });
 
-test("Anime renders the supplied narration and the selected character", { timeout: 600000 }, async () => {
-  const params = { theme: "anime", animeCharacter: "mira", text: "Stand tall." };
-  const { code } = parseAnimeBoard(JSON.stringify({ scenes: [{ pose: "host", heading: "Stand", cue: "tall" }] }), params, []);
+test("Gym Comic renders the supplied narration with its registered coach", { timeout: 600000 }, async () => {
+  const params = { theme: "gymcomic", text: "Stand tall." };
+  const code = coachCode(params.theme, [{ layout: "splash", art: ["point"], bubble: "Stand tall!", cue: "tall" }]);
   const j = await renderAndWait({ ...params, code, ...(await fakeVoice(params.text)) });
   assert.equal(j.status, "done", j.error ?? "");
-  assert.match(j.videoUrl, /anime_001\.mp4$/);
+  assert.match(j.videoUrl, /gymcomic_001\.mp4$/);
   assert.ok(probe(fileOf(j.videoUrl)).streams.some(stream => stream.codec_type === "audio"));
   const moment = await api("/api/motion-lab/jobs/" + j.id);
   assert.equal(moment.http, 200);
   assert.equal(moment.name, path.basename(j.videoUrl));
-  assert.equal(moment.props.anime.character.id, params.animeCharacter);
+  assert.equal(moment.props.coach.id, "goro");
 });
 
 test("удаление ролика: только .mp4 из папки с видео, чужие пути — отказ", async () => {
@@ -235,7 +235,7 @@ test("история: все собранные ролики в списке", a
 });
 
 test("склейка: две части + перетащенный файл — один ролик, паузы на стыках короче", { timeout: 600000 }, async (t) => {
-  const parts = fs.readdirSync(RENDERS).filter((f) => /^chalkgym_\d{3}\.mp4$/.test(f)).sort().slice(0, 2);
+  const parts = fs.readdirSync(RENDERS).filter((f) => /^gymmotion_\d{3}\.mp4$/.test(f)).sort().slice(0, 2);
   assert.equal(parts.length, 2, "есть две собранные части");
   assert.ok(fs.existsSync(path.join(RENDERS, ".meta", parts[0].replace(".mp4", ".json"))), "сборка записала сведения о паузах");
   const dur = (f) => Number(probe(f).format.duration);

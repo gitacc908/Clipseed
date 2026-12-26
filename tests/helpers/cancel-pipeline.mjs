@@ -1,7 +1,7 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 const calls = []; let stopAt, flag;
-const published = [], discarded = [], previewed = [], staged = []; let failPublish = false, flagReview = false;
+const published = [], discarded = [], previewed = [], staged = []; let failPublish = false;
 mock.module(new URL("../../server/config.js", import.meta.url), { namedExports: { mk: () => "test-dir" } });
 mock.module(new URL("../../server/workspace.js", import.meta.url), { namedExports: { createWorkspace: () => "test-dir", syncStudioPreview: (ctx) => previewed.push(ctx) } });
 mock.module(new URL("../../server/renders.js", import.meta.url), { namedExports: { RENDER_META: "test-meta" } });
@@ -18,12 +18,6 @@ for (const name of ["voice", "props", "frames", "audio", "checks"]) mock.module(
   },
 } });
 mock.module(new URL("../../server/typecheck.js", import.meta.url), { namedExports: { typeNotes: () => [] } });
-mock.module(new URL("../../server/pipeline/artwork.js",import.meta.url),{namedExports:{
-  prepareArtwork:async()=>calls.push("select"),
-  // The real review flags the job and returns; it throws only when the job was stopped.
-  reviewRender:async(ctx)=>{calls.push("review");if(stopAt==="review")throw Error("Отменено");
-    if(flagReview)ctx.job.review={status:"flagged",reason:"Wrong visible muscle",issues:[{passage:1,reason:"Wrong visible muscle"}],notes:[]};},
-}});
 const { execute } = await import("../../server/pipeline/index.js");
 for (const reason of ["cancelled", "timedOut"]) test(reason + ": после остановки ни один следующий этап не запускается", async () => {
   for (const [i, stage] of ["voice", "props", "frames", "audio", "checks"].entries()) {
@@ -47,23 +41,14 @@ test("неудачный выпуск MP4 не меняет совместимы
   assert.equal(previewed.length, count);
 });
 
-test("a review stopped midway cannot publish a reel or change the preview",async()=>{
-  const count=published.length, previews=previewed.length;
-  stopAt="review";calls.length=0;
-  const job={outName:"stopped",params:{artMode:"auto",theme:"chalkgym",fps:30}};
-  await assert.rejects(execute(job),/Отменено/);
-  assert.deepEqual(calls,["voice","props","select","frames","audio","checks","review"]);
-  assert.equal(published.length,count);assert.equal(previewed.length,previews);assert.equal(job.videoUrl,undefined);
-});
-
 test("a flagged artwork check still publishes the reel, with the verdict in its saved details",async()=>{
   const count=published.length;
-  stopAt="";flagReview=true;failPublish=false;calls.length=0;staged.length=0;
-  const job={outName:"wrong-muscle",params:{artMode:"auto",theme:"chalkgym",fps:30}};
+  stopAt="";failPublish=false;calls.length=0;staged.length=0;
+  const job={outName:"wrong-muscle",params:{theme:"gymmotion",fps:30},review:{status:"flagged",issues:[{reason:"Wrong visible muscle"}]}};
   await execute(job);
-  assert.deepEqual(calls,["voice","props","select","frames","audio","checks","review"]);
+  assert.deepEqual(calls,["voice","props","frames","audio","checks"]);
   assert.equal(published.length,count+1);assert.equal(job.videoUrl,"/renders/ready.mp4");
   const meta=JSON.parse(staged.find(f=>f.target.endsWith("wrong-muscle.json")).text);
   assert.equal(meta.review.status,"flagged");assert.equal(meta.review.issues[0].reason,"Wrong visible muscle");
-  flagReview=false;
+
 });

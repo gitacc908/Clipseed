@@ -50,7 +50,7 @@ export async function prepareScriptVoice(params, script, next, { forBatch = fals
     input.theme = requestStyle(input.theme, input.niche).id;
     if (!scriptParas(script).filter((p) => !headingOf(p)).length) throw new Error("В сценарии нет абзацев для озвучки");
   });
-  task.previewContext = { theme: input.theme, cast: input.animeCharacter };
+  task.previewContext = { theme: input.theme };
   task.preparingBatch = forBatch;
   task.voiceRequestId = String(voiceRequestId || (forBatch ? crypto.randomUUID() : "")).slice(0, 80);
   task.controller = new AbortController();

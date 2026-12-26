@@ -1,0 +1,32 @@
+{
+  "titulo": "¿Qué pasa si caes en un agujero negro?",
+  "etiqueta_superior": "ESPACIO · ASTROFÍSICA",
+  "escena": "agujero_negro",
+  "duracion": 20,
+  "fases": [
+    {
+      "inicio": 0,
+      "subtitulo": "Al acercarte, el tiempo va más lento.",
+      "destacada": "más lento.",
+      "badge": "DILATACIÓN TEMPORAL"
+    },
+    {
+      "inicio": 0.25,
+      "subtitulo": "Al cruzar el horizonte, no hay vuelta atrás.",
+      "destacada": "vuelta atrás.",
+      "badge": "HORIZONTE DE SUCESOS"
+    },
+    {
+      "inicio": 0.5,
+      "subtitulo": "La gravedad te estira como un hilo.",
+      "destacada": "como un hilo.",
+      "badge": "ESPAGUETIFICACIÓN"
+    },
+    {
+      "inicio": 0.75,
+      "subtitulo": "Incluso la luz queda atrapada para siempre.",
+      "destacada": "para siempre.",
+      "badge": "SINGULARIDAD"
+    }
+  ]
+}

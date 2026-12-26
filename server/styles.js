@@ -5,27 +5,6 @@ import { GAINSCAN_LOOKS } from "./gainscan-looks.js";
 // Studio displays this catalog in order and uses its first style for new drafts.
 export const STYLES = [
   {
-    id: "chalkgym",
-    label: "Chalkboard Gym",
-    name: "Зал с мелом",
-    text: "Миниатюрный спортзал: шарнирный атлет, счетчики повторов, журнал на доске и сравнение результатов.",
-    format: "9:16",
-  },
-  {
-    id: "anime",
-    label: "Anime/Cartoon Explainer",
-    name: "Аниме-эксплейнер",
-    text: "Короткое объяснение с постоянным рисованным ведущим, анимированными позами, акцентами манги и схемами по словам диктора.",
-    format: "9:16",
-  },
-  {
-    id: "secondlook",
-    label: "Clue & Choice",
-    name: "Улика и выбор",
-    text: "Иллюстрированная загадка в трёх кадрах: присмотритесь к детали и сделайте выбор.",
-    format: "9:16",
-  },
-  {
     id: "gymmotion",
     label: "Gym Motion",
     name: "Гим-моушн",
@@ -51,6 +30,34 @@ export const STYLES = [
       perform: "Tell it like a late-night thriller: low and close at the start, tension building beat by beat, whispers for secrets and messages, a sharp hit on each reveal, and an intense, deliberate final question." },
   },
   {
+    id: "tinycinema",
+    // Directed by the director skill (prompts/director): miniature 3D sets, one directed scene per paragraph.
+    label: "Tiny Cinema",
+    name: "Маленькое кино",
+    text: "Короткий фильм с диктором в миниатюрных 3D-декорациях: у каждой сцены свои движение, свет, камера и звук, поставленные по словам рассказа.",
+    format: "9:16", fps: 30,
+    // Always narrated by a Lumean voice (server/style-voices.js); an own recording or no voice also work.
+    narrator: { provider: "lumean", name: "Jesse" },
+  },
+  {
+    id: "atlastoons",
+    // Bound to the atlas-toons skill (prompts/atlastoons).
+    label: "Atlas Toons",
+    name: "Атлас-мульт",
+    text: "Вертикальный 3D-мультфильм с диктором: круглоголовые актёры, живая камера, монтаж по словам и крупные субтитры. Для истории, комедии и коротких объяснений.",
+    format: "9:16", fps: 30, defaultSeconds: 48, minSeconds: 30,
+    // Always narrated by a Lumean voice (server/style-voices.js); an own recording or no voice also work.
+    narrator: { provider: "lumean", name: "Moses" },
+  },
+  {
+    id: "flatscience",
+    label: "Flat Science",
+    name: "Наука в 2D",
+    text: "Вертикальный научный ролик. Один вопрос, двухцветная анимация и крупные субтитры в ритме голоса.",
+    format: "9:16", fps: 30, defaultSeconds: 24, minSeconds: 15,
+    narrator: { provider: "lumean", name: "Jessica" },
+  },
+  {
     id: "whatif",
     label: "What If",
     name: "Что, если",
@@ -65,6 +72,17 @@ export const STYLES = [
     text: "Длинная история от второго лица: шарнирные куклы с большими глазами, рисованные декорации, быстрый монтаж под каждое слово, сухой юмор и тёплый финал.",
     format: "16:9",
     contentForm: "long", fps: 30, defaultSeconds: 90, minSeconds: 30,
+  },
+  {
+    id: "kutzergast",
+    // The style's name in Studio. Its id is the skill that directs it (prompts/kutzergast).
+    label: "Deep Dive",
+    name: "Глубокое погружение",
+    text: "Научно-популярный фильм с диктором: камера ныряет внутрь явления, каждая сцена нарисована кодом под рассказ, а музыка написана под монтаж.",
+    format: "16:9",
+    contentForm: "long", fps: 30, defaultSeconds: 60, minSeconds: 30,
+    // Always narrated by a Lumean voice (server/style-voices.js); an own recording or no voice also work.
+    narrator: { provider: "lumean", name: "Frederick Surrey" },
   },
   {
     id: "chronicle",

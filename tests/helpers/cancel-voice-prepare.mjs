@@ -18,7 +18,7 @@ const { default: routes } = await import("../../server/routes/claude.js");
 const { default: jobRoutes } = await import("../../server/routes/jobs.js");
 const tick = () => new Promise((r) => setImmediate(r));
 const script = "Это пробный абзац.";
-const params = { theme: "chalkgym", voiceMode: "eleven", elevenVoice: "test", voiceRequestId: "own-request" };
+const params = { theme: "gymmotion", voiceMode: "eleven", elevenVoice: "test", voiceRequestId: "own-request" };
 fs.writeFileSync(path.join(dir, "test.json"), JSON.stringify({ words: script.split(" ").map((word, i) => ({ word, start: i, end: i + 0.5 })) }));
 
 test("подготовка зарегистрирована до синтеза, повторный запуск не тратит символы", async () => {

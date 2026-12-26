@@ -117,10 +117,11 @@ test("long Chronicle narration is planned in chapters and written per chapter", 
   assert.ok(result.text.startsWith(passage(100)));
 });
 
-test("Chronicle may run up to 20 minutes; other styles keep 10", async () => {
+test("Chronicle's 20-minute limit is independent of Deep Dive and GainScan", async () => {
   const { maxSeconds } = await import("../server/config.js");
   assert.equal(maxSeconds("chronicle"), 1200);
-  assert.equal(maxSeconds("anime"), 600);
+  assert.equal(maxSeconds("kutzergast"), 600);
+  assert.equal(maxSeconds("gainscan"), 90);
 });
 
 test("on the last attempt a beat with a bad cut word is dropped, not fatal", () => {

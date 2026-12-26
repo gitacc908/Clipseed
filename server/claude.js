@@ -392,6 +392,12 @@ const codeBlock = (blocks) => {
 export function applyFix(code, answer) {
   const full = fences(answer).filter((b) => /export\s+const\s+Scene\b/.test(b.body) && !/^<{7}/m.test(b.body)).pop();
   if (full) return full.body + "\n";
+  const s = applyBlocks(code, answer);
+  if (!/export\s+const\s+Scene\b/.test(s)) throw new Error("после правок пропал export const Scene");
+  return s.endsWith("\n") ? s : s + "\n";
+}
+/** Блоки замены из ответа, применённые к коду (любому, не только Scene.tsx). */
+export function applyBlocks(code, answer) {
   const edits = [...String(answer).replace(/\r/g, "").matchAll(/^<{7} ?FIND[^\n]*\n([\s\S]*?)\n?^={7}[^\n]*\n([\s\S]*?)\n?^>{7} ?REPLACE[^\n]*$/gm)].map((m) => ({ find: m[1], repl: m[2] }));
   if (!edits.length) throw new Error("в ответе нет ни блоков замены, ни кода Scene.tsx");
   let s = String(code).replace(/\r/g, "");
@@ -408,8 +414,7 @@ export function applyFix(code, answer) {
     lines.splice(hits[0], want.length, ...repl.split("\n"));
     s = lines.join("\n");
   }
-  if (!/export\s+const\s+Scene\b/.test(s)) throw new Error("после правок пропал export const Scene");
-  return s.endsWith("\n") ? s : s + "\n";
+  return s;
 }
 
 /** Ответ на правку → только код Scene.tsx (текст озвучки при правках не меняется). */

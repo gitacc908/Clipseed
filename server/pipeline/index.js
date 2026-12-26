@@ -52,16 +52,6 @@ export async function execute(job) {
   try {
     // «Фитнес»: после props кадры рендерит Blender (server/fitness.js), пульт кладёт надписи поверх
     const stages = [["voice", voiceStage], ["props", propsStage], ...await visualStages(ctx), ["audio", audioStage], ["checks", checksStage]];
-    // The two frame reviews advise: they flag the reel (job.review) and it is published either way.
-    if (P.artMode==="auto") {
-      const {prepareArtwork,reviewRender}=await import("./artwork.js");
-      stages.splice(2,0,["artwork selection",prepareArtwork]);
-      stages.push(["artwork review",reviewRender]);
-    }
-    if (P.secondLook) {
-      const { reviewStoryRender } = await import("./secondlook.js");
-      stages.push(["story frame review",reviewStoryRender]);
-    }
     for (const [key, stage] of stages) {
       throwIfStopped(job);
       await metrics.measure(job, key, () => stage(ctx));

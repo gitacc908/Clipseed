@@ -47,6 +47,20 @@ export function splitText(text, byParagraph) {
   return merged;
 }
 
+/** Scenes of one recording: they meet halfway through the pause between paragraphs; words keep the recording's own times. */
+export function recordedSegments(chunks, fileSegs, lead, intro, duration) {
+  const bound = (k) => lead + (fileSegs[k - 1].end + fileSegs[k].start) / 2;
+  return fileSegs.map((p, i) => {
+    const start = i === 0 ? intro : bound(i);
+    const end = i === fileSegs.length - 1 ? duration : bound(i + 1);
+    return {
+      text: chunks[i], start: +start.toFixed(2), end: +Math.max(start, end).toFixed(2),
+      ...(p.voices ? {voices:p.voices.map(t=>({...t,start:t.start+lead,end:t.end+lead}))} : {}),
+      words: p.words.map((w) => ({ w: w.w, start: +(lead + w.start).toFixed(3), end: +(lead + w.end).toFixed(3) })),
+    };
+  });
+}
+
 // Точные тайминги: каждая фраза озвучена отдельно, длительности известны.
 // words[i] — тайминги слов фразы i от edge-tts (сек от начала фразы) или null.
 // first — где начинается 1-я сцена (0, а с заставкой — конец заставки).

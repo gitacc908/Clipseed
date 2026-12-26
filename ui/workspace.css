@@ -133,8 +133,6 @@ body.demo .demo-banner { margin-left: var(--sidebar-width); }
 .language-control .language-chevron { width:10px; height:10px; }
 .language-control select { position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; padding:0; cursor:pointer; }
 .language-control:focus-within { outline:2px solid var(--accent); outline-offset:3px; }
-.tile[data-id="anime"] .pv video,
-.tile[data-id="chalkgym"] .pv video { object-fit: contain; background: var(--thumb); }
 
 .motion-lab-link { display:inline-block; margin:0 0 14px; color:var(--accent); font-weight:600; }
 

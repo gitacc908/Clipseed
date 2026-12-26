@@ -6,7 +6,7 @@ import { GAINSCAN_TITLES, type GainScanStyle } from "../gainscan/family";
 
 // Gym Motion and Gym Comic reels: a read-only view of the render beside its storyboard.
 export type BoardSource = {
-  style: "gymmotion" | "gymcomic" | "stickstory" | "chronicle" | "whatif" | "ifyou" | GainScanStyle;
+  style: "gymmotion" | "gymcomic" | "stickstory" | "chronicle" | "whatif" | "ifyou" | "flatscience" | "kutzergast" | "atlastoons" | "tinycinema" | GainScanStyle;
   jobId: string;
   name: string;
   originalUrl: string;
@@ -14,9 +14,17 @@ export type BoardSource = {
   props: BaseProps;
 };
 
-const titles: Record<string, string> = { gymmotion: "Gym Motion", gymcomic: "Gym Comic", stickstory: "Stick Story", chronicle: "Chronicle", whatif: "What If", ifyou: "If You Were", ...GAINSCAN_TITLES };
+const titles: Record<string, string> = { gymmotion: "Gym Motion", gymcomic: "Gym Comic", stickstory: "Stick Story", chronicle: "Chronicle", whatif: "What If", ifyou: "If You Were", flatscience: "Flat Science", kutzergast: "Deep Dive", atlastoons: "Atlas Toons", tinycinema: "Tiny Cinema", ...GAINSCAN_TITLES };
 
 function summary(shot: Record<string, unknown>) {
+  if (typeof shot.view === "string" && typeof shot.badge === "string") {
+    return { type: shot.badge, art: shot.view, words: [shot.title, shot.label].filter(Boolean).map(String), cue: String(shot.cue) };
+  }
+  if (typeof shot.draw === "string" && Array.isArray(shot.cues)) {
+    // Deep Dive: the planned events and the words they land on. The drawing code itself is never run here.
+    const cues = shot.cues as { phrase: string }[], enter = shot.enter as { kind: string } | undefined;
+    return { type: String(shot.title), art: String(shot.story) + (enter ? ` (arrives by ${enter.kind})` : ""), words: Object.values((shot.labels ?? {}) as Record<string, string>), cue: cues.map((c) => c.phrase).join("”, “") };
+  }
   if(shot.version===2 && Array.isArray(shot.events) && Array.isArray(shot.views)) {
     const events=shot.events.map(e=>e.action+" on “"+e.cue.phrase+"”");
     return { type:String(shot.place), art:shot.views.map(v=>v.angle).join(" → "), words:events, cue:undefined };
@@ -75,6 +83,7 @@ export function BoardReel({ source, initialTime, reels }: { source: BoardSource;
         <div className="story-workbench" data-style={source.style}>
           {rehearse ? <WhatIfReview key={source.jobId} ref={review} source={source} initialTime={initialTime} active={active} onTime={setTime} /> :
           <video ref={video} controls playsInline preload="metadata" src={source.originalUrl}
+            style={source.style === "flatscience" ? { aspectRatio: props.width + "/" + props.height } : undefined}
             onLoadedMetadata={(e) => { e.currentTarget.currentTime = initialTime; }}
             onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} />}
           <section className="story-passages" aria-label={t("Storyboard")}>

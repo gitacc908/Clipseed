@@ -11,6 +11,7 @@ import { coachArtProvider } from "./coach-art-provider.js";
 import { coachPack } from "./coach-pack.js";
 import { videoStatus } from "./video-provider.js";
 import { STYLES } from "./styles.js";
+import { lumeanKey } from "./lumean.js";
 import { GAINSCAN_LOOKS } from "./gainscan-looks.js";
 
 const WRITERS = { codex: "Codex", sonnet: "Claude Sonnet", opus: "Claude Opus", local: "Ollama", deepseek: "DeepSeek", gemini: "Gemini", grok: "Grok" };
@@ -42,6 +43,10 @@ const CHECKS = {
     return { ok: fs.existsSync(chatterboxPython), label: "Chatterbox narration (local)", problem: "Chatterbox is not installed on this machine.",
       fix: "Run ./start.sh --check-gpu to install it, or pick another voice under Audio." };
   },
+  async lumean() {
+    return { ok: !!lumeanKey(), label: "Lumean narration", problem: "No Lumean API key is saved on this computer.",
+      fix: "Open Voice → All voice providers → Lumean and paste your API key (Lumean account → My API keys, full access)." };
+  },
   async gymmotionPack() { return pack("gymmotion"); },
   async gymcomicPack() { return pack("gymcomic"); },
   async chronicleArt() {
@@ -55,14 +60,15 @@ function pack(style) {
 
 /** What each style uses every requirement for. The narration check is added from the selected voice. */
 export const NEEDS = {
-  chalkgym: { codex: "reviews the artwork for each shot" },
-  anime: { codex: "draws new movements for the presenter" },
-  secondlook: { codex: "draws the three scenes" },
   gymmotion: { gymmotionPack: "supplies coach Dex", [coachArtProvider()]: "draws new food and object pictures" },
   gymcomic: { gymcomicPack: "supplies coach Goro", [coachArtProvider()]: "draws new manga panels" },
   stickstory: { muapi: "paints every frame and voices the narrator Daniel", codex: "keeps captions clear of faces" },
+  flatscience: {}, // Built-in animated diagrams
   whatif: { codex: "draws new locations and action inserts when needed" },
   ifyou: { codex: "paints a location only when the drawn sets have none like it" },
+  tinycinema: {}, // every set is built in code by the writer
+  atlastoons: {}, // the writer builds every 3D set and player in code
+  kutzergast: {}, // every picture is drawn in code by the writer
   chronicle: { chronicleArt: "draws the diorama sets and cast", codex: "checks the cast's eyes" },
   ...Object.fromEntries(GAINSCAN_LOOKS.map(({ id, character }) => [id, {
     codex: `draws ${character === "scan" ? "SCAN" : character.toUpperCase()}'s first frame of every shot`, video: "animates each still into a looping clip" }])),
@@ -86,7 +92,9 @@ export async function styleRequirements(theme, { voiceMode = "chatterbox" } = {}
   const style = STYLES.find((s) => s.id === theme);
   if (!style) throw Error("Unknown style.");
   const needs = { writer: "writes the narration and storyboard", ...NEEDS[theme] };
-  if (voiceMode === "chatterbox" && style.narrator?.provider !== "muapi") needs.chatterbox = "reads the narration";
+  const lumean = style.narrator?.provider === "lumean";
+  if (lumean && !["silent", "file"].includes(voiceMode)) needs.lumean = `narrates it: ${style.narrator.name}, or another Lumean voice you choose`;
+  else if (voiceMode === "chatterbox" && !lumean && style.narrator?.provider !== "muapi") needs.chatterbox = "reads the narration";
   const ids = Object.keys(needs);
   const results = await Promise.all(ids.map(check));
   const checked = ids.map((id, i) => ({ id, role: needs[id], ...results[i] }));

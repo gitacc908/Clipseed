@@ -110,7 +110,7 @@ export function portableFilePlan(root, src, incoming) {
     return changeArt(file, next);
   });
   const old = (previous?.files || []).filter(file => !keep.has(process.platform === "win32" ? file.toLowerCase() : file)
-    && (!styleAsset(file) || changeArt(file, undefined)));
+    && (!(styleAsset(file) || previous.artwork?.[file]) || changeArt(file, undefined)));
   return { files, old };
 }
 export function createTransaction(root, src, from, retry = false, prepare = () => {}, commit = "") {

@@ -26,14 +26,14 @@ export function productions() {
       list.push({ kind: "batch", status: "submitting", voiceRequestId: task.voiceRequestId, voiceId: task.id, previewContext: task.previewContext, started: task.started });
     } else if (["auto", "write", "batch", "languages"].includes(task.kind)) {
       list.push({ kind: task.kind === "auto" ? "writer" : task.kind, id: task.id, status: "running", started: task.started,
-        previewContext: task.previewContext || { theme: task.params?.theme ?? task.request?.theme, cast: task.params?.animeCharacter ?? task.request?.animeCharacter } });
+        previewContext: task.previewContext || { theme: task.params?.theme ?? task.request?.theme } });
     }
   }
   for (const job of jobs.values()) {
     if (job.status !== "running" && job.status !== "queued") continue;
     if (owned.has(job.id) || (job.owner && writes.get(job.owner)?.status === "running")) continue;
     list.push({ kind: "render", id: job.id, jobId: job.id, status: "running", started: Number.parseInt(job.id.slice(0, -4), 36) || 0,
-      previewContext: { theme: job.params?.theme, cast: job.params?.anime?.character?.id ?? job.params?.animeCharacter } });
+      previewContext: { theme: job.params?.theme } });
   }
   return list.sort((a, b) => (a.started || 0) - (b.started || 0));
 }
@@ -83,7 +83,7 @@ router.post("/api/claude/logout", async (req, res) => {
 router.post("/api/claude/write", (req, res) => {
   try {
     const b = req.body || {};
-    res.json(writeView(startWrite({ theme: b.theme, niche: b.niche, fromTopic: b.fromTopic, gymFromTopic: b.gymFromTopic, gymAnatomy:b.gymAnatomy, rate: b.rate, durationMode: b.durationMode, durationSeconds: b.durationSeconds, animeTopic: b.animeTopic, animeCharacter: b.animeCharacter, sourceLanguage: b.sourceLanguage, text: b.text, voiceMode: b.voiceMode, format: b.format, idea: b.idea, plot: b.plot, plotMode: b.plotMode, langNative: b.langNative, langTarget: b.langTarget })));
+    res.json(writeView(startWrite({ theme: b.theme, niche: b.niche, fromTopic: b.fromTopic, rate: b.rate, durationMode: b.durationMode, durationSeconds: b.durationSeconds, sourceLanguage: b.sourceLanguage, text: b.text, voiceMode: b.voiceMode, lumeanTemplate: b.lumeanTemplate, format: b.format, idea: b.idea, plot: b.plot, plotMode: b.plotMode, langNative: b.langNative, langTarget: b.langTarget })));
   } catch (e) { fail(res, e, e.status || 400); }
 });
 

@@ -53,7 +53,8 @@ function prune() {
   if (drop.size) tasks = tasks.filter((t) => !drop.has(t));
 }
 const generatedKey = 'clipseed.generated-scene.v1';
-export const sceneKey = (p) => JSON.stringify([p.theme, p.text, p.fromTopic, p.animeCharacter]);
+// Keep the empty fourth slot used by existing saved scenes.
+export const sceneKey = (p) => JSON.stringify([p.theme, p.text, p.fromTopic, null]);
 /** The focused production is still being sent or made. */
 export const taskBusy = () => isBusy(task);
 /** Studio cannot take another production from this window right now. */
@@ -61,10 +62,9 @@ export const studioFull = () => starting || busyTasks().length >= limit;
 export function generatedScene(p) {
   const generated = read(generatedKey, null);
   if (generated?.key === sceneKey(p)) return generated;
-  const owner = [...tasks].reverse().find((t) => t.scene && t.brief && briefSceneKey(t.brief) === sceneKey(p));
+  const owner = [...tasks].reverse().find((t) => t.scene && t.brief && sceneKey(t.brief) === sceneKey(p));
   return owner ? { ...owner.scene, source: owner.id } : null;
 }
-const briefSceneKey = (brief) => sceneKey({ ...brief, animeCharacter: brief.cast });
 const hasSections = (text) =>
   /^TITLE:/m.test(text) ||
   text.split(/\n\s*\n/).some((p) => {
@@ -81,7 +81,6 @@ export function routeFor(p) {
   if (p.outputLanguages.length) return 'languages';
   if (
     !p.fromTopic &&
-    p.theme !== 'secondlook' &&
     (Math.round(p.text.length / 14) > 150 || hasSections(p.text))
   )
     return 'batch';
@@ -333,7 +332,7 @@ async function poll(t) {
     if (t.kind !== 'render') t.jobId = state.jobId;
     if (t.kind === 'writer' && t.brief && state.code && state.text && state.status !== 'running') {
       t.scene = { text: state.text, code: state.code, plot: state.plot };
-      save(generatedKey, { ...t.scene, key: briefSceneKey(t.brief), source: id });
+      save(generatedKey, { ...t.scene, key: sceneKey(t.brief), source: id });
     }
     t.detail = state.stage || 'Working…';
     t.error = '';
@@ -457,7 +456,7 @@ export async function start(p, editedScene = false) {
   starting = true;
   // Keep the last generated scene for the next draft even after its production leaves the list.
   if (task?.scene && task.brief && !read(generatedKey, null)) {
-    save(generatedKey, { ...task.scene, source: task.id, key: briefSceneKey(task.brief) });
+    save(generatedKey, { ...task.scene, source: task.id, key: sceneKey(task.brief) });
   }
   const kind = editedScene ? (p.outputLanguages.length ? 'languages' : 'render') : routeFor(p);
   const t = {
@@ -466,7 +465,6 @@ export async function start(p, editedScene = false) {
       theme: p.theme,
       text: p.text,
       fromTopic: p.fromTopic,
-      cast: p.animeCharacter,
       idea: p.idea,
       plot: p.plot,
     },

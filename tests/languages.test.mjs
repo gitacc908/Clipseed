@@ -18,7 +18,7 @@ after(() => fs.rmSync(directory, { recursive: true, force: true }));
 const code = `import React from "react";
 import { Img, staticFile } from "remotion";
 export const Scene = () => <div><Img src={staticFile("demo/photo.png")} /><b>Hello</b></div>;`;
-const params = { text: "Hello.\n\nEvery set counts.", code, theme: "chalkgym", voiceMode: "tts", sourceLanguage: "en",
+const params = { text: "Hello.\n\nEvery set counts.", code, theme: "gymmotion", voiceMode: "tts", sourceLanguage: "en",
   languageSource: "existing", outputLanguages: ["en", "zh", "ja", "ko", "ru", "es", "pt"], plot: "Start with the question.", durationMode: "manual", durationSeconds: 3 };
 const answer = (paragraphs, translatedCode = code, extra = {}) => "```json\n" + JSON.stringify({ paragraphs, title: "", subtitle: "", ...extra }) + "\n```\n```tsx\n" + translatedCode + "\n```";
 const task = (id = "wtest1") => ({ id, kind: "languages", status: "running", started: Date.now(), log: [], request: params, outputs: languageSelection(params) });
@@ -220,8 +220,8 @@ test("plot stays separate from narration and edited/off plans do not call AI", a
   assert.equal((await ensurePlot({ ...params, plotMode: "auto" }, {})).plot, params.plot);
   assert.equal((await ensurePlot({ ...params, plotMode: "off" }, {})).plot, "");
   assert.throws(() => plotNote("x".repeat(6001)), /слишком длинный/);
-  assert.match(writePrompt({ ...params, plotMode: "auto" }), /Start with the question/);
-  assert.doesNotMatch(writePrompt({ ...params, plotMode: "off" }), /Start with the question/);
+  assert.match(writePrompt({ ...params, theme: "stock", niche: "fitness", plotMode: "auto" }), /Start with the question/);
+  assert.doesNotMatch(writePrompt({ ...params, theme: "stock", niche: "fitness", plotMode: "off" }), /Start with the question/);
 });
 
 test("overlong translated speech fails before frames instead of silently truncating", async () => {

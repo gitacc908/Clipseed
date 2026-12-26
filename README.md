@@ -1,6 +1,6 @@
 # Clipseed
 
-Clipseed is a local video studio for turning a topic, story premise, or narration script into a finished MP4. The compact workspace keeps the brief, visual style, cast, audio, preview, and Make video button on one screen. It follows the updated Stitch design for the Video Creation, Render & Export Hub.
+Clipseed is a local video studio for turning a topic or narration script into a finished MP4. The compact workspace keeps the brief, visual style, audio, preview, and Make video button on one screen. It follows the updated Stitch design for the Video Creation, Render & Export Hub.
 
 ## Open the studio
 
@@ -14,7 +14,7 @@ The launcher starts the server on loopback and opens the browser. Its default ad
 
 ## Choose a workspace
 
-Use the header switch to choose **Shorts** or **Long-form**. Long-form opens [Stories](http://127.0.0.1:3210/?form=long) with What If, If You Were and Chronicle. Choose [BeamNG.drive](http://127.0.0.1:3210/long-form) beside Stories for the gameplay editor. Return with **Stories** or **Shorts**.
+Use the header switch to choose **Shorts** or **Long-form**. In [Shorts](http://127.0.0.1:3210/?form=short), open **Browse styles** and choose **Flat Science** to preview a vertical science experiment. Long-form opens [Stories](http://127.0.0.1:3210/?form=long) with What If, If You Were, Deep Dive and Chronicle. Choose [BeamNG.drive](http://127.0.0.1:3210/long-form) beside Stories for the gameplay editor. Return with **Stories** or **Shorts**.
 
 Shorts and Stories keep separate drafts, styles and output settings. They share Studio's asset manager, queue and finished library. BeamNG.drive has its own episodes, settings, templates, jobs and exports. Switching editors saves the draft and leaves jobs running.
 
@@ -31,15 +31,15 @@ Episode state, presets and job checkpoints live in `.long-form/studio.json`. Pre
 
 ## Create a reel
 
-1. Choose **Topic prompt**, **Story premise**, or **Paste script**. A story premise selects Clue & Choice. The other public styles are Chalkboard Gym and Anime Explainer.
-2. Choose the style and audio. Chatterbox is the default narrator. Mira uses her assigned English reference. Manual cues open a field for giving the writer specific shot or pacing instructions.
+1. Choose **Topic prompt** or **Paste script**. New short drafts start in Gym Motion.
+2. Choose the style and audio. Chatterbox is the default narrator. Manual cues open a field for giving the writer specific shot or pacing instructions.
 3. Press **Make video**. The Render tab follows the writer, artwork, audio, and render job. Open a completed export to play or download the MP4. The arrow in its player opens that moment in Motion Lab.
 
 The resolution, frame rate, and aspect ratio controls sit above Make video. The language control below the brief selects narration and per-language editions. The language selector in the header changes the interface. The compact UI and Full Studio share the current draft when switching between them in the same tab.
 
 ## Full Studio and Motion Lab
 
-**Full Studio** opens the original simple and manual workspaces, including scene code, provider accounts, materials, long-form batches, retries, montage, metrics, and feedback. Its Clipseed brand link returns to the compact workspace. **Motion Lab** opens the movement library, saved reels, previews, notes, and revisions. [Full Studio](http://127.0.0.1:3210/studio/) · [Motion Lab](http://127.0.0.1:3210/motion-lab/)
+**Full Studio** opens the original simple and manual workspaces, including scene code, provider accounts, materials, long-form batches, retries, montage, metrics, and feedback. Its Clipseed brand link returns to the compact workspace. **Motion Lab** shows saved reels alongside their storyboards. Choose a passage to jump to it in the video. [Full Studio](http://127.0.0.1:3210/studio/) · [Motion Lab](http://127.0.0.1:3210/motion-lab/)
 
 The writer, render queue, published files, and project history use this checkout. Provider account settings are available in Full Studio. This installation defaults to the signed-in Codex writer. Other writer and voice services use their own credentials. Blender and Chatterbox use this machine’s installed GPU runtimes. Run `./start.sh --check-gpu` to check both.
 
@@ -77,7 +77,7 @@ Updates download application files and the reusable style artwork included in th
 
 Commit the app changes and matching version numbers in `package.json` and `package-lock.json` (for example with `npm version patch --no-git-tag-version`), then push to `main`. The **Publish Clipseed update** workflow builds `Clipseed-update.tar.gz` from committed application paths and publishes a GitHub Release for that version. Generic distributable media can also go in `public/bundled/`. The workflow can also be run manually on `main`. Publishing requires GitHub Actions with permission to write repository contents. Use a new version for each release. This workflow also works for a first release.
 
-**Publishing style artwork.** Commit updated Anime character packs, Chalkboard Gym art, registered movement strips, and Second Look scenes in their existing library locations. Studio reads them there after an update. Existing tracked artwork can be staged normally. For a newly approved movement or Second Look entry, use `git add -f -- <exact-entry-directory>` to select its image and metadata together. Local generations are ignored by default in these libraries. Drafts, pending candidates, temporary builds, and render outputs are excluded from release packages. Push the artwork changes with the version bump.
+**Publishing style artwork.** Commit the artwork and pack descriptions for the current styles together. Studio reads them after the update. Keep personal artwork and render outputs out of release packages.
 
 If a published change collides with a user's different artwork at the same path, the updater reports the filename. The user can move their copy aside and retry. Portable installs use fingerprints from the installed release to recognize stock artwork. A legacy portable copy with no recorded fingerprint gets the same conflict protection for an existing, differing file.
 

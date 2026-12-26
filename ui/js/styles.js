@@ -47,9 +47,7 @@ function initStyleMusic(defaults) {
     } else {
       const previous = localStorage.getItem("motion-style-music");
       musicByTheme = JSON.parse(previous) || {};
-      // The first per-style picker also saved the automatic drums-only default.
       if (previous === null && music.value) musicByTheme[theme] = music.value;
-      if (previous !== null && musicByTheme.anime === "Rep Pocket - Drums and Bass.mp3") delete musicByTheme.anime;
       persist();
     }
   } catch {}
@@ -60,22 +58,16 @@ function initStyleMusic(defaults) {
   });
 }
 function setStyleFields(c) {
+  if (c.id === "flatscience" && $("theme").value !== c.id) {
+    if ($("quality").value === "720") $("quality").value = "1080";
+    $("durationSeconds").value = $("durationMode").value === "manual"
+      ? Math.max(c.minSeconds, Math.min(Number($("durationSeconds").value), styleLimits[c.id] ?? defaultLimit))
+      : c.defaultSeconds;
+  }
   $("theme").value = c.id;
   $("format").value = c.format;
 }
 function pickStyle(c) {
-  const wasStory = $("theme").value === "secondlook";
-  const isStory = c.id === "secondlook";
-  if (wasStory !== isStory) {
-    const quality = $("quality");
-    const preferred = isStory ? "1080" : "720";
-    let next = preferred;
-    try {
-      localStorage.setItem(wasStory ? "motion-story-quality" : "motion-general-quality", quality.value);
-      next = localStorage.getItem(isStory ? "motion-story-quality" : "motion-general-quality") || preferred;
-    } catch {}
-    quality.value = [...quality.options].some(option => option.value === next) ? next : preferred;
-  }
   setStyleFields(c);
   applyStyleMusic(c.id);
   try { localStorage.setItem(RECENT_KEY, JSON.stringify([c.id, ...recentStyles().filter((id) => id !== c.id)].slice(0, 4))); } catch { /* нет хранилища — без недавних */ }
@@ -127,8 +119,8 @@ function renderStyles(themes, limits = {}, fallback = 600) {
         $("durationSeconds").value = next.defaultSeconds || 30;
         applyStyleMusic(next.id);
       }
-      $("theme").value = next.id;
-      if (!saved) $("format").value = next.format;
+      if (saved) $("theme").value = next.id;
+      else setStyleFields(next);
       refreshUi();
       sizeStyleInfo();
     };
@@ -154,9 +146,9 @@ function markStyle() {
   maxSeconds = styleLimits[c?.id] ?? defaultLimit;
   $("durationSeconds").max = maxSeconds;
   $("durationSeconds").min = c?.minSeconds ?? 3;
-  $("format").disabled = group === "long";
+  $("format").disabled = group === "long" || c?.id === "flatscience";
   $("fps").disabled = !!c?.fps;
-  if (group === "long") $("format").value = c.format;
+  if ($("format").disabled) $("format").value = c.format;
   if (c?.fps) $("fps").value = c.fps;
   const preview = $("stylePreview");
   if (c && preview.dataset.style !== c.id) { preview.dataset.style = c.id; preview.pause(); preview.src = `/examples/${c.id}.mp4`; preview.poster = `/examples/${c.id}.jpg`; }

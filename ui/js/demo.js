@@ -70,7 +70,6 @@ function demoExample() {
   const ex = DEMO_EXAMPLES[card?.id];
   if (!ex) return;
   if ($("text").value.trim() && !confirm("Заменить ваш текст примером?")) return;
-  if (card.id === "secondlook") $("secondLookSource").value = "script";
   $("text").value = ex.text;
   $("title").value = ex.title;
   if ([...$("voice").options].some((o) => o.value === ex.voice)) $("voice").value = ex.voice;

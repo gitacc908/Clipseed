@@ -41,7 +41,7 @@ test("Saved Studio settings adopt the new default once and remember later voice 
   const store = new Map([["motion-studio", JSON.stringify({ voiceMode: "tts", text: "My draft" })]]);
   const ctx = vm.createContext({ FIELDS: Object.keys(fields), $: id => fields[id], isDemo: () => false,
     localStorage: { getItem: key => store.get(key), setItem: (key, data) => store.set(key, data) },
-    currentCard: () => ({ id: "chalkgym" }) });
+    currentCard: () => ({ id: "gymmotion" }) });
   vm.runInContext(settings, ctx);
   vm.runInContext('restore("chatterbox"); save()', ctx);
   assert.equal(fields.voiceMode.value, "chatterbox");

@@ -33,6 +33,17 @@ export async function api(path, body, raw) {
   return data;
 }
 const paths = {
+  clapper: 'M3 10h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 10 2 6l18-4 1 4z M7 5l3 3 M13 4l3 3',
+  car: 'M4 10 6 5h12l2 5 M5 10h14a2 2 0 0 1 2 2v5H3v-5a2 2 0 0 1 2-2z M5 17v2 M19 17v2 M6 13.5h2 M16 13.5h2 M2 9h2 M20 9h2',
+  edit: 'm15 5 4 4 M4 16 17 3a1.5 1.5 0 0 1 2 0l2 2a1.5 1.5 0 0 1 0 2L8 20l-5 1z',
+  document: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 12h8 M8 16h6',
+  mic: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4 M9 22h6',
+  music: 'M9 17V5l12-2v12 M9 17a3 3 0 1 1-3-3h3 M21 15a3 3 0 1 1-3-3h3',
+  wave: 'M3 10v4 M7.5 6v12 M12 3v18 M16.5 8v8 M21 10v4',
+  draft: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 15l3 3 5-6',
+  account: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 21v-1a7 6 0 0 1 7-6h2a7 6 0 0 1 7 6v1',
+  monitor: 'M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M12 18v3 M8 21h8',
+  film: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M7 3v18 M17 3v18 M3 12h18 M3 7.5h4 M3 16.5h4 M17 7.5h4 M17 16.5h4',
   plus: 'M12 5v14 M5 12h14',
   sun: 'M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5 19 19 M5 19l1.5-1.5 M17.5 6.5 19 5 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
   grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -102,14 +113,15 @@ export function view(name, revealStage = true) {
   if (revealStage) pane('stage');
 }
 export const styleNames = {
-  anime: 'Anime Explainer',
-  chalkgym: 'Chalkboard Gym',
-  secondlook: 'Clue & Choice',
   gymmotion: 'Gym Motion',
   gymcomic: 'Gym Comic',
   stickstory: 'Stick Story',
+  flatscience: 'Flat Science',
   whatif: 'What If',
   ifyou: 'If You Were',
+  atlastoons: 'Atlas Toons',
+  kutzergast: 'Deep Dive',
+  tinycinema: 'Tiny Cinema',
   chronicle: 'Chronicle',
   gainscan: 'GainScan Variation 0',
   gainscan2: 'GainScan Variation 2 · Clay Home Gym',

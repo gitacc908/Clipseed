@@ -145,20 +145,7 @@ export async function checksStage(ctx) {
       // у «стикманов» белый лист с одним предметом — сам стиль; пустым считаем только почти голый кадр
       const fcs = P.theme === "stickman" ? { ...fc, empty: fc.empty.filter((tt) => (fc.frames.find((x) => x.t === tt)?.coverage ?? 0) < 0.03) } : fc;
       // у «Хроники» кадр всегда целиком — видео или фото: «пустых кадров» не бывает
-      // These native passages receive a separate encoded-frame check of the requested hold and approach.
-      const intendedHolds = P.secondLook ? job.segments : ctx.artwork?.kind === "storyboard" ? ctx.artwork.passages.flatMap(({shot}, i) =>
-        (shot.phase || shot.curl === "half-hold" || (shot.pose === "movement" && ["start","end"].includes(shot.playback)))
-          ? [job.segments[i]] : []) : [];
-      const motionNotes = stillNotes(fc, P.theme, P.niche, intendedHolds, ranges => {
-        if (ctx.artwork?.kind !== "storyboard") return;
-        const issues = ctx.artwork.passages.flatMap((p, index) => {
-          const seg = job.segments[index];
-          if (!ranges.some(([a,b]) => Math.min(b,seg.end) - Math.max(a,seg.start) >= .5)) return [];
-          return [{ index, quote:p.quote, revision:p.revision, key:p.assets?.find(a => a.id.startsWith("asset:"))?.id,
-            reason:"The picture stays still through this spoken passage. Time a useful camera, phase or graphic change to the words using the existing art." }];
-        });
-        if (issues.length) job.motionIssue = { reason:issues[0].reason, issues, repairable:true };
-      });
+      const motionNotes = stillNotes(fc, P.theme, P.niche);
       const notes = (P.theme === "stock" || P.theme === "lesson" ? [] : emptyNotes(fcs)).concat(motionNotes, textfitNotes(job), overlapNotes(job), offframeNotes(job), mapHideNotes(job), clutterNotes(job), sparseNotes(job), cutNotes(job));
       if (job.noclip?.size)
         notes.push(`Нет клипартов: ${[...job.noclip].join(", ")} — вместо них стоит пустая рамка «?». Возьми встроенные (список CLIP_NAMES в инструкции) или попроси пользователя загрузить картинку с таким именем в «Мои материалы» (под стилями).`);

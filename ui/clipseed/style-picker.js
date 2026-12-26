@@ -15,6 +15,8 @@ function styleTile(style, activeId, select) {
   sample.className = 'style-sample';
   const image = document.createElement('img');
   const media = '/examples/' + encodeURIComponent(style.id);
+  // Leave the tile's placeholder visible when this style has no poster yet.
+  image.onerror = () => { image.hidden = true; };
   image.src = media + '.jpg';
   image.alt = '';
   image.loading = 'lazy';

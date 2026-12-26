@@ -11,8 +11,6 @@ function refreshVoice() {
   const chatterbox = mode === "chatterbox";
   $("vmChatterbox").classList.toggle("on", chatterbox);
   $("chatterboxBox").classList.toggle("hidden", !chatterbox);
-  $("storyChatterboxVoice").classList.toggle("hidden", !chatterbox || $("theme").value !== "secondlook");
-  $("miraChatterboxVoice").classList.toggle("hidden", !chatterbox || $("theme").value !== "anime" || $("animeCharacter").value !== "mira");
   if (!chatterbox) $("previewStatus").classList.add("hidden");
   const viaApi = lumean || eleven; // озвучка сервисом: Lumean или ElevenLabs
   $("vmTts").classList.toggle("on", !file && !silent && !viaApi && !chatterbox);
@@ -80,10 +78,11 @@ $("clrStep3").onclick = () => { $("text").value = ""; $("code").value = ""; $("t
 // озвучка сервисом: выбранные голоса сохраняются вместе с шагом 3 (при открытии окна списки ещё пусты — restore их пропускает,
 // поэтому выбор берётся из сохранённого шага 3)
 const savedStep3 = () => { try { return JSON.parse(localStorage.getItem("motion-studio") || "{}"); } catch { return {}; } };
-function fillVoices(id, items) {
+function fillVoices(id, items, usual) {
   const sel = $(id), keep = sel.value || sel.dataset.initialVoice || savedStep3()[id];
   sel.innerHTML = items.map((t) => `<option value="${t.id}">${escHtml(t.label)}</option>`).join("");
-  if (keep && items.some((t) => t.id === keep)) sel.value = keep;
+  const chosen = [keep, usual].find((v) => v && items.some((t) => t.id === v)); // nothing chosen yet: the style's own voice
+  if (chosen) sel.value = chosen;
   refreshUi(); // сохранить выбор вместе с шагом 3
 }
 
@@ -98,7 +97,7 @@ async function loadLumean() {
     $("lumeanKeySave").classList.toggle("hidden", !!r.key && !r.error);
     if (!r.key) { st.textContent = "Вставьте ключ API Lumean и нажмите «Сохранить ключ»."; return; }
     if (r.error) { st.textContent = "⚠ " + r.error; return; }
-    fillVoices("lumeanTemplate", r.templates.map((t) => ({ id: t.id, label: `${t.name} · ${t.service}` })));
+    fillVoices("lumeanTemplate", r.templates.map((t) => ({ id: t.id, label: `${t.name} · ${t.service}` })), r.byStyle?.[$("theme").value]);
     st.textContent = r.templates.length ? `Голосов: ${r.templates.length}` : "В кабинете Lumean нет шаблонов озвучки — создайте шаблон с нужным голосом.";
   } catch (e) { st.textContent = "⚠ " + e.message; }
 }

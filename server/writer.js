@@ -1,9 +1,11 @@
-import { repairStoryArt } from "./secondlook-art.js";
-import { storyCode, storyPrompt, writeStory } from "./board/secondlook.js";
 import { isCoachStyle, coachPrompt, writeCoachBoard } from "./board/coach.js";
 import { stickPrompt, writeStickBoard } from "./board/stickstory.js";
 import { whatIfPrompt, writeWhatIf } from "./board/whatif.js";
 import { ifYouPrompt, writeIfYou } from "./board/ifyou.js";
+import { flatSciencePrompt, writeFlatScience } from "./board/flatscience.js";
+import { tinycinemaPrompt, writeTinyCinema } from "./board/tinycinema.js";
+import { atlasPrompt, writeAtlasToons } from "./board/atlastoons.js";
+import { kutzergastPrompt, writeKutzergast } from "./board/kutzergast.js";
 import { chroniclePrompt, writeChronicleBoard } from "./board/chronicle.js";
 import { gainscanPrompt, writeGainScanBoard } from "./board/gainscan.js";
 // Задачи фонового Claude (до MAX_PARALLEL_TASKS одновременно; у каждой свои файлы и свой id, окно опрашивает ход по id;
@@ -14,15 +16,8 @@ import { gainscanPrompt, writeGainScanBoard } from "./board/gainscan.js";
 import fs from "fs";
 import path from "path";
 import { askClaude, parseCode, applyFix, killTree, getModelChoice, modelLabel, OTHER_MODELS, SEES_IMAGES } from "./claude.js";
-import { animePrompt, parseAnimeBoard, paragraphs as animeParagraphs } from "./board/anime.js";
 import { isTopicRequest, validateTopic, writeTopicNarration } from "./topic-narration.js";
-import { gymPrompt, parseGymBoard, sourceLines as gymParagraphs } from "./board/chalkgym.js";
-import { approvals, matchRule, rulePrompt } from "./motion-lab/rules.js";
-import { mergeShotRepairs, readBoardJSON } from "./board/artwork-repair.js";
-import { inspectScene } from "./motion-lab/moments.js";
-import { jobDir } from "./workspace.js";
-import { artworkCheckpoint, savedSelection, artworkCatalog, pendingCandidates, checkShot, checkNewArtwork, planArtwork, rememberSelection, qualifyGenerated, observeArtwork, moveItem, shotArtwork } from "./artwork-review.js";
-import { animeMoves, ensureAnimeMove, publishLabMove, scopeDraftRequests } from "./anime-moves.js";
+import { artworkCheckpoint } from "./artwork-review.js";
 import { isFitness, fitnessPrompt, parseFitnessAnswer } from "./fitness-writer.js";
 import { requestStyle } from "./styles.js";
 import { agentGuide } from "./guide.js";
@@ -31,13 +26,11 @@ import { screenshotPath } from "./screenshots.js";
 import { normalize } from "./params.js";
 import { jobs, enqueue, cancel } from "./queue.js";
 import { RENDER_META, toRecycleBin } from "./renders.js";
-import { lintScene } from "./lint.js";
-import { splitText } from "./pipeline/segments.js";
 import { throwIfStopped } from "./operation.js";
 import { plotNote, generatePlot, ensurePlot } from "./plot.js";
 import { isGainScan } from "./gainscan-looks.js";
-import { TABLE_READS, aimNote, tableRead } from "./table-read.js";
-import { learnLessons, readLessons } from "./lessons.js";
+import { lumeanStyle, requestedVoiceMode } from "./voiceapi.js";
+import { lumeanKey } from "./lumean.js";
 import { recordCheck } from "./runlog.js";
 
 export const writes = new Map();
@@ -78,26 +71,28 @@ export const formatNote = (format) => format === "9:16"
     "Смена кадра каждые 2–3 секунды. Есть в инструкции раздел «Шортсы» — следуй ему.\n\n"
   : format === "1:1" ? "ФОРМАТ РОЛИКА: квадрат 1:1 (кадр 1080×1080): ширина и высота одинаковые — не растягивай сцену в ширину, важное держи в центральных 80%.\n\n" : "";
 
-export function writePrompt(params, locked = false) {
+export function writePrompt(params) {
   const style = requestStyle(params.theme, params.niche);
   if (isTopicRequest(params)) validateTopic(params);
   if (isFitness(params)) {
     const context = [FACTS_RULE, params.idea, params.plotMode === "off" ? "" : plotNote(params.plot)].filter(Boolean).join("\n\n");
     return fitnessPrompt(params, agentGuide(params.theme, params.niche), context);
   }
-  if (style.id === "secondlook") return storyPrompt(params);
   if (isCoachStyle(style.id)) return coachPrompt(params);
   if (style.id === "stickstory") return stickPrompt(params);
   if (style.id === "whatif") return whatIfPrompt(params);
   if (style.id === "ifyou") return ifYouPrompt(params);
+  if (style.id === "flatscience") return flatSciencePrompt(params);
+  if (style.id === "atlastoons") return atlasPrompt(params);
+  if (style.id === "kutzergast") return kutzergastPrompt(params);
+  if (style.id === "tinycinema") return tinycinemaPrompt(params);
   if (style.id === "chronicle") return chroniclePrompt(params);
   if (isGainScan(style.id)) return gainscanPrompt(params);
-  return style.id === "anime" ? animePrompt({ ...params, keepBeats: locked }) : gymPrompt(params);
+  throw Error("Missing writing prompt for " + style.id);
 }
 
 // Automatic shot planning needs the finished voiceover, even in the multilingual entry point.
 export async function planBeforeWriting(params, task) {
-  if (params.theme === "secondlook") { storyPrompt(params); return params; }
   if (!isTopicRequest(params)) return ensurePlot(params, task);
   validateTopic(params);
   plotNote(params.plot);
@@ -116,12 +111,11 @@ export function scriptWriter(choice = getModelChoice(), env = process.env) {
 /** Текст и код сцены от модели: обычный режим — Scene.tsx от модели; режим раскадровки — JSON → Scene.tsx студии. */
 export async function writeScene(params, task, onStage) {
   params = { ...params, theme: requestStyle(params.theme, params.niche).id };
-  if (params.theme === "secondlook") return writeStory(params, task, onStage);
   const fitness = isFitness(params);
-  if (!isTopicRequest(params)) return writeStoryboard(params, task, onStage, /\n\s*\n/.test(params.text));
+  if (!isTopicRequest(params)) return writeStoryboard(params, task, onStage);
   let narrationCost = 0, priced = true;
-  const checkpoint = !fitness && artworkCheckpoint("narration", [...(params.theme==="whatif"?["acting-2"]:[]), params.theme, params.niche, params.text, params.idea, params.animeCharacter,
-    params.sourceLanguage, params.rate, params.plotMode, params.plot, params.format, params.gymAnatomy,
+  const checkpoint = !fitness && artworkCheckpoint("narration", [...(params.theme==="whatif"?["acting-2"]:[]), params.theme, params.niche, params.text, params.idea,
+    params.sourceLanguage, params.rate, params.plotMode, params.plot, params.format,
     ...(params.durationMode === "manual" ? ["manual", params.durationSeconds ?? params.durationInSeconds] : [])]);
   const prior = checkpoint && checkpoint.read();
   if (checkpoint) task.narrationCheckpoint = checkpoint;
@@ -146,16 +140,16 @@ export async function writeScene(params, task, onStage) {
   if (!prior) recordCheck(task, "script", "pass");
   if (narration.scriptNotes && !prior) task.log?.push("Script doctor · " + narration.scriptNotes);
   if (checkpoint && !prior) checkpoint.save({ narration });
-  const approved = await ensurePlot({ ...params, plot: prior?.plot ?? params.plot, ...narration, artTopic:params.text, fromTopic: false, gymFromTopic: false, animeTopic: false }, task);
+  const approved = await ensurePlot({ ...params, plot: prior?.plot ?? params.plot, ...narration, artTopic:params.text, fromTopic: false }, task);
   throwIfStopped(task);
   task.plot = approved.plot;
   if (checkpoint) checkpoint.save({ narration, plot: approved.plot });
-  const result = await writeStoryboard(approved, task, message => onStage?.("Storyboard · " + message), true);
+  const result = await writeStoryboard(approved, task, message => onStage?.("Storyboard · " + message));
   return { ...result, plot: approved.plot, sourceLanguage: approved.sourceLanguage,
     cost: priced && Number.isFinite(result.cost) ? narrationCost + result.cost : undefined };
 }
 
-async function writeStoryboard(params, task, onStage, locked) {
+async function writeStoryboard(params, task, onStage) {
   if (isFitness(params)) {
     const reply = await askClaude(writePrompt(params), task, onStage);
     return { ...parseFitnessAnswer(reply.text, params.text), model: reply.model, cost: reply.cost };
@@ -164,299 +158,13 @@ async function writeStoryboard(params, task, onStage, locked) {
   if (params.theme === "stickstory") return writeStickBoard(params, task, onStage);
   if (params.theme === "whatif") return writeWhatIf(params, task, onStage);
   if (params.theme === "ifyou") return writeIfYou(params, task, onStage);
+  if (params.theme === "flatscience") return writeFlatScience(params, task, onStage);
+  if (params.theme === "atlastoons") return writeAtlasToons(params, task, onStage);
+  if (params.theme === "kutzergast") return writeKutzergast(params, task, onStage);
+  if (params.theme === "tinycinema") return writeTinyCinema(params, task, onStage);
   if (params.theme === "chronicle") return writeChronicleBoard(params, task, onStage);
   if (isGainScan(params.theme)) return writeGainScanBoard(params, task, onStage);
-  return writeStyleBoard(params, task, onStage, { locked });
-}
-
-// Both Studio and Motion Lab call this selector. Draft rules are an explicit Lab input.
-export async function writeStyleBoard(
-  params,
-  task,
-  onStage,
-  { draftRule, audition = false, locked = false, failedJob, previousCode } = {}
-) {
-  const gym = params.theme === "chalkgym";
-  const parse = gym ? parseGymBoard : parseAnimeBoard;
-  const boardParams = { ...params, keepBeats: locked };
-  const rules = approvals(params);
-  if (draftRule) rules.unshift(draftRule);
-  const draftId = audition && draftRule ? (gym ? draftRule.shot.exercise : draftRule.shot.asset) : undefined;
-  const lines = gym ? gymParagraphs(boardParams) : animeParagraphs(params.text, locked);
-  const selected = lines.map((line) => matchRule(rules, line));
-  const character = gym ? "coach" : params.animeCharacter || "ren";
-  const stage = audition ? true : "pending";
-  onStage?.("Claude · inspecting the artwork library");
-  const catalog = await artworkCatalog(params, task, draftId);
-  const candidates = audition ? [] : pendingCandidates(params, lines, catalog);
-  for (const c of candidates) catalog["asset:" + c.id] = {
-    kind: c.move.kind ?? "movement", hash: c.hash, ...c.observation, staged: true
-  };
-  const examples = selected.map((r) => (r ? { phrase: r.phrase, shot: r.shot, when: r.when } : null));
-  onStage?.("Claude · matching artwork to narration");
-  const plans = await planArtwork(params, lines, catalog, examples, task);
-  const priorReceipt = previousCode && savedSelection({ theme: params.theme, anime: gym ? undefined : { character: { id: character } }, code: previousCode, text: params.text });
-  const failure = failedJob?.artworkIssue;
-  const previousShots = previousCode && inspectScene(previousCode, params.theme).shots;
-  const checkpoint = !audition && artworkCheckpoint("storyboards", [params.theme, character, lines, params.artTopic, params.idea,
-    params.plot, params.format, params.gymAnatomy, params.extra, params.part, params.script, rules,
-    Object.entries(catalog).filter(([key]) => !key.startsWith("asset:")).map(([key, value]) => [key, value.hash])]);
-  const saved = checkpoint && checkpoint.read();
-  const failedIndices = new Set((failure?.issues ?? saved?.issues ?? []).map(issue => issue.index));
-  const priorPlan = failedJob ? priorReceipt?.decisions : saved?.decisions;
-  // Preserve a passing selection only while its approved artwork is still the same version.
-  if (priorPlan?.length === lines.length) priorPlan.forEach((plan, i) => {
-    if (!failedIndices.has(i) && lines[i].includes(plan.quote) && plan.chosen.every((key, j) => catalog[key] && (catalog[key].hash ?? null) === plan.hashes[j]))
-      plans[i] = { ...plan, allowed: [...new Set([...plan.allowed, ...plan.chosen])] };
-  });
-  const usableRules = rules.filter(
-    (rule) =>
-      lines.some((_, i) => {
-        try {
-          checkShot(params.theme, rule.shot, plans[i], catalog, params.gymAnatomy !== "off");
-          return true;
-        } catch {
-          return false;
-        }
-      })
-  );
-  const keys = new Set(plans.flatMap((p) => p.allowed));
-  const choices = Object.entries(catalog).filter(([id]) => keys.has(id));
-  const options = { ...boardParams, artworkChoices: choices };
-  const brief = gym ? gymPrompt(options, usableRules) : animePrompt(options, usableRules);
-  const request =
-    brief + aimNote(params.theme) +
-    "\nCodex matched these passages to verified artwork. For each passage use only its allowed assets. Request new artwork only where newArt is true, or when explicitly repairing a rejected render for that passage. Key prefixes describe catalog types, omit them in shot fields. If a precise muscle label or visible marking is required and the movement cannot render it, request a static targeted illustration. Never put stage directions in display text. Use one request ID for shared missing evidence across passages. Keep each asset description under 900 characters. A readable sign belongs on its named object. A camera preference is optional unless the spoken line depends on it. Passage requirements in order: " +
-    JSON.stringify(plans);
-  let board = failedJob && previousShots?.length === lines.length
-    ? { scenes: priorReceipt?.scenes ?? previousShots, assets: [] } : saved?.board;
-  let issues = failedJob ? failure?.issues : saved?.issues;
-  let useSaved = !!board && !issues?.length;
-  const skippedRules = new Set([...(saved?.skippedRules ?? []), ...(issues ?? []).map(issue => issue.index)]);
-  if (failedJob && board && issues?.length && checkpoint)
-    checkpoint.save({board, issues, decisions:priorPlan, skippedRules:[...skippedRules]});
-  let feedback = "", cost, model;
-  // A table read checks the planned scenes before anything is drawn. Its rounds do not use up the repair attempts.
-  // A repair after a rejected render rereads only the passages being repaired: the others passed the frame check.
-  let limit = 3, reads = 0, fallback = null, redrawn = false, ruleTries = 0;
-  const readScenes = new Map(), sceneKey = (shot) => JSON.stringify(shot);
-  for (let attempt = 0; attempt < limit; attempt++) {
-    throwIfStopped(task);
-    const exact = lines.map((line, i) => skippedRules.has(i) ? undefined : matchRule(usableRules, line));
-    let answer, candidate;
-    try {
-      if (board && issues?.length) {
-        const indices = [...new Set(issues.map(issue => issue.index))];
-        const prompt = request + "\nReturn a patch for the existing board as JSON {replacements:[{index,scene}],assets:[...]}. " +
-          "Return exactly one complete scene for each of these zero-based indices, even if scenes share an asset: " + JSON.stringify(indices) + ". " +
-          "Keep the entire spoken text. Reuse a fitting drawing for a crop, timing or playback change. For a replacement drawing, give its revised design a fresh ID. " +
-          "Preserve continuity with adjacent shots. Current scenes and asset requests: " + JSON.stringify(board) +
-          "\nFailed placements: " + JSON.stringify(issues) + feedback;
-        const reply = await askClaude(prompt, task, onStage);
-        answer = reply.text; model = reply.model;
-        if (Number.isFinite(reply.cost)) cost = (cost ?? 0) + reply.cost;
-        candidate = mergeShotRepairs(board, readBoardJSON(answer), issues, params.theme);
-      } else if (useSaved) {
-        candidate = board;
-        useSaved = false;
-        model = "Saved storyboard";
-      } else if (!attempt && exact.every(Boolean)) {
-        candidate = { scenes: exact.map(r => r.shot) };
-        model = draftRule ? "Motion Lab audition rules" : "Approved Motion Lab rules";
-        cost = 0;
-      } else {
-        const reply = await askClaude(request + feedback, task, onStage);
-        answer = reply.text; model = reply.model;
-        if (Number.isFinite(reply.cost)) cost = (cost ?? 0) + reply.cost;
-        candidate = readBoardJSON(answer);
-      }
-      const field = gym ? "exercise" : "asset";
-      const stagedChoices = candidates.filter(c => candidate.scenes?.some((row, i) =>
-        row?.[field] === c.id && plans[i]?.allowed.includes("asset:" + c.id)));
-      if (stagedChoices.length) {
-        const assets = [...(candidate.assets ?? [])];
-        for (const {id, move} of stagedChoices) if (!assets.some(a => a.id === id))
-          assets.push({id, description: move.description, kind: move.kind ?? "movement"});
-        candidate = { ...candidate, assets };
-      }
-      const published = animeMoves(character, params.theme);
-      const showDrawing = (move, index) => {
-        if (!move || !Number.isInteger(index) || index < 0) return;
-        const base = gym ? "chalkgym" : "anime/" + encodeURIComponent(character);
-        task.artworkPreview = {
-          url: "/motion-lab/public/" + base + "/" + move.file, frames: move.frames, size: move.size,
-          line: lines[index], shot: index + 1, total: lines.length,
-        };
-      };
-      // A restarted or repeated board can refer to an asset already promoted by this writer.
-      if (Array.isArray(candidate.assets)) candidate = { ...candidate, assets: candidate.assets.filter(a =>
-        !published[a.id] || published[a.id].description !== a.description || (published[a.id].kind ?? "movement") !== (a.kind ?? "movement")) };
-      const scoped = scopeDraftRequests(JSON.stringify(candidate), animeMoves(character, params.theme, stage), params.theme);
-      const result = parse(scoped, boardParams, usableRules, draftId, skippedRules);
-      candidate = readBoardJSON(scoped);
-      const facts = { ...catalog }, files = new Map(), pending = [];
-      const firstExisting = result.shots.findIndex(shot => published[gym ? shot.exercise : shot.asset]);
-      if (firstExisting >= 0) {
-        const shot = result.shots[firstExisting];
-        showDrawing(published[gym ? shot.exercise : shot.asset], firstExisting);
-      }
-      const newKeys = new Set(result.assets.map(a => "asset:" + a.id));
-      const unmet = [];
-      for (const [i, shot] of result.shots.entries()) {
-        try {
-          if (!issues?.some(issue => issue.index === i) && !failedIndices.has(i))
-            checkNewArtwork(params.theme, shot, new Set([...newKeys].filter(key => !catalog[key]?.staged || !plans[i].allowed.includes(key))), plans[i]);
-          if (!shotArtwork(params.theme, shot).some(k => newKeys.has(k)))
-            checkShot(params.theme, shot, plans[i], facts, params.gymAnatomy !== "off");
-        } catch (e) { unmet.push({ index: i, quote: plans[i].quote, reason: e.message }); }
-      }
-      // With every turn spent, a board that renders and only breaks a selection rule (artwork the plan did not list, a
-      // muscle it did not name) goes ahead with the objection, as a doubted drawing does, and the frame review of the
-      // finished video decides. A reel was lost after twenty minutes over a muscle the map has no name for (2026-12-08).
-      const lastRuleTurn = attempt >= limit - 1 && ruleTries >= 2 && !fallback;
-      const ruleDoubts = new Map(lastRuleTurn ? unmet.map(row => [row.index, row.reason]) : []);
-      if (unmet.length && !lastRuleTurn) throw Object.assign(Error(unmet[0].reason), { issues: unmet });
-      if (checkpoint) checkpoint.save({ board: candidate, skippedRules: [...skippedRules] });
-      if (!audition && reads < TABLE_READS && !/Motion Lab/.test(model ?? "")) {
-        const unread = result.shots.flatMap((shot, i) =>
-          (failedJob && !failedIndices.has(i)) || readScenes.get(i) === sceneKey(shot) ? [] : [i]);
-        if (unread.length) {
-          reads++;
-          onStage?.("Claude · table read: checking the plan before drawing");
-          const doubts = await tableRead({ style: params.theme, topic: params.artTopic, direction: params.idea, brief, lines, plans,
-            shots: result.shots, assets: result.assets, catalog, indices: unread }, task);
-          for (const i of unread) readScenes.set(i, sceneKey(result.shots[i]));
-          if (doubts.length) {
-            limit++;
-            fallback = candidate;
-            task.log?.push("Table read · fixing before drawing: " + doubts.map(d => "passage " + (d.index + 1) + ": " + d.reason.replace(/^Table read: /, "")).join(" | "));
-            // When the table read finds that no existing artwork can show a passage, its plan may now ask for a new drawing;
-            // otherwise the writer is caught between "draw a new one" and the plan's "reuse a verified candidate" (2026-12-07).
-            for (const d of doubts) if (d.newDrawing && plans[d.index]) {
-              plans[d.index].newArt = true;
-              plans[d.index].gap = d.reason.replace(/^Table read: /, "");
-            }
-            const rejected = new Map((failure?.issues ?? []).map(issue => [issue.index, issue.reason]));
-            throw Object.assign(Error(doubts[0].reason), { tableRead: true, issues: doubts.map(d => rejected.has(d.index)
-              ? { ...d, reason: d.reason + " The finished video was rejected for: " + rejected.get(d.index) } : d) });
-          }
-        }
-      }
-      for (const asset of result.assets) {
-        const key = "asset:" + asset.id;
-        const uses = result.shots.flatMap((shot, i) => shotArtwork(params.theme, shot).includes(key) ? [i] : []);
-        const previous = issues?.find(issue => uses.includes(issue.index));
-        const referenceKey = previous?.key ?? uses.flatMap(i => plans[i].references ?? [])[0];
-        const previousId = referenceKey?.replace(/^asset:/, "");
-        const earlier = previousId && (animeMoves(character, params.theme, stage)[previousId] ?? published[previousId]);
-        const frameSheet = previous && failedJob && path.join(jobDir(failedJob.id), "artwork-frames", (previous.index + 1) + ".jpg");
-        const context = { topic: params.artTopic, direction: params.idea,
-          priorImage: frameSheet && fs.existsSync(frameSheet) ? frameSheet : earlier && moveItem(params, previousId, earlier).file,
-          passages: uses.map(i => ({ text: lines[i], need: plans[i].need, gap: plans[i].gap,
-            cue: plans[i].cues, correction: issues?.find(issue => issue.index === i)?.reason })) };
-        try {
-          await ensureAnimeMove(character, asset, task, onStage, undefined, params.theme, stage, context);
-          const move = animeMoves(character, params.theme, stage)[asset.id];
-          showDrawing(move, uses[0]);
-          const item = moveItem(params, asset.id, move);
-          const [record] = await observeArtwork([item], task);
-          facts[key] = { kind: record.kind, hash: record.hash, ...record.observation, studies: record.studies };
-          files.set(key, item.file);
-          pending.push([asset.id, move.file]);
-        } catch (e) {
-          throwIfStopped(task);
-          throw Object.assign(e, { drawn: true, issues: uses.map(index => ({ index, key, quote: plans[index].quote, reason: e.message })) });
-        }
-      }
-      const placements = result.shots.flatMap((shot, i) =>
-        shotArtwork(params.theme, shot).filter(key => newKeys.has(key)).map(key => ({
-          shotIndex: i, key, shot, text: lines[i], plan: plans[i], observed: facts[key], file: files.get(key)
-        }))
-      );
-      // With the repairs spent, a drawing its check still doubts stays in the reel with the objection, and the frame
-      // review of the finished video decides. One unconvincing drawing no longer costs the other shots: two reels were
-      // thrown away after 20 and 25 minutes with every other passage passing (anime, 2026-12-07).
-      const lastTurn = attempt >= limit - 1 && redrawn && !fallback;
-      const checks = placements.length ? await qualifyGenerated(placements, task, undefined, { advise: lastTurn })
-        .catch(e => { throw Object.assign(e, { drawn: true, placement: true }); }) : [];
-      const doubts = new Map();
-      checks.forEach((check, k) => { if (check.verdict !== "pass" && !doubts.has(placements[k].shotIndex)) doubts.set(placements[k].shotIndex, check.reason); });
-      if (doubts.size) task.log?.push("Artwork selection · no repairs left; the reel goes ahead and the frame review decides: " +
-        [...doubts].map(([i, reason]) => "passage " + (i + 1) + ": " + reason).join(" | "));
-      const decisions = result.shots.map((shot, i) => {
-        const plan = plans[i],
-          index = placements.findIndex((p) => p.shotIndex === i);
-        const allowed = [...plan.allowed],
-          verified = { ...facts };
-        if (index >= 0) {
-          const { key } = placements[index];
-          allowed.push(key);
-          verified[key] = { ...facts[key], marks: [...new Set([...facts[key].marks, ...(checks[index].verdict === "pass" ? checks[index].marks : [])])] };
-        }
-        let chosen;
-        try { chosen = checkShot(params.theme, shot, { ...plan, allowed }, verified, params.gymAnatomy !== "off"); }
-        catch (e) {
-          chosen = shotArtwork(params.theme, shot);
-          if (!lastRuleTurn || !chosen.every(key => verified[key])) throw Object.assign(e, { issues: [{index:i, key:placements[index]?.key, quote:plan.quote, reason:e.message}] });
-          ruleDoubts.set(i, e.message);
-        }
-        // An earlier doubt stays with the passage only while the doubted drawing is still the one it shows.
-        const kept = plan.doubt && plan.chosen?.length === chosen.length && chosen.every((key, j) => key === plan.chosen[j]);
-        return {
-          ...plan,
-          chosen,
-          hashes: chosen.map((k) => verified[k].hash ?? null),
-          observedMarks: chosen.map((k) => verified[k].marks),
-          revision: !skippedRules.has(i) ? (exact[i]?.revision ?? candidate.scenes[i].variantId) : undefined,
-          doubt: doubts.get(i) ?? ruleDoubts.get(i) ?? (kept ? plan.doubt : undefined)
-        };
-      });
-      for (const [i, reason] of ruleDoubts) recordCheck(task, "storyboard", "note", { attempt: attempt + 1, cause: "rules", passage: i + 1, reason });
-      if (ruleDoubts.size) task.log?.push("Artwork selection · no turns left; the reel goes ahead and the frame review decides: " +
-        [...ruleDoubts].map(([i, reason]) => "passage " + (i + 1) + ": " + reason).join(" | "));
-      throwIfStopped(task);
-      if (!audition) for (const [id, file] of pending) publishLabMove(character, params.theme, id, file, stage);
-      if (!audition) {
-        result.code = rememberSelection(params, result, decisions, candidate.scenes);
-        checkpoint.save({ board: candidate, decisions, skippedRules: [...skippedRules] });
-      }
-      recordCheck(task, "storyboard", "pass", { attempt: attempt + 1, model });
-      return { ...result, artwork: decisions, model, cost };
-    } catch (error) {
-      throwIfStopped(task);
-      // What stopped this attempt: the table read, a drawing or its placement check, or a storyboard rule.
-      const check = { attempt: attempt + 1, reason: error.message, passage: Number.isInteger(error.issues?.[0]?.index) ? error.issues[0].index + 1 : undefined,
-        cause: error.tableRead ? "table read" : error.placement ? "placement" : error.drawn ? "drawing" : "rules" };
-      if (error.issues?.length && candidate) {
-        board = candidate;
-        issues = error.issues;
-        for (const issue of issues) skippedRules.add(issue.index);
-        if (checkpoint) checkpoint.save({ board, issues, skippedRules: [...skippedRules] });
-      }
-      task.log?.push("Artwork selection · " + error.message);
-      // A fix the table read asked for must never cost a plan that already passed every check: when the repairs run
-      // out, the reel goes ahead with that plan and the final frame check decides.
-      if (attempt >= limit - 1 && fallback) {
-        task.log?.push("Table read · its fixes could not be applied; continuing with the plan that passed every check.");
-        recordCheck(task, "storyboard", "retry", check);
-        board = fallback; issues = undefined; useSaved = true; reads = TABLE_READS; fallback = null; limit++;
-        continue;
-      }
-      // A drawing that failed its check is the costliest failure; the plan always gets one turn to work around it.
-      if (attempt >= limit - 1 && error.drawn && !redrawn) { redrawn = true; limit++; }
-      // A plan that only breaks a storyboard rule costs one text answer to fix, far less than losing the reel.
-      else if (attempt >= limit - 1 && !error.drawn && !error.tableRead && ruleTries < 2) { ruleTries++; limit++; }
-      recordCheck(task, "storyboard", attempt >= limit - 1 ? "fail" : "retry", check);
-      if (attempt >= limit - 1) throw error;
-      feedback = "\nCorrect this attempt: " + error.message;
-      // The generator has had its tries at this design: the same subject under a new ID repeats the loss (three barbell
-      // squats in a row, fifteen drawings, anime 2026-12-07).
-      if (error.drawn && !error.placement) feedback += "\nThe image generator could not draw this after several tries. Do not request the same subject again under a new ID. " +
-        "Show these passages with artwork that already exists and on-screen labels, or request a simpler drawing without the part that failed.";
-      if (!issues?.length && answer) feedback += "\nPrevious board: " + answer.slice(0, 11000);
-      if (!issues?.length) exact.forEach((rule, i) => { if (rule) skippedRules.add(i); });
-    }
-  }
+  throw Error("Missing storyboard writer for " + params.theme);
 }
 
 /** Раскадровка из кода сцены (первый комментарий с «РАСКАДРОВКА») — для следующей части; длинная — обрезается. */
@@ -540,7 +248,7 @@ function recordWritingEstimate(task,result){
 export function startWrite(params) {
   params = { ...params, theme: requestStyle(params.theme, params.niche).id };
   const { task } = newTask("write", () => (needText(params), writePrompt(params)));
-  task.previewContext = { theme: params.theme, cast: params.animeCharacter, text: String(params.text).slice(0, 200) };
+  task.previewContext = { theme: params.theme, text: String(params.text).slice(0, 200) };
   return runTask(task, async () => {
     params = await planBeforeWriting(params, task);
     task.plot = params.plot;
@@ -565,10 +273,15 @@ export function startAuto(params, { write = false, fromJob = "" } = {}) {
   const { task } = newTask("auto", () => {
     needText(params);
     if (fromJob && !["done", "error"].includes(prev?.status)) throw new Error("Сборка для правок не найдена — соберите видео ещё раз");
+    // The drawing takes much longer than the check: a film that has no narrator to go to stops before it starts.
+    if (lumeanStyle(params.theme) && !["silent", "file"].includes(requestedVoiceMode(params))) {
+      if (requestedVoiceMode(params) !== "lumean") throw new Error("This style is narrated by a Lumean voice. Choose Lumean in the voice settings, or use your own recording.");
+      if (!lumeanKey()) throw new Error("This style is narrated by a Lumean voice and no Lumean API key is saved. Open Voice → All voice providers → Lumean, paste your key, then make the video.");
+    }
     if (!write && !String(params.code || "").trim()) throw new Error("Нет кода сцены — вставьте его в шаг 3 или нажмите «Написать через ИИ»");
     return write ? writePrompt(params) : "";
   });
-  task.previewContext = { theme: params.theme, cast: params.animeCharacter, text: String(params.text).slice(0, 200) };
+  task.previewContext = { theme: params.theme, text: String(params.text).slice(0, 200) };
   task.cancelJob = () => { const j = jobs.get(task.jobId); if (j) cancel(j); };
   return runTask(task, async () => {
     let { text, code } = params;
@@ -643,24 +356,6 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
       return { r: r2, code: isFitness(args) ? parseFitnessAnswer(r2.text, args.text).code : parseCode(r2.text) };
     }
   };
-  // правка до сборки: замечания проверки кода известны без рендера — Claude правит их сразу, и сборок (самое долгое) меньше
-  if (params.theme !== "secondlook" && params.theme !== "stickstory" && params.theme !== "whatif" && params.theme !== "ifyou" && params.theme !== "chronicle" && !isGainScan(params.theme) && !isCoachStyle(params.theme) && !archived && !prev && code && !params.outputLanguage && !isFitness(params)) {
-    try {
-      const pre0 = fixable(lintScene(code, splitText(text, true).length, params.theme, params.niche || "", text, params.langTarget || ""));
-      if (pre0.length) {
-        const { r, code: fixed } = await askFix({ ...params, text, code, round: 0, warnings: pre0, before: true },
-          (s) => (task.stage = `${pre}Правка до сборки: ${s}`), "Правка до сборки");
-        if (fixed.trim().length > 50) {
-          code = fixed;
-          Object.assign(task, { code, model: r.model });
-          task.log.push(`${pre}Правка до сборки: замечаний проверки кода ${pre0.length} (${r.model}${r.cost != null ? `, $${r.cost.toFixed(2)}` : ""})`);
-        }
-      }
-    } catch (e) {
-      throwIfStopped(task);
-      task.log.push(`${pre}Правка до сборки не удалась — собираю как есть: ${String(e.message).slice(0, 200)}`);
-    }
-  }
   let job = prev ?? (await render("Сборка видео"));
   if (prev) codeOf.set(prev.id, code);
   // The frame review flags a published render instead of failing it, so a flagged render is a result too: the best one
@@ -671,84 +366,18 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
   keep(job);
   for (let round = 1; !archived && round <= MAX_FIXES; round++) {
     // Studio builds these scenes from a validated storyboard; a code edit cannot improve them.
-    if (isCoachStyle(params.theme) || params.theme === "stickstory" || params.theme === "whatif" || params.theme === "ifyou" || params.theme === "chronicle" || isGainScan(params.theme)) break;
-    if (params.theme === "secondlook") {
-      if (!job.storyIssue) break;
-      recordCheck(task, "repair", "retry", { attempt: round, reason: job.storyIssue.reason });
-      const shots = inspectScene(code, params.theme).shots;
-      try { code = storyCode(await repairStoryArt(shots, job.storyIssue, task, stage => task.stage=pre+stage)); }
-      catch (e) {
-        throwIfStopped(task);
-        if (!good) throw e;
-        task.log.push("Kept the best render after an unsuccessful revision: " + e.message);
-        recordCheck(task, "repair", "fail", { attempt: round, reason: e.message });
-        break;
-      }
-      task.log.push("Second Look · revised " + job.storyIssue.view + ": " + job.storyIssue.reason);
-      job = await render("Rendering revised story artwork");
-      rounds = round;
-      keep(job);
-      continue;
-    }
+    if (isCoachStyle(params.theme) || params.theme === "stickstory" || params.theme === "whatif" || params.theme === "ifyou" || params.theme === "flatscience" || params.theme === "kutzergast" || params.theme === "atlastoons" || params.theme === "tinycinema" || params.theme === "chronicle" || isGainScan(params.theme)) break;
     // Translated editions keep the source design. Style suggestions remain visible
     // for review; only an actual render error can trigger a localized code repair.
     if (params.outputLanguage && job.status === "done") break;
     const notes = job.status === "done" ? [...fixable(job.warnings), ...(round === 1 ? extraNotes : [])] : [];
     // кнопка «Исправить» нажата вручную — первая правка и без замечаний (по контактному листу)
-    if (job.status === "done" && !notes.length && !job.artworkIssue && !(prev && round === 1)) break;
+    if (job.status === "done" && !notes.length && !(prev && round === 1)) break;
     if (job.status === "error" && envError(job.error)) {
       if (good) break;
       throw new Error("Сборка не удалась не из-за кода — правка через ИИ тут не поможет:\n" + String(job.error).slice(0, 1500));
     }
     task.round = rounds = round;
-    const artworkIssue = job.artworkIssue ?? (job.status === "done" && !extraNotes.length && job.motionIssue);
-    if (artworkIssue) {
-      // A rejection that cost a render becomes a rule the next reel of this style is planned around (prompts/lessons).
-      if (job.review?.status === "flagged" && artworkIssue === job.artworkIssue && artworkIssue.issues?.length) {
-        const shots = inspectScene(code, params.theme).shots;
-        let brief = "";
-        try { brief = params.theme === "chalkgym" ? gymPrompt({ ...params, text, gymFromTopic: false }) : params.theme === "anime" ? animePrompt({ ...params, text }) : ""; }
-        catch { /* the rules are then learned without the style's brief */ }
-        learnLessons(params.theme, artworkIssue.issues.map(issue => ({
-          passage: job.segments?.[issue.index]?.text ?? issue.quote, scene: shots[issue.index], reason: issue.reason
-        })), { brief }).then(rules => {
-          if (!rules.length) return;
-          task.log.push("Lessons · " + rules.join(" | "));
-          // The script is locked for this reel's repairs, so a line no scene can show fails every round. When the cause
-          // is the script, a retry writes a new one with the rule instead of reusing the saved script (seen 2026-12-07:
-          // a partial rep scripted in a bench reel failed every repair).
-          const scripted = readLessons(params.theme).some(r => r.stage === "narration" && rules.includes(r.rule));
-          if (scripted && task.narrationCheckpoint) {
-            task.narrationCheckpoint.clear();
-            task.narrationCheckpoint = null;
-            task.log.push("Lessons · the next attempt at this topic writes a new script");
-          }
-        },
-          e => task.log.push("Lessons not saved: " + String(e.message).slice(0, 200)));
-      }
-      if (!artworkIssue.repairable) {
-        if (!good) throw Error(job.error || artworkIssue.reason);
-        task.log.push("Frame review · this scene has no storyboard to repair; kept the render as it is.");
-        break;
-      }
-      recordCheck(task, "repair", "retry", { attempt: round, reason: artworkIssue.reason });
-      try {
-        const correction = await writeStyleBoard({...params, text, fromTopic:false, gymFromTopic:false, animeTopic:false},
-          task, s => task.stage = pre + s, {locked:true, failedJob:{id:job.id, artworkIssue}, previousCode:code});
-        code = correction.code;
-        Object.assign(task, {code, model:correction.model});
-      } catch (e) {
-        throwIfStopped(task);
-        if (!good) throw e;
-        task.log.push("Kept the best render after an unsuccessful revision: " + e.message);
-        recordCheck(task, "repair", "fail", { attempt: round, reason: e.message });
-        break;
-      }
-      task.log.push("Re-selected artwork after frame review: "+artworkIssue.reason);
-      job=await render("Rendering corrected artwork");
-      keep(job);
-      continue;
-    }
     // полные пути: Claude работает в своей временной папке, а STUDIO_SHOTS бывает относительным
     const urls = job.status !== "done" ? [] : job.sheets?.length ? job.sheets : job.sheetUrl ? [job.sheetUrl] : [];
     // DeepSeek и локальная модель картинки не смотрят — контактные листы им не предлагаем, только замечания

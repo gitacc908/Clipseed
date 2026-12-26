@@ -11,7 +11,6 @@
   fill($("voice"), o.voices, "id", "label");
   fill($("music"), [{ n: "", l: "Без музыки" }, ...o.music.map((m) => ({ n: m, l: m }))], "n", "l");
   $("durationSeconds").max = maxSeconds;
-  fill($("animeCharacter"), o.animeCharacters || [], "id", "name");
   restore(o.defaultVoiceMode);
   initStyleMusic(o.defaultMusicByTheme);
   refreshUi();

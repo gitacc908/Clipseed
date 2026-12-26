@@ -21,16 +21,17 @@ export function lintScene(code, paragraphs, theme, niche = "", text = "", target
   if (theme === "lesson") return lintLesson(code, paragraphs, text, target);
   if (theme === "stickman") return lintStickman(code, paragraphs);
   if (theme === "flat") return niche === "hero" ? lintFlatHero(code, paragraphs) : lintFlat(code, paragraphs);
-  if (theme === "secondlook") return /<SecondLook\b/.test(code) ? [] : ["Use SecondLook for the three-shot mystery."];
   if (theme === "gymmotion") return /<GymMotion\b/.test(code) ? [] : ["Use GymMotion to render the Gym Motion storyboard."];
   if (theme === "stickstory") return /<StickStory\b/.test(code) ? [] : ["Use StickStory to render the Stick Story storyboard."];
   if (isGainScan(theme)) return /<GainScanReel\b/.test(code) ? [] : ["Use GainScanReel to render the GainScan storyboard."];
+  if (theme === "flatscience") return /<FlatScience\b/.test(code) ? [] : ["Use FlatScience for this storyboard."];
+  if (theme === "atlastoons") return /<AtlasToons\b/.test(code) ? [] : ["Use AtlasToons to render this storyboard."];
   if (theme === "whatif") return /<WhatIf\b/.test(code) ? [] : ["Use WhatIf to render this storyboard."];
   if (theme === "ifyou") return /<IfYou\b/.test(code) ? [] : ["Use IfYou to render this storyboard."];
+  if (theme === "tinycinema") return /<TinyCinema\b/.test(code) ? [] : ["Use TinyCinema to render this storyboard."];
+  if (theme === "kutzergast") return /<Kutzergast\b/.test(code) ? [] : ["Use Kutzergast to render this storyboard."];
   if (theme === "chronicle") return /<Chronicle\b/.test(code) ? [] : ["Use Chronicle to render the Chronicle storyboard."];
   if (theme === "gymcomic") return /<GymComic\b/.test(code) ? [] : ["Use GymComic to render the Gym Comic storyboard."];
-  if (theme === "chalkgym") return /<ChalkGym\b/.test(code) ? [] : ["Use ChalkGym to render the timed gym storyboard."];
-  if (theme === "anime") return /<AnimeExplainer\b/.test(code) ? [] : ["Use AnimeExplainer to render the selected character and timed storyboard."];
   if (theme === "tactical") {
     // сцена по раскадровке «Тактики»: карту, камеру и флаги даёт src/kit/board-tactical.tsx — проверяем саму раскадровку
     if (/<TacticalBoardScene\b/.test(code)) {

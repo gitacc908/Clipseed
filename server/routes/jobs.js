@@ -1,16 +1,16 @@
 // Сборки и окно студии: настройки окна, прослушка голоса, запуск и ход сборки, история роликов, удаление,
 // инструкция для ИИ и сборка по запросу ИИ-агента (/api/update-code ждёт конца рендера).
 import { renderIndex } from "../motion-lab/moments.js";
-import { listAnimePacks } from "../anime.js";
 import express from "express";
 import fs from "fs";
 import path from "path";
 import { num, sign, fail, allowCors } from "../util.js";
 import { workoutCatalog, workoutThumbnail, workoutViews } from "../fitness/workout.js";
-import { stylesByWeeklyUse } from "../styles.js";
+import { requestStyle, stylesByWeeklyUse } from "../styles.js";
 import { clearRequirementCache, styleRequirements } from "../requirements.js";
-import { MAX_PARALLEL_TASKS, PYTHON, MAX_SECONDS, MAX_SECONDS_BY_THEME, DEFAULT_VOICE, VOICES, RENDERS, MUSIC, DEFAULT_MUSIC_BY_THEME, PREVIEW, VOICE_UPLOADS, abs, privateNiches } from "../config.js";
-import { topicGuide } from "../topic-narration.js";
+import { MAX_PARALLEL_TASKS, PYTHON, MAX_SECONDS, MAX_SECONDS_BY_THEME, DEFAULT_VOICE, VOICES, RENDERS, MUSIC, DEFAULT_MUSIC_BY_THEME, SCORE_TRACK, PREVIEW, VOICE_UPLOADS, abs, privateNiches } from "../config.js";
+import { topicGuide, writerGuide } from "../topic-narration.js";
+import { usesStoryLoop } from "../story-loop.js";
 import { agentGuide } from "../guide.js";
 import { run } from "../proc.js";
 import { DEFAULT_VOICE_MODE, requestedVoiceMode, voiceApi } from "../voiceapi.js";
@@ -71,15 +71,14 @@ router.get("/api/options", (req, res) => {
   res.json({
     voices: VOICES.map(([id, label]) => ({ id, label })),
     outputLanguages: OUTPUT_LANGUAGES,
-    music,
+    music: [...music, SCORE_TRACK],
     defaultMusicByTheme: DEFAULT_MUSIC_BY_THEME,
     // the music level each style starts at, in percent (a GainScan beat reel's soundtrack is loud)
-    defaultMusicLevelByTheme: Object.fromEntries(GAINSCAN_LOOKS.map(({ id }) => [id, defaultMusicLevel(id)])),
+    defaultMusicLevelByTheme: Object.fromEntries([...GAINSCAN_LOOKS.map(({ id }) => id), "kutzergast", "atlastoons", "tinycinema"].map((id) => [id, defaultMusicLevel(id)])),
     themes: stylesByWeeklyUse(process.env.STUDIO_METRICS || path.join(RENDERS, ".metrics")),
     privateNiches: niches,
     workoutExercises: !DEMO && niches.includes("fitness") ? workoutCatalog().map(({id, title, equipment}) => ({id, title, equipment})) : [],
     workoutViews,
-    animeCharacters: listAnimePacks(),
     maxSeconds: MAX_SECONDS,
     maxParallel: MAX_PARALLEL_TASKS, // productions Studio runs at once (renders still take turns)
     maxSecondsByTheme: MAX_SECONDS_BY_THEME,
@@ -190,7 +189,10 @@ router.get("/api/history", (req, res) => {
 // Инструкция для ИИ-агента (кнопка «Скопировать инструкцию» в окне)
 router.get("/api/agent-guide", (req, res) => {
   try {
-    res.type("text/plain; charset=utf-8").send(agentGuide(req.query.theme, req.query.niche) + (req.query.theme === "secondlook" ? "" : "\n\n## Original narration from a topic\n\n" + topicGuide));
+    const { theme, niche } = req.query;
+    const style = requestStyle(theme, niche);
+    const narration = usesStoryLoop(style.id) ? writerGuide({ theme: style.id }) : topicGuide;
+    res.type("text/plain; charset=utf-8").send(agentGuide(theme, niche) + "\n\n## Original narration from a topic\n\n" + narration);
   } catch (e) { fail(res, e, e.status || 400); }
 });
 

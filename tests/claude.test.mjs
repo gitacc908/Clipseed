@@ -48,7 +48,7 @@ test("нет кода или текста — понятная ошибка", ()
 
 test("Studio writer uses its selected storyboard and keeps the supplied narration", () => {
   const text = "Keep the load.\n\nCount the reps.";
-  for (const theme of ["chalkgym", "anime"]) {
+  for (const theme of ["gymmotion", "gymcomic"]) {
     const prompt = writePrompt({ theme, text, voiceMode: "file" }, true);
     assert.ok(prompt.includes(JSON.stringify(text.split("\n\n"))));
   }
@@ -68,7 +68,7 @@ test("правка зовётся только по исправимым зам�
 });
 
 test("задание правки: замечания, контактный лист, текст и код; ошибка вместо замечаний", () => {
-  const base = { theme: "anime", niche: "", text: "Абзац.", code: CODE, round: 1 };
+  const base = { theme: "gymcomic", niche: "", text: "Абзац.", code: CODE, round: 1 };
   const p = fixPrompt({ ...base, warnings: ["Мелкий объект"], sheets: ["C:/shots/sheet_x.jpg", "C:/shots/sheet_x_2.jpg"] });
   assert.match(p, /# ПРАВКА ОТ СТУДИИ \(1 из 2\)/);
   assert.match(p, /- Мелкий объект/);
@@ -101,8 +101,8 @@ test("лимит Claude: время сброса из ответа CLI; не л�
 });
 
 test("инструкция стиля — в системный промпт (кэшируется), задание и правка — сообщением", () => {
-  const f = splitPrompt(fixPrompt({ theme: "anime", text: "Абзац.", code: CODE, round: 1 }));
-  assert.match(f.system, /# Anime\/Cartoon Explainer/);
+  const f = splitPrompt(fixPrompt({ theme: "gymcomic", text: "Абзац.", code: CODE, round: 1 }));
+  assert.match(f.system, /# Gym Comic/);
   assert.doesNotMatch(f.system, /ПРАВКА ОТ СТУДИИ|Абзац\./);
   assert.match(f.user, /^# ПРАВКА ОТ СТУДИИ/);
   assert.equal(splitPrompt("просто вопрос").user, "просто вопрос");

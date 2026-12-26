@@ -164,7 +164,7 @@ export function stillNotes(fc, theme, niche = "", intendedHolds = [], onStill) {
   const notes = [];
   // застывшие куски: подряд нет заметного движения
   // «Хроника»: фото с медленным наездом 5–6 с — нормальный документальный план; «Мистика» — медленный жанр, план до 9 с и растворения
-  const minStill = fast ? 3 : theme === "stock" ? (niche === "mystic" ? 14 : niche === "fun" ? 3 : niche === "razbor" ? 6 : 8) : ["lesson", "anime"].includes(theme) ? 8 : 5; // урок: карточка держится, пока диктор её объясняет
+  const minStill = fast ? 3 : theme === "stock" ? (niche === "mystic" ? 14 : niche === "fun" ? 3 : niche === "razbor" ? 6 : 8) : theme === "lesson" ? 8 : 5; // урок: карточка держится, пока диктор её объясняет
   const still = [];
   let a = -1;
   m.forEach(([t, v], k) => {

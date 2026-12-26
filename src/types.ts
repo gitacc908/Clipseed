@@ -3,29 +3,14 @@ export type Word = { w: string; start: number; end: number };
 /** words — тайминги каждого слова от edge-tts (может отсутствовать — тогда оценка по длине слов). */
 export type Segment = { text: string; start: number; end: number; words?: Word[] };
 
-export type ShotTreatment = {
-  motion?: "dynamic" | "calm"; palette?: "amber" | "blue";
-  layer?: string; entrance?: "fade" | "rise" | "settle"; seconds?: number;
-};
-export type AnimeMove = {
-  size: number[]; frames: number; file: string; description: string; kind?:"movement"|"illustration"|"sequence";
-  landmarks?: Record<string, number[][]>;
-};
 export type BaseProps = {
   whatIf?: import("../shared/whatif-ensemble").Ensemble | import("./whatif/world").Production | { assets: { version: 2, production: "clifftop", cast: string[] }, tracks: import("../shared/whatif-hotel").HotelTracks };
-  secondLook?: {art:Record<string,import("../shared/secondlook").StoryArt>};
   durationInSeconds: number;
   fps: number;
   width: number;
   height: number;
   title: string;
   subtitle: string;
-  chalkGym?: { motion: "dynamic" | "calm"; anatomy: boolean; moves: Record<string, AnimeMove> };
-  anime?: {
-    character: { id: string; moves?: Record<string, AnimeMove>; cels: Record<string, { size: number[]; anchors?: Record<string, number[]>; areas?: Record<string, number[]> }> };
-    palette: "amber" | "blue";
-    motion: "calm" | "dynamic";
-  };
   // Stick Story: the painted frames of this reel (server/stickstory-art.js) and its recurring character
   // Chronicle: the diorama sets and cut-out cast of this video (server/chronicle-art.js)
   chronicle?: import("./chronicle").ChronicleArt;

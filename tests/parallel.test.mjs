@@ -28,16 +28,16 @@ test("a request error still reaches the window before anything is registered", (
 
 test("the production list shows each production once, oldest first, with its render folded in", () => {
   const first = newTask("auto", () => "").task;
-  first.started = 1; first.previewContext = { theme: "anime", text: "first" };
-  const owned = newJob({ theme: "anime" });
+  first.started = 1; first.previewContext = { theme: "gymcomic", text: "first" };
+  const owned = newJob({ theme: "gymcomic" });
   first.jobId = owned.id; owned.owner = first.id; owned.status = "running";
-  const earlier = newJob({ theme: "anime" }); // an older render of the same production, still in the queue
+  const earlier = newJob({ theme: "gymcomic" }); // an older render of the same production, still in the queue
   earlier.owner = first.id; earlier.status = "queued";
   const second = newTask("batch", () => "").task;
   second.started = 3; second.params = { theme: "chronicle" };
   const plot = newTask("plot", () => "").task; // quick helpers are not productions
   plot.started = 4;
-  const standalone = newJob({ theme: "chalkgym" }); // a render sent on its own (an edited scene, an agent)
+  const standalone = newJob({ theme: "gymmotion" }); // a render sent on its own (an edited scene, an agent)
   standalone.status = "queued";
   const finished = newJob({ theme: "paper" });
   finished.status = "done";

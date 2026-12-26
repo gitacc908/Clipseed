@@ -12,13 +12,13 @@ test('Studio restores a draft that used a retired style', {skip:!url, timeout:30
     await page.evaluateOnNewDocument(() => {
       if (sessionStorage.getItem('draft-seeded')) return;
       localStorage.setItem('motion-studio', JSON.stringify({theme:'stock', niche:'fun', format:'16:9', text:'Keep this script.'}));
-      localStorage.setItem('studio-recent-styles', JSON.stringify(['paper', 'anime', 'fun']));
+      localStorage.setItem('studio-recent-styles', JSON.stringify(['paper', 'anime', 'fun', 'gymcomic']));
       sessionStorage.setItem('draft-seeded', '1');
     });
     await page.goto(url, {waitUntil:'networkidle2'});
     const styles = await page.evaluate(async () => (await (await fetch('/api/options')).json()).themes);
     assert.deepEqual(await page.$$eval('#styles .tile', tiles => tiles.map(tile => tile.dataset.id)), styles.map(style => style.id));
-    assert.deepEqual(await page.$$eval('#styles [data-form="long"]', tiles => tiles.map(tile => tile.dataset.id)), ['whatif', 'ifyou', 'chronicle']);
+    assert.deepEqual(await page.$$eval('#styles [data-form="long"]', tiles => tiles.map(tile => tile.dataset.id).sort()), ['chronicle', 'ifyou', 'kutzergast', 'whatif']);
     assert.equal(await page.$eval('#theme', input => input.value), styles.find(s => s.contentForm !== 'long').id);
     assert.equal(await page.$eval('#format', input => input.value), '9:16');
     assert.equal(await page.$eval('#text', input => input.value), 'Keep this script.');
@@ -28,10 +28,10 @@ test('Studio restores a draft that used a retired style', {skip:!url, timeout:30
     assert.ok(tabs.includes('characters'));
     for (const tab of tabs) await page.click(`#matTabs [data-tab="${tab}"]`);
     await page.click('#matsBox summary');
-    await page.click('#styles [data-id="anime"]');
+    await page.click('#styles [data-id="gymcomic"]');
     await page.reload({waitUntil:'networkidle2'});
-    assert.equal(await page.$eval('#styles .tile[aria-pressed="true"]', tile => tile.dataset.id), 'anime');
-    assert.equal(await page.$eval('#stylePreview', video => video.getAttribute('src')), '/examples/anime.mp4');
+    assert.equal(await page.$eval('#styles .tile[aria-pressed="true"]', tile => tile.dataset.id), 'gymcomic');
+    assert.equal(await page.$eval('#stylePreview', video => video.getAttribute('src')), '/examples/gymcomic.mp4');
     assert.equal(await page.$eval('#text', input => input.value), 'Keep this script.');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }

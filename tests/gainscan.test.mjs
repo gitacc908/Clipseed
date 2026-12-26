@@ -174,7 +174,9 @@ test("a missing MuAPI key or a stopped ComfyUI is reported with a fix", async ()
 });
 
 test("every public style declares what it needs on this machine", () => {
-  for (const style of STYLES) assert.ok(NEEDS[style.id] && Object.keys(NEEDS[style.id]).length, style.id);
+  // These draw every picture in code, so they need only the writer and a narrator, which styleRequirements adds itself.
+  const drawnInCode = ["atlastoons", "tinycinema", "kutzergast", "flatscience"];
+  for (const style of STYLES) assert.ok(NEEDS[style.id] && (drawnInCode.includes(style.id) || Object.keys(NEEDS[style.id]).length), style.id);
   assert.deepEqual(Object.keys(NEEDS.gainscan), ["codex", "video"]);
 });
 
@@ -202,8 +204,8 @@ test("every GainScan variation has its own character, set, prompt, needs and loo
     assert.ok(NEEDS[look.id]?.codex && NEEDS[look.id]?.video, look.id);
     assert.match(looks, new RegExp(`\\b${look.id}: \\w+`), look.id);
   }
-  assert.equal(gainscanLook("chalkgym").id, "gainscan");
-  assert.ok(!isGainScan("gainscan10") && !isGainScan("chalkgym"));
+  assert.equal(gainscanLook("gymmotion").id, "gainscan");
+  assert.ok(!isGainScan("gainscan10") && !isGainScan("gymmotion"));
 });
 
 test("Variation 0 keeps SCAN's storyboard prompt, cut to a beat, with an animated end card", () => {

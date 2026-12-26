@@ -33,7 +33,7 @@ test("browser: plot edits, seven language choices, persistence, output links and
       document.getElementById("text").value = "Every set counts.";
       document.getElementById("code").value = "ORIGINAL SCENE";
       document.getElementById("plot").value = "My original plot.";
-      document.querySelector('#styles [data-id="chalkgym"]').click();
+      document.querySelector('#styles [data-id="gymmotion"]').click();
       document.getElementById("plotBtn").click();
     });
     await page.waitForFunction(() => !document.getElementById("plotCancel").classList.contains("hidden"));

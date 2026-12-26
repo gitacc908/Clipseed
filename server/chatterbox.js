@@ -3,15 +3,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { homedir } from "node:os";
 import { createHash } from "node:crypto";
-import { PUBLIC, VOICE_UPLOADS, ROOT } from "./config.js";
+import { VOICE_UPLOADS, ROOT } from "./config.js";
 import { run } from "./proc.js";
 import { checkVoice, sharedVoice } from "./voice-request.js";
 
 const home = path.join(homedir(), ".local", "share", "chatterbox-v3");
 export const chatterboxPython = path.join(home, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
 const weights = path.join(home, "weights");
-// English female prompt from Resemble AI’s multilingual Chatterbox demo (mtl_prompts/en_f1.flac).
-const miraReference = path.join(PUBLIC, "anime", "mira", "voice-en-f1.flac");
 // Each coach has a tuned delivery. Dex (Gym Motion) uses Chatterbox's built-in male voice, bright and brisk.
 // Lower cfg slows the pace; higher exaggeration adds intensity.
 // Chatterbox has no speed or EQ control, so `master` finishes each coach's delivery with ffmpeg:
@@ -22,8 +20,6 @@ const miraReference = path.join(PUBLIC, "anime", "mira", "voice-en-f1.flac");
 const goroTone = (tone, exaggeration, cfg, temperature) =>
   ({ reference: path.join(ROOT, "assets", "gymcomic", `goro-voice-${tone}.flac`), exaggeration, cfg, temperature });
 export const SPEAKERS = {
-  secondlook: { reference: path.join(ROOT, "assets", "secondlook", "narrator.flac") },
-  mira: { reference: miraReference },
   // Chronicle's storyteller: Chatterbox's built-in male voice, calm, slowed 10% for a picture-book pace.
   chronicle: { reference: null, exaggeration: 0.45, cfg: 0.42, temperature: 0.7, master: "atempo=0.9,loudnorm=I=-16:TP=-1.5" },
   dex: { reference: null, exaggeration: 0.6, cfg: 0.48, temperature: 0.8,

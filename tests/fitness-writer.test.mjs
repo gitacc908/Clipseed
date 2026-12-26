@@ -50,7 +50,7 @@ test("Other styles retain their existing scene-writing and repair contract", () 
   assert.equal(isFitness({ theme: "paper", niche: "fitness" }), false);
   assert.equal(isFitness({ theme: "stock", niche: "fun" }), false);
   assert.throws(() => writePrompt({ ...params, niche: "fun" }), /стиль/);
-  assert.match(fixPrompt({ ...params, theme: "anime", niche: "", code: "export const Scene = () => null;", round: 1 }), /<<<<<<< FIND/);
+  assert.match(fixPrompt({ ...params, theme: "gymcomic", niche: "", code: "export const Scene = () => null;", round: 1 }), /<<<<<<< FIND/);
 });
 
 test("Every ready GainScan exercise can go from a narrated Fitness scene to a render request", async () => {

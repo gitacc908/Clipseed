@@ -32,13 +32,13 @@ test('The preview panel follows a generation through refresh, render frames and 
   page.on('request', req => {
     const path = new URL(req.url()).pathname;
     let data;
-    if (path === '/test/rough-strip.webp') return req.continue({ url: origin + '/examples/anime.jpg' });
+    if (path === '/test/rough-strip.webp') return req.continue({ url: origin + '/examples/gymmotion.jpg' });
     if (path === '/api/claude/auto') data = { id: 'test-progress' };
     if (path === '/api/claude/write/test-progress') data = stages[step];
     if (path === '/api/jobs/test-job') data = step === 'done'
       ? { status: 'done', videoUrl: '/renders/test-progress.mp4' }
       : { status: 'running', stage: 'Рендер кадров', progress: 45, rendered: 40, totalFrames: 100,
-          previewUrl: '/examples/anime.jpg', metrics: { stages: [{ key: 'frames', status: 'running' }] } };
+          previewUrl: '/examples/gymmotion.jpg', metrics: { stages: [{ key: 'frames', status: 'running' }] } };
     return data ? req.respond({ contentType: 'application/json', body: JSON.stringify(data) }) : req.continue();
   });
   const title = label => page.waitForFunction(value => document.querySelector('#activityTitle').textContent === value,
@@ -51,7 +51,7 @@ test('The preview panel follows a generation through refresh, render frames and 
   assert.equal(await page.$eval('body', el => el.dataset.pane), 'stage');
   assert.equal(await page.$eval('#renderProgress', el => el.hasAttribute('value')), false);
   assert.equal(await page.$eval('#compositionKind', el => el.textContent), 'Character reference');
-  assert.equal(await page.$eval('#renderFrame', el => el.getAttribute('src')), '/motion-lab/public/anime/mira/host.webp');
+  assert.equal(await page.$eval('#renderFrame', el => el.getAttribute('src')), '/motion-lab/public/gymmotion/dex/point.webp');
   step = 'art';
   await title('Preparing artwork');
   assert.equal(await page.$eval('#compositionShot', el => el.textContent), 'Scene 2 / 4');
@@ -138,13 +138,13 @@ test('An idle browser discovers a server-side writer and follows its child rende
   assert.equal(await (await fetch(base + '/api/production/active')).json(), null);
 
   const { task } = newTask('auto', () => '');
-  task.previewContext = { theme: 'anime', cast: 'ren', text: 'Server-side bench press brief' };
+  task.previewContext = { theme: 'gymmotion', text: 'Server-side bench press brief' };
   task.stage = 'Hook audition';
   await page.waitForFunction(() => document.querySelector('#activityTitle').textContent === 'Writing narration');
   assert.equal(await page.$eval('#renderView', el => el.hidden), false);
   assert.equal(await page.$eval('#cancelTask', el => el.hidden), true);
   await page.waitForFunction(() => document.querySelector('#compositionLine').textContent === 'Server-side bench press brief');
-  const job = newJob({ theme: 'anime' });
+  const job = newJob({ theme: 'gymmotion' });
   task.jobId = job.id;
   Object.assign(job, { status: 'running', progress: 42, rendered: 37, totalFrames: 100 });
   assert.equal((await (await fetch(base + '/api/production/active')).json()).id, task.id);

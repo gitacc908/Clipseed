@@ -32,6 +32,6 @@ export const isBeatReel = (theme) => !!GAINSCAN_LOOKS.find((look) => look.id ===
 /** True for a GainScan variation whose closing line mentions the app in passing instead of pitching it. */
 export const isSoftCta = (theme) => !!GAINSCAN_LOOKS.find((look) => look.id === theme)?.softCta;
 /** The music level a style starts at in Studio, in percent: a beat reel's soundtrack carries it, others sit under the voice. */
-export const defaultMusicLevel = (theme) => (isBeatReel(theme) ? 80 : 12);
+export const defaultMusicLevel = (theme) => (isBeatReel(theme) ? 80 : theme === "kutzergast" ? 26 : theme === "atlastoons" ? 22 : theme === "tinycinema" ? 24 : 12);
 /** The variation of a GainScan style ID (Variation 0 for anything else). */
 export const gainscanLook = (theme) => GAINSCAN_LOOKS.find((look) => look.id === theme) ?? GAINSCAN_LOOKS[0];

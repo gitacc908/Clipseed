@@ -31,7 +31,7 @@ function start() {
   const id = "wcase" + ++seq;
   const parts = [{ index: 1, text: "first", sceneText: "first", code: "ready" }, { index: 2, text: "second" }];
   const file = path.join(BATCHES, id + ".json");
-  fs.writeFileSync(file, JSON.stringify({ id, params: { theme: "chalkgym" }, parts, script: "script", log: [] }));
+  fs.writeFileSync(file, JSON.stringify({ id, params: { theme: "gymmotion" }, parts, script: "script", log: [] }));
   return { task: resumeBatch(id), file };
 }
 test("ошибка написания отменяет рендер, ждёт его и не записывает поздний результат", async () => {
@@ -64,7 +64,7 @@ test("ручная остановка ждёт обе ветки и не нач�
 test("продолжение из резервной копии не пересоздаёт готовые части; скрытый пакет не возвращается", async () => {
   writes.clear();
   const id = "wrecover", file = path.join(BATCHES, id + ".json");
-  const b = { id, params: { theme: "chalkgym" }, parts: [{ index: 1, text: "готовый текст", code: "готовый код", video: "ready.mp4" }], phase: "render", log: [] };
+  const b = { id, params: { theme: "gymmotion" }, parts: [{ index: 1, text: "готовый текст", code: "готовый код", video: "ready.mp4" }], phase: "render", log: [] };
   fs.writeFileSync(path.join(root, "ready.mp4"), "тестовый ролик");
   saveBatch(b); fs.writeFileSync(file, "{обрыв");
   write = render = () => { throw new Error("Готовая часть не должна пересоздаваться"); };
@@ -90,7 +90,7 @@ test("непригодное состояние остаётся в списке
 test("продолжение части с заголовком передаёт длительность заставки в задание", async () => {
   writes.clear();
   const id = "wheading";
-  saveBatch({ id, params: { theme: "chalkgym" }, parts: [{ index: 1, text: "слова", heading: "ГЛАВА" }], log: [] });
+  saveBatch({ id, params: { theme: "gymmotion" }, parts: [{ index: 1, text: "слова", heading: "ГЛАВА" }], log: [] });
   write = async (p) => { assert.match(p.extra, /3\.5 с/); return { text: "слова", code: "готовый код" }; };
   render = async () => ({ job: { status: "done", videoUrl: "/renders/chapter.mp4" }, code: "готовый код", rounds: 0, left: 0 });
   const task = resumeBatch(id); await task.finished;
@@ -102,7 +102,7 @@ test("ошибка первого сохранения не оставляет �
   fs.writeFileSync(path.join(root, "timing.json"), JSON.stringify({ words: [{ w: "слова", start: 0, end: 1 }] }));
   const hook = mock.method(fs, "renameSync", () => { throw Object.assign(new Error("Сбой диска"), { code: "EIO" }); });
   try {
-    assert.throws(() => startBatch({ theme: "chalkgym", voiceMode: "file", voiceAudio: "test.mp3", voiceTiming: "timing.json" }, "слова"), /Сбой диска/);
+    assert.throws(() => startBatch({ theme: "gymmotion", voiceMode: "file", voiceAudio: "test.mp3", voiceTiming: "timing.json" }, "слова"), /Сбой диска/);
     assert.equal(writes.size, 0);
   } finally { hook.mock.restore(); }
 });

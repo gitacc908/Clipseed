@@ -8,13 +8,17 @@ const hype = { stability: 0.35, speed: 1.05 }, lively = { stability: 0.45, speed
   steady = { stability: 0.55, speed: 1.0 }, calm = { stability: 0.65, speed: 0.95 };
 
 export const STYLE_VOICES = {
-  chalkgym: { voice: "wr2qZHfwPirr2yn3vP9O", name: "Dave - Coach", why: "male coach, clear and direct", ...steady },
-  anime: { voice: "TmK7x2BFDD7TOVlR69J2", name: "Kimmy", why: "young, sweet female for Mira's anime explainers", ...lively },
-  secondlook: { voice: "eCGXfCpGinKGrwYNoBuo", name: "Ethan - Mystery & Suspense", why: "smooth, low male mystery narrator", ...steady },
   gymmotion: { voice: "090Dmfuv9RdHjOyxdwPd", name: "Coach Kevin", why: "bold, direct, energetic male coach (Dex)", ...hype },
   gymcomic: { voice: "TxWZERZ5Hc6h9dGxVmXa", name: "Jerry B. - Gruff Commander", why: "gruff drill-coach male (Coach Goro)", ...lively },
   stickstory: { voice: "h2xIjZ55vV0VPubOhQSe", name: "Jesse - Warm Storyteller", why: "warm, grounded male storyteller (Daniel)", ...steady },
+  tinycinema: { voice: "h2xIjZ55vV0VPubOhQSe", name: "Jesse - Warm Storyteller", why: "warm, grounded male storyteller for miniature films", stability: 0.5, speed: 1.05 },
+  // The listing: "pairs clarity with a witty, conversational tone".
+  atlastoons: { voice: "uPdPVJPZIryn3WAH8mKG", name: "Moses - Relatable, Engaging Storyteller", why: "young, witty male storyteller for fast 3D cartoons", stability: 0.42, speed: 1.08 },
   ifyou: { voice: "h2xIjZ55vV0VPubOhQSe", name: "Jesse - Warm Storyteller", why: "warm, grounded male storyteller with a dry delivery, read quickly", stability: 0.5, speed: 1.15, variant: "quick" },
+  // Picked for the calm, wondering register of narrated science films. The listing: "calm, well spoken British narrator full of
+  // intrigue and wonder ... Nature, Science, Mystery & History documentaries".
+  kutzergast: { voice: "j9jfwdrw7BRfcR43Qohk", name: "Frederick Surrey - Calm British science narrator", why: "calm British documentary narrator with a sense of wonder", stability: 0.5, speed: 1.04 },
+  flatscience: { voice: "l44xfhOdhk7oOVblkI8l", name: "Jessica - Calm British Narrator", why: "warm, clear delivery for science experiments", stability: 0.57, speed: 1.0 },
   chronicle: { voice: "KMLpM4tgKxYUlv81Ue0p", name: "Christian - Documentary", why: "warm baritone documentary narrator", ...calm },
   gainscan: { voice: "F3hPNAbHQ6mTZdjfgZdb", name: "Marcus - Powerful Motivational", why: "deep, commanding male for SCAN's dark neon gym", ...lively },
   gainscan2: { voice: "j0AZXresFSzazxkLuA7x", name: "Tatiana - Cheerful", why: "bright, upbeat young female for claymation POPPY", ...lively },
@@ -24,6 +28,8 @@ export const STYLE_VOICES = {
 };
 
 const templateName = (style) => `Clipseed · ${STYLES.find((s) => s.id === style)?.label ?? style}`;
+/** A style's own template ID, for a request that names no Lumean voice (the API, a scheduled run). */
+export const styleTemplate = async (style) => (await styleTemplates())[style];
 let pending = null;
 /**
  * Style ID → Lumean template ID for every style in STYLE_VOICES, creating the missing templates once. A template whose

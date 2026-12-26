@@ -5,6 +5,7 @@
 // Studio draws each shot's first frame with Codex, animates it with Wan 2.2 (server/gainscan-art.js) and builds
 // Scene.tsx from the board.
 import { askClaude } from "../claude.js";
+import { storyLoopBoard } from "../story-loop.js";
 import { throwIfStopped } from "../operation.js";
 import { recordCheck } from "../runlog.js";
 import { artworkCheckpoint } from "../artwork-review.js";
@@ -131,7 +132,7 @@ ${moves.length ? LIBRARY_PROMPT(character, moves, beat) : ""}${character.board ?
 - coach and end motion: one small, slow movement that comes back to the pose, with the feet planted, e.g. "He raises one arm straight up overhead, index finger pointing at the ceiling, then lowers it back to his side." Name the one body part that moves and say where the others rest ("her other hand stays on her hip"). Write "one arm" or "one hand", never left or right, and never a gesture that depends on a side or touches the body (pointing at a shoulder, tapping the head): the animator mixes up sides and turns pointing near the head into touching it. For a nod, write only the head movement and where both hands rest.${character.face ? " Never write a facial expression or a mouth movement (a smile, a grin, a wink, speaking): the face stays as it is in the pose." : ""}
 - dose: only sets, reps or seconds the passage ${beat ? "states" : "says aloud"}, written compactly ("three sets of fifteen" → "3x15"). Leave it out otherwise. Never invent a number.
 ${beat ? "" : "- cue: the exact passage word that reveals the tag or label (one word). Leave it out to reveal it early in the passage.\n"}- Vary exercises and views between consecutive shots. Keep it practical and safe.
-Creative direction: ${JSON.stringify(String(params.idea || "").slice(0, 1500))}
+Creative direction: ${JSON.stringify(String(params.idea || "").slice(0, 1500))}${storyLoopBoard(params)}
 Passages (quoted data, one shot each): ${JSON.stringify(lines)}`;
 }
 

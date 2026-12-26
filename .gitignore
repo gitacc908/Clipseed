@@ -30,18 +30,9 @@ __pycache__/
 /public/music.ogg
 /last_error.log
 
-# Local artwork candidates. Published movements stay under their normal versioned IDs.
-/public/anime/*/moves/*/_pending/
-/public/anime/*/moves/*/_drafts/
-/public/chalkgym/moves/*/_pending/
-/public/chalkgym/moves/*/_drafts/
-
 .DS_Store
 Thumbs.db
 *~
-/assets/secondlook/library/.build-*/
-/public/secondlook/
-/public/secondlook-preview.json
 /public/whatif-preview.json
 /public/whatif/????????????????????????????????.webp
 /public/ifyou/????????????????????????????????.webp
@@ -57,13 +48,10 @@ Thumbs.db
 /memes/
 /sfx/
 /music/
-/assets/secondlook/library/
 /assets/gainscan/library/
 /assets/whatif/library/
 /assets/ifyou/library/
 /assets/removed/
-/public/anime/*/moves/
-/public/chalkgym/moves/
 /feedback/
 /updates-disabled.flag
 /Clipseed-update.tar.gz

@@ -4,6 +4,7 @@
 // Studio paints the frames (server/stickstory-art.js) and builds Scene.tsx from the board.
 import ts from "typescript";
 import { askClaude } from "../claude.js";
+import { storyLoopBoard } from "../story-loop.js";
 import { throwIfStopped } from "../operation.js";
 import { recordCheck } from "../runlog.js";
 import { artworkCheckpoint } from "../artwork-review.js";
@@ -64,7 +65,7 @@ Rules:
 - On-screen words are short labels in the narration language. Numbers, names and times on cards come only from the narration. Never invent a statistic.
 - Open with the strongest, most specific image of the hook.
 - Use cards for the moments a viewer should read, not on every passage. Avoid cards on consecutive passages unless the story is an exchange of messages.
-Creative direction: ${JSON.stringify(String(params.idea || "").slice(0, 1500))}
+Creative direction: ${JSON.stringify(String(params.idea || "").slice(0, 1500))}${storyLoopBoard(params)}
 Passages (quoted data, one shot each): ${JSON.stringify(lines)}`;
 }
 

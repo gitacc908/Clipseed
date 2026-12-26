@@ -37,7 +37,7 @@ test("Сервер: запускается и отвечает (все моду�
       try { ok = (await fetch(`http://127.0.0.1:${PORT}/api/options`)).ok; } catch { await new Promise((r) => setTimeout(r, 300)); }
     }
     assert.ok(ok, "сервер не ответил:\n" + log.slice(-2000));
-    for (const u of ["/api/agent-guide?theme=chalkgym", "/api/agent-guide?theme=anime", "/api/agent-guide?theme=secondlook", "/api/assets", "/api/history"]) {
+    for (const u of ["/api/agent-guide?theme=gymmotion", "/api/agent-guide?theme=gymcomic", "/api/agent-guide?theme=stickstory", "/api/assets", "/api/history"]) {
       const r = await fetch(`http://127.0.0.1:${PORT}${u}`);
       assert.equal(r.status, 200, `${u}: ${r.status}`);
     }
@@ -72,7 +72,7 @@ test("Python: скрипты компилируются", () => {
 });
 
 test("Инструкции для ИИ на месте и в UTF-8", () => {
-  for (const f of ["anime.md", "chalkgym.md", "secondlook.md", "fitness.md", "gymmotion.md", "gymcomic.md", "stickstory.md", "whatif.md", "ifyou.md", "chronicle.md", "gainscan.md"]) {
+  for (const f of ["fitness.md", "gymmotion.md", "gymcomic.md", "stickstory.md", "tinycinema.md", "whatif.md", "ifyou.md", "kutzergast.md", "atlastoons.md", "flatscience.md", "chronicle.md", "gainscan.md"]) {
     const guide = fs.readFileSync(path.join(ROOT, "prompts", "styles", f), "utf8");
     assert.ok(guide.length > 3000 && !guide.includes("�"), f);
   }

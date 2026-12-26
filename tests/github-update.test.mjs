@@ -45,7 +45,7 @@ test('Published app package upgrades a git installation, preserves user work, an
   put(source, 'server.js', app);
   const version = value => put(source, 'package.json', JSON.stringify({ name: 'clipseed', version: value }));
   version('1.0.0');
-  const pose = 'public/anime/mira/point.webp';
+  const pose = 'public/gymmotion/dex/point.webp';
   put(source, pose, 'original');
   put(source, 'agent-workspace/Scene.tsx', 'shipped example');
   put(source, '.gitignore', 'renders/\n.cache/\nnode_modules/\n');
@@ -105,13 +105,11 @@ test('Portable release distributes registered style art and preserves private an
   const source = path.join(tmp, 'source'), root = path.join(tmp, 'installed'), next = path.join(tmp, 'release');
   for (const dir of [source, root, next]) fs.mkdirSync(dir);
   git(source, 'init', '-qb', 'main');
-  const moves = 'public/chalkgym/moves/bfa183fe9951791b/';
-  const strip = moves + 'standing-curl/strip.webp', meta = moves + 'standing-curl/move.json';
-  const pose = 'public/anime/mira/high.webp', rig = 'public/anime/mira/rig.json';
-  const story = 'assets/secondlook/library/' + 'a'.repeat(32);
-  const pending = moves + '_pending/rejected/strip.webp';
-  const own = moves + 'personal-curl/strip.webp';
-  for (const file of [strip, meta, pose, rig, pending, 'public/secondlook/reel/scene.webp']) put(source, file, 'original');
+  const dex = 'public/gymmotion/dex/';
+  const squat = dex + 'squat.webp', meta = dex + 'pack.json';
+  const pose = dex + 'point.webp', story = 'public/stickstory/tally';
+  const pending = dex + '_pending/rejected.webp', own = dex + 'custom.webp';
+  for (const file of [squat, meta, pose, pending, 'public/secondlook/reel/scene.webp']) put(source, file, 'original');
   put(source, 'server.js', '');
   function pack(version, dest) {
     put(source, 'package.json', JSON.stringify({ name: 'clipseed', version }));
@@ -126,24 +124,24 @@ test('Portable release distributes registered style art and preserves private an
   fs.mkdirSync(path.join(root, 'node_modules'));
   put(root, pose, 'local custom pose'); // This release changes a different image.
   put(root, own, 'personal movement');
-  put(source, strip, 'improved artwork');
-  put(source, story + '/scene.webp', 'new mystery');
-  put(source, story + '/art.json', '{}');
+  put(source, squat, 'improved artwork');
+  put(source, story + '/hero.webp', 'new reference');
+  put(source, story + '/pack.json', '{}');
   pack('1.0.1', next);
   const manifest = readManifest(next);
-  assert.ok(manifest.files.includes(strip) && manifest.files.includes(meta));
-  put(root, story + '/scene.webp', 'local collision');
+  assert.ok(manifest.files.includes(squat) && manifest.files.includes(meta));
+  put(root, story + '/hero.webp', 'local collision');
   assert.throws(() => portableFilePlan(root, next, manifest), /Local style artwork conflicts/);
-  fs.unlinkSync(path.join(root, story + '/scene.webp'));
-  put(root, strip, 'user-edited curl');
-  assert.throws(() => portableFilePlan(root, next, manifest), /standing-curl/);
-  put(root, strip, 'original');
+  fs.unlinkSync(path.join(root, story + '/hero.webp'));
+  put(root, squat, 'user-edited squat');
+  assert.throws(() => portableFilePlan(root, next, manifest), /squat/);
+  put(root, squat, 'original');
   const result = await installUpdate({ root, src: next, from: '1.0.0' }, {
     portBusy: async () => false, startServer: () => ({ pid: 123 }), health: async () => {},
   });
   assert.equal(result.ok, true);
-  for (const [file, expected] of [[strip, 'improved artwork'], [pose, 'local custom pose'], [own, 'personal movement'],
-    [story + '/scene.webp', 'new mystery'], [story + '/art.json', '{}']]) {
+  for (const [file, expected] of [[squat, 'improved artwork'], [pose, 'local custom pose'], [own, 'personal movement'],
+    [story + '/hero.webp', 'new reference'], [story + '/pack.json', '{}']]) {
     assert.equal(fs.readFileSync(path.join(root, file), 'utf8'), expected);
   }
 });

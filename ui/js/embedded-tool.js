@@ -3,7 +3,7 @@ const voiceFields = [
   "voiceMode", "voice", "customVoice", "rate", "pitch", "chatterboxLanguage",
   "lumeanTemplate", "elevenVoice", "voiceAudio", "voiceTiming",
 ];
-const voiceContext = ["theme", "animeCharacter", "text"];
+const voiceContext = ["theme", "text"];
 const tellClipseed = (type, detail) => parent.postMessage({ type, tool: toolName, detail }, location.origin);
 const toolVoicePayload = () => {
   const p = Object.fromEntries([...voiceFields, ...voiceContext].map(id => [id, $(id).value]));
@@ -74,7 +74,6 @@ async function initEmbeddedTool() {
       const o = await api("/api/options");
       fill($("voice"), o.voices, "id", "label");
       fill($("theme"), o.themes, "id", "name");
-      fill($("animeCharacter"), o.animeCharacters || [], "id", "name");
       const sound = document.querySelector('[data-step="sound"]');
       const first = $("vmTts").parentElement;
       while (first.nextElementSibling && first.nextElementSibling.id !== "previewStatus") {

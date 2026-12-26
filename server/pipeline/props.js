@@ -2,16 +2,15 @@
 import fs from "fs";
 import path from "path";
 import { clamp, stem } from "../util.js";
-import { PORT, LEAD, TAIL, maxSeconds, MUSIC, listPeople, listCharacters, listClipart, listBackgrounds } from "../config.js";
+import { ROOT, PORT, LEAD, TAIL, maxSeconds, MUSIC, SCORE_TRACK, listPeople, listCharacters, listClipart, listBackgrounds } from "../config.js";
 import { run } from "../proc.js";
 import { log } from "../job.js";
 import { dims } from "../params.js";
 import { DEMO } from "../demo.js";
 import { introBackground } from "../lint.js";
-import { makeSegments } from "./segments.js";
+import { recordedSegments, makeSegments } from "./segments.js";
 import { beatTiming, DUCK } from "./beat.js";
 import { markBeatPlayed } from "../beat-tracks.js";
-import { stageStoryAssets } from "../secondlook-art.js";
 import { stageStickAssets } from "../stickstory-art.js";
 import { inspectPerformance } from "../board/whatif-check.js";
 import { recordedTracks } from "../board/whatif-ensemble.js";
@@ -20,6 +19,9 @@ import { stageIfYou } from "../ifyou-art.js";
 import { stageChronicleAssets } from "../chronicle-art.js";
 import { stageGainScanAssets, stageGainScanBoard } from "../gainscan-art.js";
 import { preparePublic } from "../workspace.js";
+import { HOLD } from "../kutzergast-stage.js";
+import { HOLD as CINEMA_HOLD, hushes } from "../../shared/tinycinema.ts";
+import { cueTime } from "../../shared/whatif.ts";
 
 /** Герои заставки стикманов: первые два персонажа студии, которые встречаются в коде (нет таких — первые два из папки). */
 export function introCast(code) {
@@ -40,13 +42,10 @@ export async function propsStage(ctx) {
   const lead = beat ? beat.voiceAt ?? 0 : LEAD + intro; // голос начинается после заставки
   let duration;
   // Chronicle: the chosen length sets how long the script is written; the video ends with the narration.
-  const manual = P.durationMode === "manual" && !(["chronicle", "whatif", "ifyou"].includes(P.theme) && voiceDur);
+  const manual = P.durationMode === "manual" && !(["chronicle", "whatif", "ifyou", "kutzergast", "atlastoons", "flatscience", "tinycinema"].includes(P.theme) && voiceDur);
   if (beat) duration = beat.duration;
   else if (manual || !voiceDur) duration = P.durationSeconds;
-  else duration = voiceDur + lead + (P.secondLook ? Math.max(1.5,TAIL) : TAIL);
-  if (P.secondLook && P.artTopic && P.durationMode !== "manual") duration = Math.max(15,duration);
-  if (P.secondLook && voiceDur && duration < lead + voiceDur)
-    throw Error("Second Look needs the complete narration. Choose automatic duration or a longer ending.");
+  else duration = voiceDur + lead + (P.kutzergast ? HOLD : P.tinyCinema ? CINEMA_HOLD : P.theme === "atlastoons" ? 1.4 : TAIL);
   const MAX_SECONDS = maxSeconds(P.theme);
   if ((P.requireFullVoice || P.whatIf?.assets?.production==="ensemble") && duration > MAX_SECONDS)
     throw new Error(`Языковая версия слишком длинная (${Math.ceil(duration)} с). Максимум ${MAX_SECONDS} с: сократите текст или создайте несколько частей.`);
@@ -78,18 +77,40 @@ export async function propsStage(ctx) {
     ]);
   }
 
+  job.segments = beat ? beat.segments : !chunks.length
+    ? []
+    : fileSegs
+      // своя озвучка: границы сцен — посередине пауз между абзацами, время слов — из таймингов сервиса
+      ? recordedSegments(chunks, fileSegs, lead, intro, duration)
+      : makeSegments(chunks, durs, lead, voiceDur, duration, words, intro);
+
   // 4. Музыка и адреса озвучки принадлежат задаче; общие public/music.* не удаляются.
   const serverUrl = `http://127.0.0.1:${PORT}`, mediaUrl = `${serverUrl}/job-media/${job.id}/`;
   let musicPath = "";
   let musicFile = "";
-  if (P.music) {
+  const scored = P.music === SCORE_TRACK;
+  if (scored) { musicFile = "music.wav"; musicPath = path.join(dir, musicFile); }
+  else if (P.music) {
     musicFile = "music" + path.extname(P.music).toLowerCase();
     musicPath = path.join(dir, musicFile);
     fs.copyFileSync(path.join(MUSIC, P.music), musicPath);
   }
-  const publicDir = preparePublic(dir, voicePath, musicPath, P.anime?.character.id, P.anime && Object.values(P.anime.character.moves || {}).map(m => m.file), P.chalkGym && Object.values(P.chalkGym.moves).map(m => m.file), P.coach?.style);
+  if (scored && P.tinyCinema) {
+    const seed = [...P.text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % 9973, hush = job.segments.length ? hushes(P.tinyCinema.shots, job.segments, duration) : [];
+    fs.writeFileSync(path.join(dir, "score.json"), JSON.stringify({ duration, bed: P.tinyCinema.bed, hush, seed }));
+    await run(job, process.execPath, [path.join(ROOT, "server", "cinema-score.mjs"), path.join(dir, "score.json"), musicPath]);
+    log(job, `🎼 ${P.tinyCinema.bed} music made for this film, silent ${hush.length} time(s)`);
+  } else if (scored) {
+    const segs = job.segments, starts = segs.map((g) => g.start);
+    const hits = (P.kutzergast?.hits ?? []).map(([i, phrase, occurrence]) => cueTime(segs[i], { phrase, occurrence }));
+    const spec = { duration, starts: starts.length ? [0, ...starts.slice(1)] : [0], words: P.muteVoice ? [] : segs.flatMap((g) => (g.words?.length ? g.words.map((w) => [w.start, w.end]) : [[g.start, g.end]])),
+      hits, seed: [...P.text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % 997 };
+    fs.writeFileSync(path.join(dir, "score.json"), JSON.stringify(spec));
+    await run(job, process.execPath, [path.join(ROOT, "server", P.theme === "atlastoons" ? "atlastoons-score.mjs" : "score.mjs"), path.join(dir, "score.json"), musicPath]);
+    log(job, "🎼 Original score composed for this video's cuts");
+  }
+  const publicDir = preparePublic(dir, voicePath, musicPath, P.coach?.style);
 
-  if (P.secondLook) stageStoryAssets(P.secondLook.art, publicDir);
   if (P.stickStory) stageStickAssets(P.stickStory.art, publicDir);
   if (P.whatIf) stageWhatIf(P.whatIf, publicDir);
   if (P.ifYou) stageIfYou(P.ifYou, publicDir);
@@ -98,21 +119,6 @@ export async function propsStage(ctx) {
 
   // 5. Props для Remotion
   const [width, height] = dims(P.format, P.quality);
-  job.segments = beat ? beat.segments : !chunks.length
-    ? []
-    : fileSegs
-      // своя озвучка: границы сцен — посередине пауз между абзацами, время слов — из таймингов сервиса
-      ? fileSegs.map((p, i) => {
-        const bound = (k) => lead + (fileSegs[k - 1].end + fileSegs[k].start) / 2;
-        const start = i === 0 ? intro : bound(i);
-        const end = i === fileSegs.length - 1 ? duration : bound(i + 1);
-        return {
-          text: chunks[i], start: +start.toFixed(2), end: +Math.max(start, end).toFixed(2),
-          ...(p.voices ? {voices:p.voices.map(t=>({...t,start:t.start+lead,end:t.end+lead}))} : {}),
-          words: p.words.map((w) => ({ w: w.w, start: +(lead + w.start).toFixed(3), end: +(lead + w.end).toFixed(3) })),
-        };
-      })
-      : makeSegments(chunks, durs, lead, voiceDur, duration, words, intro);
   const props = {
     durationInSeconds: duration,
     fps: P.fps,
@@ -132,15 +138,12 @@ export async function propsStage(ctx) {
     musicFile: musicFile ? mediaUrl + musicFile : "",
     musicVolume: P.musicVolume,
     theme: P.theme,
-    ...(P.chalkGym ? { chalkGym: P.chalkGym } : {}),
-    ...(P.secondLook ? { secondLook:P.secondLook } : {}),
     ...(P.stickStory ? { stickStory:P.stickStory } : {}),
     ...(P.whatIf?.board ? {whatIf:{assets:P.whatIf.assets,tracks:recordedTracks(P.whatIf.board,job.segments,P.fps)}} : {}),
     ...(P.chronicle ? { chronicle:P.chronicle } : {}),
     ...(P.gainScan ? { gainScan: beat ? { ...P.gainScan, beat: { ...P.gainScan.beat, bpm: beat.grid.bpm, unit: beat.unit, voiceAt: beat.voiceAt } } : P.gainScan } : {}),
     // A beat reel's soundtrack starts on its first downbeat and ducks under the closing line (the render mixes the same).
     ...(beat ? { musicStart: beat.musicStart, musicDuck: beat.voiceAt === null ? undefined : { at: beat.voiceAt, level: DUCK } } : {}),
-    ...(P.anime ? { anime: P.anime } : {}),
     ...(P.coach ? { coach: P.coach } : {}),
     niche: P.niche, // оформление ниши поверх paper (Stage берёт его сам)
     people: listPeople(),

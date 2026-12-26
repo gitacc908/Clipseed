@@ -1,0 +1,4 @@
+interface:
+  display_name: "Clipseed Story Loop"
+  short_description: "Give a Short a question, a clue and a visual payoff"
+  default_prompt: "Use $clipseed-story-loop to review my Short and give me a concise direction for the Clipseed writer."

@@ -14,16 +14,12 @@ const formFor = id => formOf(catalogStyle(id));
 let form = 'short';
 const drafts = {};
 function fresh(group = form) {
-  const style = catalogStyle(group === 'short' ? 'anime' : 'whatif') || options?.themes.find(s => formOf(s) === group);
+  const style = catalogStyle(group === 'short' ? 'gymmotion' : 'whatif') || options?.themes.find(s => formOf(s) === group);
   return {
     mode: 'auto',
     input: 'topic',
-    briefs: { topic: '', premise: '', script: '' },
-    theme: style?.id || 'anime',
-    cast: 'mira',
-    palette: 'amber',
-    camera: 'dynamic',
-    muscles: 'on',
+    briefs: { topic: '', script: '' },
+    theme: style?.id || 'gymmotion',
     cueText: '',
     plot: '',
     title: '',
@@ -62,7 +58,7 @@ let options,
 function lumeanVoiceName() {
   const style = Object.keys(lumeanByStyle).find((s) => lumeanByStyle[s] === draft.lumeanTemplate);
   if (style && lumeanVoices[style]) return lumeanVoices[style].name.split(' - ')[0];
-  return lumeanTemplates.find((t) => t.id === draft.lumeanTemplate)?.name || 'Lumean';
+  return lumeanTemplates.find((t) => t.id === draft.lumeanTemplate)?.name || catalogStyle(draft.theme)?.narrator?.name || 'Lumean';
 }
 let draft = fresh(),
   syncStylePicker,
@@ -78,8 +74,15 @@ function openDraft(group) {
   form = group;
   const saved = drafts[group] || read(draftKey(group), {});
   draft = { ...fresh(), ...saved };
-  if (!catalogStyle(draft.theme) || formFor(draft.theme) !== form) draft.theme = fresh().theme;
-  if (form === 'long' && draft.input === 'premise') draft.input = 'topic';
+  if (!catalogStyle(draft.theme) || formFor(draft.theme) !== form) {
+    draft.theme = fresh().theme;
+    if (!draft.musicPicked) draft.musicTrack = null;
+    draft.lumeanTemplate = '';
+  }
+  if (draft.input === 'premise') {
+    draft.input = 'topic';
+    draft.briefs.topic = draft.briefs.premise || draft.briefs.topic || '';
+  }
   if (draft.lumeanTemplate && ![...byId('lumeanTemplate').options].some(o => o.value === draft.lumeanTemplate))
     addOption('lumeanTemplate', draft.lumeanTemplate, 'Saved template');
   const track = options.defaultMusicByTheme[draft.theme] || '';
@@ -114,7 +117,6 @@ function syncForm() {
     b.setAttribute('aria-pressed', String(b.dataset.form === form));
     b.disabled = !options.themes.some(s => formOf(s) === b.dataset.form);
   }
-  document.querySelector('[data-input="premise"]').hidden = long;
   document.querySelector('[data-dialog="titleDialog"]').hidden = long;
   byId('newHeading').textContent = long ? 'Start a new video?' : 'Start a new reel?';
   byId('confirmNew').textContent = long ? 'New video' : 'New reel';
@@ -123,9 +125,9 @@ function syncForm() {
   byId('whatIfCheck').hidden=draft.theme!=='whatif';
   byId('fps').disabled = !!style.fps;
   byId('durationSeconds').min = style.minSeconds ?? 3;
+  if (style.fps) draft.fps = String(style.fps);
+  if (long || style.id === 'flatscience') draft.format = style.format;
   if (!long) return;
-  draft.format = style.format;
-  draft.fps = String(style.fps || draft.fps);
   const manual = draft.durationMode === 'manual';
   const seconds = manual ? Number(draft.durationSeconds) : style.defaultSeconds;
   const length = byId('targetLength');
@@ -144,10 +146,6 @@ function syncForm() {
     : seconds > 360 ? 'Chapter outline' : 'Continuous story';
 }
 const fields = [
-  'cast',
-  'palette',
-  'camera',
-  'muscles',
   'cueText',
   'plot',
   'title',
@@ -167,10 +165,9 @@ const fields = [
   'musicLevel',
   'effectsLevel',
 ];
-const labels = { topic: 'Topic prompt', premise: 'Story premise', script: 'Narration script' };
+const labels = { topic: 'Topic prompt', script: 'Narration script' };
 const placeholders = {
   topic: 'What should this reel teach or show?',
-  premise: 'Where does the story begin, and what feels out of place?',
   script: 'Paste the narration, with a blank line between passages.',
 };
 const languages = new Intl.DisplayNames(['en'], { type: 'language' });
@@ -179,10 +176,7 @@ const voiceLangs = 'ar da de el en es fi fr he hi it ja ko ms nl no pl pt ru sv 
 );
 const addOption = (id, value, label) => byId(id).add(new Option(label, value));
 const coachNames = { gymmotion: 'Dex', gymcomic: 'Coach Goro', stickstory: 'Daniel', chronicle: 'Storyteller' };
-const selectedName = () =>
-  draft.theme === 'anime'
-    ? options.animeCharacters.find((c) => c.id === draft.cast)?.name || 'Narrator'
-    : coachNames[draft.theme] || 'Narrator';
+const selectedName = () => coachNames[draft.theme] || 'Narrator';
 const selectedText = () => String(draft.briefs[draft.input] || '').trim();
 function payload() {
   const p = {
@@ -195,7 +189,7 @@ function payload() {
     idea: draft.mode === 'manual' ? draft.cueText : '',
     plot: draft.plot,
     plotMode: draft.plotMode,
-    format: form === 'long' ? catalogStyle(draft.theme).format : ['secondlook', 'gymmotion', 'gymcomic', 'stickstory'].includes(draft.theme) || /^gainscan\d?$/.test(draft.theme) ? '9:16' : draft.format,
+    format: catalogStyle(draft.theme).format || draft.format,
     quality: draft.quality,
     fps: Number(draft.fps),
     durationMode: draft.durationMode,
@@ -217,22 +211,12 @@ function payload() {
     sfx: Number(draft.effectsLevel) ? 'on' : 'off',
     sfxVolume: [1, 0.5, 1, 1.5][Number(draft.effectsLevel)],
   };
-  if (draft.theme === 'anime')
-    Object.assign(p, {
-      animeCharacter: draft.cast,
-      animePalette: draft.palette,
-      animeMotion: draft.camera,
-    });
-  if (draft.theme === 'chalkgym')
-    Object.assign(p, { gymMotion: draft.camera, gymAnatomy: draft.muscles });
   return p;
 }
 function sync() {
   if (!options || !syncStylePicker) return;
   syncForm();
-  const story = draft.theme === 'secondlook',
-    anime = draft.theme === 'anime',
-    p = payload();
+  const p = payload();
   for (const id of fields)
     if (byId(id).value !== String(draft[id] ?? '')) byId(id).value = draft[id] ?? '';
   const brief = draft.briefs[draft.input] || '';
@@ -251,11 +235,6 @@ function sync() {
       ? 'Direct the writer with your own shot and pacing notes'
       : 'AI-assisted writing, pacing and scene selection';
   byId('cueEdit').hidden = draft.mode !== 'manual';
-  byId('castField').hidden = !anime;
-  byId('paletteField').hidden = !anime;
-  byId('muscleField').hidden = draft.theme !== 'chalkgym';
-  byId('cameraField').hidden = !anime && draft.theme !== 'chalkgym';
-  byId('storyHint').hidden = !story;
   byId('voiceName').textContent =
     {
       chatterbox: selectedName(),
@@ -273,13 +252,10 @@ function sync() {
     eleven: 'Full Studio voice',
     silent: 'Music and sound effects only',
   }[draft.voiceMode];
-  const mira = anime && draft.cast === 'mira' && draft.voiceMode === 'chatterbox';
-  byId('avatar').src = mira
-    ? '/clipseed/mira-avatar.webp'
-    : draft.voiceMode === 'chatterbox'
+  byId('avatar').src = draft.voiceMode === 'chatterbox'
       ? '/examples/' + draft.theme + '.jpg'
       : '/clipseed/icon.png';
-  byId('lumeanOption').hidden = !draft.lumeanTemplate && !lumeanTemplates.length;
+  byId('lumeanOption').hidden = !draft.lumeanTemplate && !lumeanTemplates.length && draft.voiceMode !== 'lumean';
   byId('lumeanField').hidden = draft.voiceMode !== 'lumean';
   byId('elevenOption').hidden = !draft.elevenVoice;
   byId('fileOption').disabled = !draft.voiceAudio;
@@ -289,10 +265,8 @@ function sync() {
   byId('lumeanTemplate').value = draft.lumeanTemplate;
   byId('secondsField').hidden = draft.durationMode !== 'manual';
   if (options) byId('durationSeconds').max = options.maxSecondsByTheme?.[draft.theme] ?? options.maxSeconds;
-  byId('format').disabled = story || form === 'long';
-  if (story) byId('format').value = '9:16';
-  byId('framingNote').hidden = !story && form !== 'long';
-  byId('framingNote').textContent = story ? 'Clue & Choice renders in portrait.' : 'The style sets the frame and frame rate.';
+  byId('format').disabled = form === 'long' || draft.theme === 'flatscience';
+  byId('framingNote').hidden = form !== 'long';
   byId('langChip').textContent =
     (draft.sourceLanguage === 'auto' ? 'Auto' : languages.of(draft.sourceLanguage)) +
     (draft.outputLanguages.length ? ' +' + draft.outputLanguages.length : '');
@@ -341,12 +315,12 @@ function chooseStyle(style) {
   const levels = options.defaultMusicLevelByTheme || {};
   if (previous !== style && Number(draft.musicLevel) === (levels[previous] ?? 12)) draft.musicLevel = levels[style] ?? 12;
   if (previous !== style) styleVoice(previous);
-  if (form === 'long') {
-    if (draft.durationMode === 'auto') draft.durationSeconds = catalogStyle(style).defaultSeconds;
-    else draft.durationSeconds = Math.min(Number(draft.durationSeconds), options.maxSecondsByTheme?.[style] ?? options.maxSeconds);
+  if (style === 'flatscience' && previous !== style && draft.quality === '720') draft.quality = '1080';
+  if (form === 'long' || style === 'flatscience') {
+    const { defaultSeconds, minSeconds = 3 } = catalogStyle(style);
+    if (draft.durationMode === 'auto') draft.durationSeconds = defaultSeconds;
+    else draft.durationSeconds = Math.max(minSeconds, Math.min(Number(draft.durationSeconds), options.maxSecondsByTheme?.[style] ?? options.maxSeconds));
   }
-  if (draft.input === 'premise' && style !== 'secondlook') draft.input = 'topic';
-  if (draft.input === 'topic' && style === 'secondlook') draft.input = 'premise';
   stylePreview(style, true);
   view('preview', false);
   persist();
@@ -354,9 +328,6 @@ function chooseStyle(style) {
   if (previous !== style) checkStyleNeeds(style, draft.voiceMode);
 }
 function chooseInput(type) {
-  if (type === 'premise' && form !== 'short') return;
-  if (type === 'premise' && draft.theme !== 'secondlook') chooseStyle('secondlook');
-  if (type === 'topic' && draft.theme === 'secondlook') chooseStyle('anime');
   draft.input = type;
   persist();
   sync();
@@ -369,7 +340,6 @@ function switchMode(mode) {
   if (mode === 'manual') byId('cuesDialog').showModal();
 }
 function initOptions() {
-  options.animeCharacters.forEach((c) => addOption('cast', c.id, c.name));
   options.voices.forEach((v) => addOption('edgeVoice', v.id, v.id));
   addOption('musicTrack', '', 'No music');
   options.music.forEach((file) => addOption('musicTrack', file, file.replace(/\.[^.]+$/, '')));
@@ -396,16 +366,7 @@ function toStudio() {
     text,
     code: scene?.code || '',
     plot: draft.plot || scene?.plot || '',
-    secondLookSource: scene || draft.input === 'script' ? 'script' : 'premise',
-    secondLookTopic: draft.input === 'premise' ? p.text : '',
-    animeTopic: draft.input === 'topic' && draft.theme === 'anime' ? p.text : '',
-    gymTopic: draft.input === 'topic' && draft.theme === 'chalkgym' ? p.text : '',
-    longTopic: form === 'long' && draft.input === 'topic' ? p.text : '',
-    animeCharacter: draft.cast,
-    animePalette: draft.palette,
-    animeMotion: draft.camera,
-    gymMotion: draft.camera,
-    gymAnatomy: draft.muscles,
+    longTopic: p.fromTopic ? p.text : '',
     languageSource: 'generate',
     voice: draft.edgeVoice,
     customVoice: draft.customVoice,
@@ -457,20 +418,11 @@ function fromStudio() {
   if (!p || !options.themes.some(style => style.id === p.theme)) return;
   if (formFor(p.theme) !== form) openDraft(formFor(p.theme));
   draft.theme = p.theme;
-  const story = p.theme === 'secondlook';
-  const studioTopic = form === 'long' ? p.longTopic : story ? p.secondLookTopic : p.theme === 'anime' ? p.animeTopic : p.gymTopic;
   const sameBrief = handoff.theme === p.theme &&
-    handoff.text === p.text && handoff.topic === studioTopic &&
-    (!story || (p.secondLookSource === 'premise') === (handoff.input === 'premise' && !handoff.generated));
+    handoff.text === p.text && handoff.topic === p.longTopic;
   if (!sameBrief && !(handoff.generated && handoff.generated === p.text && handoff.theme === p.theme)) {
-    draft.input =
-      story && p.secondLookSource === 'premise' ? 'premise' : p.text || story ? 'script' : 'topic';
-    draft.briefs[draft.input] =
-      draft.input === 'script'
-        ? p.text || ''
-        : draft.input === 'premise'
-          ? p.secondLookTopic || ''
-          : studioTopic || '';
+    draft.input = p.text ? 'script' : 'topic';
+    draft.briefs[draft.input] = p.text || p.longTopic || '';
   }
   for (const id of [
     'title',
@@ -497,10 +449,6 @@ function fromStudio() {
     )
       draft[id] = p[id];
   for (const [field, old] of Object.entries({
-    cast: 'animeCharacter',
-    palette: 'animePalette',
-    camera: p.theme === 'chalkgym' ? 'gymMotion' : 'animeMotion',
-    muscles: 'gymAnatomy',
     musicTrack: 'music',
     musicLevel: 'musicVolume',
     edgeVoice: 'voice',
@@ -740,7 +688,7 @@ byId('writePlot').onclick = async () => {
   const p = payload(),
     original = draft.plot;
   if (!p.text) {
-    byId('plotStatus').textContent = 'Add a topic, premise or script first.';
+    byId('plotStatus').textContent = 'Add a topic or script first.';
     return;
   }
   plotPending = true;
@@ -781,7 +729,7 @@ byId('make').onclick = async () => {
   if (!selectedText()) {
     pane('create');
     byId('brief').focus();
-    notify(form === 'long' ? 'Add a topic or script to make a video.' : 'Add a topic, premise or script to make a video.');
+    notify('Add a topic or script to make a video.');
     return;
   }
   if (draft.voiceMode === 'file' && draft.input !== 'script') {
@@ -804,10 +752,17 @@ byId('make').onclick = async () => {
  * stays, except that a style's default voice follows the style when the style changes.
  */
 function styleVoice(previous) {
-  const voice = lumeanByStyle[draft.theme];
-  if (!voice) return;
+  const voice = lumeanByStyle[draft.theme], always = catalogStyle(draft.theme)?.narrator?.provider === 'lumean';
+  // A style narrated by Lumean switches to it from any other voice service. A chosen Lumean voice, an own recording or no
+  // voice stays. Without a key the choice still shows Lumean, and the setup notice says what is missing.
+  const move = always && !['lumean', 'silent', 'file'].includes(draft.voiceMode);
+  if (!voice) {
+    if (move) draft.voiceMode = 'lumean';
+    else if (!always && draft.voiceMode === 'lumean' && !draft.lumeanTemplate && previous !== draft.theme) draft.voiceMode = 'chatterbox';
+    return;
+  }
   const followed = draft.voiceMode === 'lumean' && (!draft.lumeanTemplate || draft.lumeanTemplate === lumeanByStyle[previous]);
-  if (!draft.voicePicked || followed) {
+  if (!draft.voicePicked || followed || move) {
     draft.voiceMode = 'lumean';
     draft.lumeanTemplate = voice;
   }
@@ -851,6 +806,10 @@ async function init() {
   loadExports().catch((error) => notify(error.message));
   providerStatus();
   loadLumean().catch((error) => notify('Lumean: ' + error.message));
+  // A Lumean key saved in the voice dialog brings the style voices with it.
+  byId('toolsDialog').addEventListener('close', () => {
+    if (byId('toolsDialog').dataset.tool === 'audio' && !lumeanTemplates.length) loadLumean().catch(() => {});
+  });
 }
 window.addEventListener('pageshow', (e) => {
   if (e.persisted && initialized) {

@@ -25,7 +25,7 @@ export function mediaPath(id, name) {
     return file;
   } catch { return null; }
 }
-export function preparePublic(dir, voicePath, musicPath, animeCharacter, moveFiles, gymFiles, coachStyle) {
+export function preparePublic(dir, voicePath, musicPath, coachStyle) {
   const target = path.join(dir, "public"); fs.mkdirSync(target);
   const link = (source, dest) => {
     try { fs.linkSync(source, dest); }
@@ -35,21 +35,10 @@ export function preparePublic(dir, voicePath, musicPath, animeCharacter, moveFil
     for (const item of fs.readdirSync(source, { withFileTypes: true })) {
       if (item.name.startsWith(".") || (source === PUBLIC && /^(voiceover\.mp3|music\.)/i.test(item.name))) continue;
       // The standalone Studio preview holds its own copy. Each render snapshots its selected story art.
-      if (source === PUBLIC && ["secondlook","secondlook-preview.json","stickstory","chronicle","whatif","whatif-preview.json","ifyou","gainscan"].includes(item.name)) continue;
-      if (source === PUBLIC && item.name === "chalkgym" && !gymFiles) continue;
+      if (source === PUBLIC && ["stickstory","chronicle","whatif","whatif-preview.json","ifyou","gainscan"].includes(item.name)) continue;
       // Gym Motion and Gym Comic coach art goes only to renders of its own style.
       if (source === PUBLIC && ["gymmotion", "gymcomic"].includes(item.name) && item.name !== coachStyle) continue;
-      if (gymFiles && item.isDirectory()) {
-        const relative = path.relative(path.join(PUBLIC, "chalkgym"), path.join(source, item.name)).split(path.sep).join("/");
-        if ((relative === "moves" || relative.startsWith("moves/")) && !gymFiles.some(f => f.startsWith(relative + "/"))) continue;
-      }
-      if (source === PUBLIC && item.name === "anime" && !animeCharacter) continue;
-      if (source === path.join(PUBLIC, "anime") && item.name !== animeCharacter) continue;
       const a = path.join(source, item.name), b = path.join(dest, item.name);
-      if (moveFiles && animeCharacter && item.isDirectory()) {
-        const relative = path.relative(path.join(PUBLIC, "anime", animeCharacter), a).split(path.sep).join("/");
-        if ((relative === "moves" || relative.startsWith("moves/")) && !moveFiles.some(file => file.startsWith(relative + "/"))) continue;
-      }
       if (item.isDirectory()) { fs.mkdirSync(b); copy(a, b); }
       else if (item.isFile()) link(a, b);
     }
@@ -70,14 +59,6 @@ export function syncStudioPreview(ctx) {
   // Только снимок успешной задачи. Сам рендер никогда не читает эти совместимые копии.
   atomicCopy(ctx.voicePath, path.join(root, "public", "voiceover.mp3"));
   if (ctx.musicPath) atomicCopy(ctx.musicPath, path.join(root, "public", path.basename(ctx.musicPath)));
-  const storyPreview = path.join(root,"public","secondlook-preview.json");
-  if (ctx.P?.secondLook) {
-    for (const {file} of Object.values(ctx.P.secondLook.art))
-      atomicCopy(path.join(ctx.publicDir,file),path.join(root,"public",file));
-    atomicCopy(ctx.propsPath,storyPreview);
-  } else {
-    fs.rmSync(storyPreview,{force:true});
-  }
   const whatIfPreview = path.join(root, "public", "whatif-preview.json");
   if (ctx.P?.whatIf) {
     for (const name of whatIfFiles(ctx.P.whatIf)) {

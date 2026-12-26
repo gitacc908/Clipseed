@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" fill="none">
+  <defs>
+    <linearGradient id="space" x2=".9" y2="1">
+      <stop stop-color="#102142"/><stop offset="1" stop-color="#313373"/>
+    </linearGradient>
+    <linearGradient id="planet" x1=".2" y1=".1" x2=".95" y2=".8">
+      <stop stop-color="#77f3da"/><stop offset=".55" stop-color="#26b4db"/><stop offset="1" stop-color="#5451bc"/>
+    </linearGradient>
+    <pattern id="stars" width="117" height="79" patternUnits="userSpaceOnUse">
+      <path stroke="#cbe5ff" stroke-width="2" stroke-linecap="round" d="M35 19h.1M75 10h.1M91 45h.1M13 47h.1M55 65h.1"/>
+    </pattern>
+  </defs>
+  <path fill="url(#space)" d="M0 0h320v180H0z"/>
+  <path fill="url(#stars)" opacity=".65" d="M0 0h320v180H0z"/>
+  <circle cx="78" cy="45" r="8" fill="#fd997d"/>
+  <circle cx="251" cy="127" r="5" fill="#7f83e7"/>
+  <path d="M232 29v14m-7-7h14M71 129v10m-5-5h10" stroke="#ffe8af" stroke-width="3" stroke-linecap="round"/>
+  <g transform="rotate(-22 160 90)">
+    <ellipse cx="160" cy="90" rx="88" ry="18" stroke="#fdac69" stroke-width="8"/>
+    <circle cx="160" cy="90" r="48" fill="url(#planet)"/>
+    <path d="M120 70h45m-14-12h28m-45 24h31m21 0h18" stroke="#b7ffeb" stroke-width="8" opacity=".35" stroke-linecap="round"/>
+    <path d="M72 90a88 18 0 0 0 176 0" stroke="#ffcc79" stroke-width="8"/>
+  </g>
+</svg>
