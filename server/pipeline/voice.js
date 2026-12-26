@@ -1,3 +1,4 @@
+import { selectPerformance } from "./whatif-dialogue.js";
 // Этап «голос»: код сцены от ИИ (запись и проверка до рендера) и озвучка — каждый абзац отдельно,
 // голосом студии (edge-tts, с кэшем по тексту) или своя озвучка из загруженного файла с таймингами.
 import fs from "fs";
@@ -60,17 +61,23 @@ export async function voiceStage(ctx) {
   // сервис: весь текст одной озвучкой (кэш по тексту и голосу) → файл + тайминги слов → дальше как «своя озвучка»
   if (V && P.voiceMode !== "file") {
     setStage(job, `Озвучка ${V.name}`, 1);
-    const r = await V.file(lumeanText(spoken.map(stripMarks)), V.v1, (l) => log(job, l), () => !!(job.cancelled || job.timedOut), { signal: job.controller.signal });
+    const record = (retakes=[],audition=false) => V.file(lumeanText(spoken.map(stripMarks)), V.v1, (l) => log(job, l), () => !!(job.cancelled || job.timedOut), { signal: job.controller.signal, retakes,audition });
+    let r = await record();
+    if (r.turns && P.whatIf?.assets?.production === "ensemble") {
+      const selected = await selectPerformance(job,dir,spoken,r,record,V.v1);
+      r=selected.take;
+      ctx.directedSegments=selected.segments;
+    }
     Object.assign(P, { voiceMode: "file", voiceAudio: r.audio, voiceTiming: r.timing || "" });
   }
   const voice = !spoken.length ? { durs: [], words: [], voiceDur: 0, fileSegs: null }
-    : P.voiceMode === "file" ? await fileVoice(job, P, spoken, voicePath, Boolean(V), spokenText)
+    : P.voiceMode === "file" ? await fileVoice(job, P, spoken, voicePath, Boolean(V), spokenText,ctx.directedSegments)
     : await studioVoice(job, P, spoken, dir, voicePath);
   Object.assign(ctx, { chunks, ...voice });
 }
 
 /** Своя озвучка: абзацы части ищутся в общей озвучке по таймингам слов (нет файла таймингов — распознаются), отрезок вырезается. */
-async function fileVoice(job, P, chunks, voicePath, generatedForTheseChunks, text = P.text) {
+async function fileVoice(job, P, chunks, voicePath, generatedForTheseChunks, text = P.text, directed) {
   if (!P.voiceTiming) {
     setStage(job, "Своя озвучка: распознаю тайминги слов", 2);
     P.voiceTiming = await ensureTiming(P.voiceAudio, stripMarks(text), job, (l) => log(job, "🎧 " + l));
@@ -78,7 +85,7 @@ async function fileVoice(job, P, chunks, voicePath, generatedForTheseChunks, tex
   setStage(job, "Своя озвучка: поиск абзацев", 2);
   const all = readTimingWords(path.join(VOICE_UPLOADS, P.voiceTiming));
   let found;
-  try { found = alignParagraphs(chunks.map(stripMarks), all); }
+  try { found = directed ?? alignParagraphs(chunks.map(stripMarks), all); }
   catch (e) { throw new Error("Своя озвучка: " + e.message); }
   const src = path.join(VOICE_UPLOADS, P.voiceAudio);
   const total = await audioDuration(src);
@@ -94,9 +101,9 @@ async function fileVoice(job, P, chunks, voicePath, generatedForTheseChunks, tex
   await run(job, "ffmpeg", ["-y", "-ss", c0.toFixed(3), "-to", c1.toFixed(3), "-i", src, "-c:a", "libmp3lame", "-b:a", "192k", voicePath]);
   const voiceDur = await audioDuration(voicePath);
   // абзацы части с таймингами от начала вырезанного отрезка
-  const fileSegs = found.map((p) => ({ start: p.start - c0, end: p.end - c0, words: p.words.map((w) => ({ w: w.w, start: w.start - c0, end: w.end - c0 })), skipped: p.skipped }));
+  const fileSegs = found.map((p) => ({ start: p.start - c0, end: p.end - c0, ...(p.voices?{voices:p.voices.map(t=>({...t,start:t.start-c0,end:t.end-c0}))}:{}), words: p.words.map((w) => ({ w: w.w, start: w.start - c0, end: w.end - c0 })), skipped: p.skipped }));
   const isPart = c0 > 1 || c1 < total - 1;
-  log(job, `🎙 Своя озвучка: ${isPart ? `часть ${mmss(c0)}–${mmss(c1)} из ${mmss(total)}` : `весь файл (${mmss(total)})`}, абзацев ${found.length}, совпадение слов ${Math.round((voiced.reduce((a, p) => a + p.match, 0) / voiced.length) * 100)}%`);
+  log(job, `🎙 Своя озвучка: ${isPart ? `часть ${mmss(c0)}–${mmss(c1)} из ${mmss(total)}` : `весь файл (${mmss(total)})`}, абзацев ${found.length}, совпадение слов ${Math.round((voiced.reduce((a, p) => a + (p.match??1), 0) / voiced.length) * 100)}%`);
   const skipped = found.map((p, i) => (p.skipped ? i + 1 : 0)).filter(Boolean);
   if (skipped.length) {
     const note = `Своя озвучка: абзацы ${skipped.join(", ")} не озвучены (заголовки/пометки?) — их сцены нулевой длины. Удали их из текста и попроси ИИ убрать их сцены.`;

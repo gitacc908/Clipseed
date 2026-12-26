@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { LabHeader, t } from "./chrome";
+import { WhatIfReview, type ReviewHandle } from "./WhatIfReview";
 import type { BaseProps } from "../types";
 import { GAINSCAN_TITLES, type GainScanStyle } from "../gainscan/family";
 
@@ -44,13 +45,16 @@ export function BoardReel({ source, initialTime, reels }: { source: BoardSource;
   const { props, shots } = source;
   const video = useRef<HTMLVideoElement>(null);
   const [time, setTime] = useState(initialTime);
+  const review = useRef<ReviewHandle>(null);
+  const rehearse = source.style === "whatif" && shots[0]?.production === "ensemble" && !!props.whatIf;
   const starts = props.segments.map((s) => s.start);
   let active = 0;
   starts.forEach((s, i) => { if (time >= s) active = i; });
-  const select = (i: number) => {
+  const select = (seconds: number) => {
+    if (review.current) return review.current.seek(seconds);
     if (!video.current) return;
-    video.current.currentTime = starts[i];
-    setTime(starts[i]);
+    video.current.currentTime = seconds;
+    setTime(seconds);
   };
   return (
     <>
@@ -69,24 +73,24 @@ export function BoardReel({ source, initialTime, reels }: { source: BoardSource;
           </label>
         </div>
         <div className="story-workbench" data-style={source.style}>
+          {rehearse ? <WhatIfReview key={source.jobId} ref={review} source={source} initialTime={initialTime} active={active} onTime={setTime} /> :
           <video ref={video} controls playsInline preload="metadata" src={source.originalUrl}
             onLoadedMetadata={(e) => { e.currentTarget.currentTime = initialTime; }}
-            onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} />
+            onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} />}
           <section className="story-passages" aria-label={t("Storyboard")}>
             {props.segments.map((segment, i) => {
               const shot = shots[i] ? summary(shots[i]) : null;
               return (
                 <article key={i}>
-                  <button aria-current={active === i ? "step" : undefined} onClick={() => select(i)}>
+                  <button aria-current={active === i ? "step" : undefined} onClick={() => select(starts[i])}>
                     {i + 1} · {shot?.type ?? "—"} · {segment.start.toFixed(2)}s
                   </button>
                   <p>{segment.text}</p>
                   {props.whatIf && <div className="view-links">{props.whatIf.tracks.views.filter(v=>v.passage===i).map(v=>
                     <button key={v.event+v.frame+v.angle} onClick={()=>{
                       const seconds=(v.frame+0.25)/props.fps;
-                      if(video.current)video.current.currentTime=seconds;
-                      setTime(seconds);
-                    }}>{v.floorDetail?"wheels":v.angle} · {v.frame}</button>)}</div>}
+                      select(seconds);
+                    }}>{"floorDetail" in v&&v.floorDetail?"wheels":v.angle} · {v.frame}</button>)}</div>}
 
                   {shot && <small>{[shot.art && "Art: " + shot.art, ...shot.words, shot.cue && `Reveal on “${shot.cue}”`].filter(Boolean).join(" · ")}</small>}
                 </article>

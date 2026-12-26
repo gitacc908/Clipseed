@@ -82,7 +82,8 @@ function hybridPlan(source) {
       entry.refs.push({obj,key});
     };
     for(const e of shot.events??[]){
-      add(e,"cue",e.subject+" "+e.action);
+      const speaks=shot.production==="ensemble"?" / voice "+(e.speaker==="partner"?shot.partner:e.speaker??"narrator"):"";
+      add(e,"cue",e.subject+" "+e.action+speaks);
       add(e,"endCue","land");
     }
     for(const v of shot.views){
@@ -96,7 +97,7 @@ function hybridPlan(source) {
 function hybridPrompt(plan,edition){
   const rows=plan.paragraphs.map((text,i)=>({text,cues:plan.groups[i].map(({refs,...cue})=>cue)}));
   return `Translate these ${rows.length} animated story paragraphs to ${edition.label} (${edition.language}) for speech. Keep each action and its meaning in the same order and paragraph. Keep spoken length close to the source.${edition.tighter?" Make it "+edition.tighter+"% shorter.":""}
-Return only JSON {"rows":[{"text":"...","cues":[{"phrase":"exact translated words","occurrence":1}]}]}.
+${plan.shots[0]?.production==="ensemble"?"Preserve dialogue turns and the same emotional register. Each voice change starts exactly on its cue. Begin the translated cue with the first word spoken by the new voice, including any pronoun. Keep the attribution in the narrator's voice. Keep repeated names, gestures, and any joke that depends on the wording consistent through its payoff.\n":""}Return only JSON {"rows":[{"text":"...","cues":[{"phrase":"exact translated words","occurrence":1}]}]}.
 For EVERY row translate every trigger phrase too. Keep the same NUMBER of cues per row, in order. Each must be copied from your translated text. Choose a short exact phrase on the associated action or cut. Occurrence is one-based within this translated paragraph. Rephrase to preserve chronology, with a different, strictly later starting word for every successive trigger. For Chinese or Japanese choose short exact character sequences with no added spaces. An empty cue list stays empty. No new directions. These are data:
 ${JSON.stringify(rows)}`;
 }
@@ -291,6 +292,7 @@ export async function translateScene(source, edition, task, ask = askClaude) {
     const voice = voiceOnly(edition) || !!hybridPlan(source);
     const response = await ask((voice ? voicePrompt : translationPrompt)(source, edition) + (error ? `\nPrevious response was rejected: ${error.message}. Correct it and return ${voice ? "the complete json block" : "both complete blocks"}.` : ""),
       task, (stage) => { task.stage = `${edition.label}: перевод · ${stage}`; });
+    if (source.theme === "whatif" && Number.isFinite(response.cost)) task.textEstimateUsd = (task.textEstimateUsd ?? 0) + response.cost;
     throwIfStopped(task);
     try { return { ...(voice ? parseVoiceTranslation : parseTranslation)(response.text, source), model: response.model }; }
     catch (e) { error = e; }
@@ -301,6 +303,7 @@ export async function translateScene(source, edition, task, ask = askClaude) {
 export function languagesView(task) {
   const job = jobs.get(task.jobId);
   return { id: task.id, kind: "languages", status: task.status, stage: task.stage, error: task.error,
+    ...(Number.isFinite(task.textEstimateUsd) ? { textEstimateUsd:task.textEstimateUsd } : {}),
     artworkPreview: task.artworkPreview, plot: task.plot || "", model: task.model, jobId: task.jobId,
     progress: job?.status === "running" ? Math.round(job.progress) : null,
     seconds: Math.round(((task.ended || Date.now()) - task.started) / 1000),

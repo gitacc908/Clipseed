@@ -1,3 +1,4 @@
+import {checkMovie} from "./whatif-proof.js";
 // Этап «проверки»: скриншоты и контактный лист для ИИ, замечания по готовому видео (пустые и застывшие кадры,
 // ужатый текст, нет клипартов), сведения о сборке для склейки и адрес ролика.
 import fs from "fs";
@@ -105,7 +106,7 @@ export async function checksStage(ctx) {
   try {
     // начала сцен — из меток [SHOT] рендера (время сцены + пауза перед голосом); нет меток — склейки по смене картинки
     // (a beat reel's voice starts on its end card, so its shot marks are already in reel time)
-    const starts = [...(job.shotStarts ?? [])].map((t) => t + (ctx.beat ? 0 : delayMs / 1000));
+    const starts = [...(job.shotStarts ?? [])].map((t) => t + (ctx.beat || P.whatIf?.assets?.production==="ensemble" ? 0 : delayMs / 1000));
     const times = starts.length >= 2 ? timesFromCuts(starts, duration) : await sceneTimes(job, out, duration);
     job.sheets = await metrics.measure(job, "sheets", () => sheetsAt(job, out, times), { parent: "checks" });
     job.sheetUrl = job.sheets[0];
@@ -171,6 +172,15 @@ export async function checksStage(ctx) {
     }
   }
 
+  if(P.whatIf?.assets?.production==="ensemble"){
+    try {
+      await metrics.measure(job,"whatif-film",()=>checkMovie(ctx),{parent:"checks"});
+    } catch (e){
+      throwIfStopped(job);
+      const note="What If · encoded action check unavailable: "+e.message;
+      (job.warnings??=[]).push(note);log(job,note);
+    }
+  }
   throwIfStopped(job);
   ctx.renderMeta = {
     jobId: job.id, artMode: P.artMode, theme: P.theme, fps: P.fps, width, height, duration: totalFrames / P.fps,

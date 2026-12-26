@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clipseed · Silent screening</title>
+<style>
+*{box-sizing:border-box}body{background:#111420;color:#edf1ff;font:16px/1.5 system-ui,sans-serif;margin:0}
+main{width:min(95%,60rem);margin:2rem auto}header{display:flex;align-items:center;justify-content:space-between}
+small{letter-spacing:.14em;font-size:.7rem;color:#7ce7cb;font-weight:750}h1{font-size:clamp(1.5rem,5vw,2.6rem);letter-spacing:-.045em;margin:.6rem 0 0}
+p,summary{color:#b8c0d6}video{width:100%;display:block;max-height:70vh;background:#080a11}
+button,textarea{font:inherit;border-radius:.4rem;border:none;padding:.7rem 1.2rem}
+button{background:#7ce7cb;color:#0e221f;font-weight:680;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,textarea:focus-visible{outline:3px solid #ffca75}
+label{display:block;margin-bottom:1.1rem;font-size:1.05rem}
+textarea{display:block;width:100%;margin-top:.45rem;background:#232a40;color:white;resize:vertical}
+section,form{padding:1rem 0}details{margin:1.6rem 0;border-top:1px solid #32384d;padding-top:1rem}
+summary{cursor:pointer}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}strong{color:#f9cf85}#operator button{background:#c7d2e9}
+</style>
+<main>
+<header><small>CLIPSEED &nbsp; / &nbsp; FIRST LOOK</small><span id="number"></span></header>
+<section id="watch">
+<h1>Watch once without sound.</h1>
+<p>When the film ends, tell us what you saw. Your answers stay in this browser.</p>
+<video src="./silent-rescue.mp4" muted playsinline preload="auto" aria-label="Short silent film"></video>
+<section><button id="start">Play film</button></section>
+</section>
+<form hidden autocomplete="off">
+<h1>In your own words</h1>
+<p>It’s fine to say you couldn’t tell. Leave out names and other personal details.</p>
+<label>What went wrong?<textarea required maxlength="1000" name="problem"></textarea></label>
+<label>What changed that?<textarea required maxlength="1000" name="solution"></textarea></label>
+<label>What did you see that told you how it ended?<textarea required maxlength="1000" name="evidence"></textarea></label>
+<button>Save response</button>
+</form>
+<section id="thanks" hidden>
+<h1>Thank you.</h1>
+<p>Hand the screen back to the person running the test.</p>
+<button id="next">Next viewer</button>
+</section>
+<details id="operator" hidden>
+<summary>Facilitator</summary>
+<p>Use five first-time viewers. Keep the film and its title out of sight until each person's turn. Give no hints. Look for three ideas in each account. The wheel slips and the car goes back. A suitcase holds the brake down so the wheel can turn. The car moves forward and docks. Accept equivalent descriptions. The target is four complete accounts out of five.</p>
+<pre></pre>
+<button id="save">Download anonymous answers</button>
+</details>
+</main>
+<script>
+const get=q=>document.querySelector(q), movie=get("video"), form=get("form");
+const storageKey="whatif.first-look."+location.pathname+"."+movie.src.split("/").at(-1)+"."+document.documentElement.dataset.edition;
+let answers=[];
+try{answers=JSON.parse(localStorage.getItem(storageKey)||"[]")}catch{}
+function show(){
+ get("#number").textContent=answers.length<5?"Viewer "+(answers.length+1)+" / 5":"5 responses saved";
+ get("#watch").hidden=answers.length>=5;
+ form.hidden=true;
+ get("#thanks").hidden=answers.length<5;
+ get("#next").hidden=answers.length>=5;
+ get("#operator").hidden=answers.length<5;
+ get("pre").textContent=answers.map((a,i)=>"Viewer "+(i+1)+"\n"+Object.values(a).join("\n")).join("\n\n");
+ get("#start").disabled=false;
+ movie.currentTime=0;
+}
+get("#start").onclick=async function(){
+ this.disabled=true;
+ try{await movie.play()}catch{this.disabled=false;this.textContent="Retry playback"}
+};
+movie.onended=()=>{get("#watch").hidden=true;form.hidden=false;form.querySelector("textarea").focus()};
+form.onsubmit=e=>{
+ e.preventDefault();
+ let data=Object.fromEntries(new FormData(form));
+ for(const [name,value] of Object.entries(data))if(!value.trim()){form.elements[name].focus();return}
+ if(answers.length>=5)return;
+ answers.push(data);
+ try{localStorage.setItem(storageKey,JSON.stringify(answers))}catch{
+ get("#number").textContent="Keep this page open to retain the answers."
+ }
+ form.reset();form.hidden=true;get("#thanks").hidden=false;
+ if(answers.length===5)show();
+};
+get("#next").onclick=show;
+get("#save").onclick=()=>{
+ const a=document.createElement("a"),url=URL.createObjectURL(new Blob([JSON.stringify(answers,null,2)],{type:"application/json"}));
+ a.href=url;a.download="first-look.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+show();
+</script>
+</html>

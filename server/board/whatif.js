@@ -1,3 +1,5 @@
+import {directEnsemble, ensemblePrompt} from "./whatif-direction.js";
+import { validateEnsemble } from "./whatif-ensemble.js";
 import { validateHotel } from "./whatif-hotel.js";
 import { askClaude } from "../claude.js";
 import { throwIfStopped } from "../operation.js";
@@ -9,6 +11,16 @@ import { artworkCheckpoint } from "../artwork-review.js";
 import { advance, emotions, initialWorld } from "./whatif-state.js";
 import { angles as cameras, hallAngles, finishes } from "../../shared/whatif.ts";
 
+// Keep the calibrated refrigerator and levitation choreography available for
+// new kitchen stories too. Serialized boards select their own player.
+export function ensembleStory(params){
+ if(params.theme!=="whatif")return false;
+ const topic=params.artTopic||params.text;
+ const fridge=/\b(?:fridge|refrigerator|nevera|réfrigérateur|kühlschrank)\b|холодильник|冰箱/iu;
+ const flight=/\b(?:levitat\w*|float(?:s|ed|ing)?|hover(?:s|ed|ing)?)\b|левитац|парящ/iu;
+ const luggage=/\b(?:suitcase|case|luggage|valise|maleta)\b|чемодан/iu;
+ return !(fridge.test(topic)||luggage.test(topic)&&flight.test(topic));
+}
 const actions = ["idle", "talk", "think", "point", "startle", "pull", "lift", "run"];
 const angles = ["wide", "medium", "face", "grip", "feet", "object"];
 export const whatIfCode = (shots) => `import type { FC } from "react";
@@ -24,6 +36,7 @@ export function whatIfPrompt(
   world = initialWorld(),
   offset = 0,
 ) {
+  if(ensembleStory(params))return ensemblePrompt(params,lines);
   const { ids, ...state } = world;
   return `Direct an original animated What If comedy. Return JSON only, exactly ${lines.length} passages.
 {"shots":[{"version":2,"place":"kitchen","events":[{"id":"p${offset + 1}a","action":"look","subject":"hero","target":"fridge","cue":{"phrase":"the fridge","occurrence":1},"complete":"looking","emotion":"curious"}],"views":[{"event":"p${offset + 1}a","angle":"wide"}]}]}
@@ -48,6 +61,7 @@ export function parseWhatIf(answer, lines, previous) {
 export function validateWhatIf(shots, lines, previous, direct = true) {
   if (!Array.isArray(shots) || shots.length !== lines.length)
     throw Error("Supply one shot per narration passage.");
+  if(shots.some(s=>s?.production==="ensemble"))return validateEnsemble(shots,lines);
   if (shots.some((s) => s?.production === "clifftop")) return validateHotel(shots, lines);
   if (shots.some((s) => s?.version !== undefined)) {
     if (!shots.every((s) => s?.version === 2)) throw Error("Unknown or mixed What If versions.");
@@ -89,6 +103,10 @@ export function validateWhatIf(shots, lines, previous, direct = true) {
 export async function writeWhatIf(params, task, onStage = () => {}, ask = askClaude, draw = whatIfArt) {
   const lines = splitText(params.text, true),
     board = [];
+  if(ensembleStory(params)){
+    const result=await directEnsemble(params,lines,task,onStage,ask);
+    return {...result,code:whatIfCode(result.shots)};
+  }
   let world = initialWorld();
   let model,
     cost = 0,

@@ -68,8 +68,11 @@ PICTURES. Each paragraph is one place and one stretch of time, 15 to 35 words. N
 const ifYouEdit = `Read it aloud once as a viewer who may leave at any second. Split every sentence over 14 words. Cut any sentence that explains a feeling the action already showed, and any joke that needs a second sentence to work. Check the chain: each event must happen because of the one before. Check who knows the secret, who holds which object, how many days have passed. Make sure the opening states the premise, the friend's loss is caused by your lie, the small kindness is an action and not a speech, an early joke returns changed, and the last line is one short question. Keep second person, present tense and the deadpan tone.`;
 const guideOf = params => isIfYou(params) ? ifYouGuide : fictionGuide;
 const editOf = params => isIfYou(params) ? ifYouEdit : fictionEdit;
-const fictionGuide = `Write an original second-person animated comedy in present tense. The viewer is the hero. Open inside an ordinary activity with one impossible rule. Show its first physical consequence immediately. Let the audience understand something the hero misses. Plan the final problem first, plant its solutions in funny early failures and pay them off in the same movements later. Keep recurring places and props consistent. Escalate through cause and effect, short exchanges, specific actions and reaction beats. Give a supporting character a personal reason to care. Finish the action, leave room for an honest reaction and close on a visual callback. No headings, lists, moral, franchise characters or subscription outro. Work backwards from what the ending needs us to recognize. Establish each recurring place, prop, relationship and movement before its payoff. Use one location per paragraph. Where the topic fits the registered cast, the hero is alone in the kitchen and can meet a sister in the adjoining hall. The orange suitcase can be gripped, floated, carried to the hall, handed over there in either direction, lowered and released. The kitchen fridge can swing open once when the case is raised clear. Keep the cause and effect visible in supported movements. Avoid introducing unrelated props or settings. Respect a different supplied topic.`;
-const fictionEdit = "Check ages, elapsed time, ownership of objects and who knows the secret at each point. Pay off the opening joke and every planted skill through visible actions. Trim repeated explanations. Preserve the second person and the emotional landing.";
+const fictionGuide = `Write an original second-person animated comedy in present tense. The viewer is the hero. Open on an ordinary task going visibly wrong. Give us a question we can answer by watching, then let the audience catch one thing the hero misses. Work backwards from a final choice. Show an attempt, a costly failure, a changed tactic and proof of success. Each earlier challenge must teach a different part or expose a new motive.
+Before writing decide what each person wants to keep private, what each will do without being asked and what could damage their trust. Let a small freely chosen kindness matter before anything is at risk. Have another person make a decision that changes the outcome. A reveal must reframe something specific we saw or heard earlier. Recall a gesture later with a different meaning. The last exchange should give someone a chance to change their behaviour. Leave space between that choice and the last laugh.
+Write for a human voice. Vary sentence length, questions, interruptions and viewpoint. Use quoted dialogue sparingly and put a new speaker in a separate paragraph when possible. Let characters be funny by protecting their dignity, exploiting a loophole or getting caught. No repeated quip pattern, object personification as a running filler, recaps, headings, lecture, franchise characters or subscription outro. Trust a silent beat. Let a piece of dialogue carry over a change in the picture. Do not say the sound effects, count off a noise or explain an obvious expression. Give each voice its own vocabulary and comic timing. Hide an emotional admission under a practical argument. If a joke needs a caption, cut it. Spell out numbers and abbreviations as spoken. Never put camera, voice or action instructions in spoken copy.
+Playable palette. Choose only what serves this premise. One place and one activity per paragraph, with the same people and prop on return. Choose a coherent setting from a school gym, school corridor, courtyard, theater stage with curtains, hotel hall, seaside lobby, kitchen, cliff terrace, cable station and red gondola. A teal hero, alone or with ONE partner at a time: sister, friend, mom, grandma, or older station attendant. Choose your own names. With empty hands they can walk, run, jump, stamp, stumble, slip onto their back, recover alone or be pulled up by the other person, steady a friend mid-stumble, high-five, bow, turn away, do a short mirrored dance, collide, touch a shoulder or embrace. One can stumble while the other falls. Reserve the hardest actions for a whole paragraph, never more than two changes of physical state per paragraph. Allow them to recover visibly before a change of scene. Use the space between action beats for dialogue, do not recite choreography. They can handle one featured object at a time: a small wrapped parcel passed, thrown and caught or fumbled, a hand lantern that can glow, go dark and change hands, a desk bell passed and tapped three times, a heavy orange suitcase that can be pulled, lifted, carried, passed, dropped, caught or opened to reveal bricks, a kitchen churn that sticks and flings sugar, or a tray of lemonade in gusts with a glass to share. A guest can tap a rhythm on the tray, or leave a tip after being served. A stage curtain can open. A letter can be read, pocketed or left behind. One person may turn away from the other, rub a sore elbow, break into a spin, limp or reach out on the floor for a high-five that never comes. A station wheel can slip, then be secured with a suitcase on the brake and turned to bring a cabin home. A kitchen levitation story can use the special floating case and fridge with a sister in the hall. Respect a supplied premise. Invent the dramatic rule, stakes and consequences around actions we can actually animate. Do not default to a rescue or use all the props. Avoid unstageable stunts or unregistered objects at key moments.`;
+const fictionEdit = `Read this as a conversation. Cut any joke that works identically for either person, repeated sentence starts, explanations after visual proof and unnecessary action commentary. Verify ages, elapsed time, object ownership and knowledge. Check what the listener hears, why they hesitate, and what they decide independently. Protect the exchange after the climax. Make the first return surprising and the last one earned. Keep the visual payoff and every named action feasible with the same cast, rooms and props. Spell out counts, never vocalize sound cues. Preserve the second person.`;
 const isChronicle = (params) => params.theme === "chronicle";
 // The GainScan family (every variation): a short workout lesson performed by one character, closing on the GainScan app.
 const gainscanGuide = `This reel is a short workout for the GainScan app's audience. Pick one practical training goal (a muscle, a weak point, a skill, a home or gym session) and teach it through 2–4 exercises. Give each exercise its own short paragraph: name it, give one form cue the viewer can check mid-rep, and say the dose aloud when it helps (for example "three sets of twelve"). Open with a hook paragraph of one line, about 8–12 words (3–4 seconds aloud), that names the payoff or the common mistake: the reel opens on its most striking exercise with a body scan locking onto the trained muscle, so the hook can point at that muscle or the result.`;
@@ -162,9 +165,9 @@ export function spokenLength({theme, rate, durationMode, durationSeconds, durati
   // Chronicle is long-form: the chosen length (default 3 minutes) at a storyteller's ~155 words a minute, ~30 words a passage.
   if (theme === "whatif") {
     const seconds = durationMode === "manual" ? num(durationSeconds ?? durationInSeconds, 30, maxSeconds(theme), 90) : 90;
-    const target = Math.round(195 * seconds / 60);
+    const target = Math.round(165 * seconds / 60);
     return { manual:true, seconds, target, min:Math.round(target*.88), max:Math.round(target*1.12),
-      minBeats:Math.ceil(target/38), maxBeats:Math.ceil(target/19) };
+      minBeats:Math.ceil(target/29), maxBeats:Math.ceil(target/10) };
   }
   if (theme === "ifyou") {
     // Fast, clipped sentences: about 155 words a minute with the pauses between them, a passage every 8–10 seconds.
@@ -279,13 +282,21 @@ function readDraft(data, language, length) {
 }
 
 // onRetry(stage, attempt, reason, final) reports each rejected answer to the run log.
-async function readStage(prompt, stage, ask, parse, onRetry) {
+async function readStage(prompt, stage, ask, parse, onRetry, checkpoint) {
+  const saved = checkpoint?.(prompt, stage);
+  const ready = saved?.read();
+  if (ready) {
+    try { return parse(ready.value); } catch { /* Revalidate on a change of schema. */ }
+  }
   let request = prompt;
   for (let attempt = 0; ; attempt++) {
     const reply = await ask(request, stage);
     try {
       const raw = reply.trim();
-      return parse(JSON.parse(raw.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)?.[1] ?? raw));
+      const value = JSON.parse(raw.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)?.[1] ?? raw);
+      const parsed = parse(value);
+      saved?.save({ value });
+      return parsed;
     } catch (error) {
       // Three tries: a missing field costs one short answer to fix, a failed reel the whole run (2026-12-07).
       onRetry?.(stage, attempt + 1, error.message, attempt >= 2);
@@ -321,6 +332,7 @@ function outlinePrompt(params, length, plan) {
   const language = narrationLanguage(params);
   if (isFiction(params)) return `Plan an original animated story in ${plan.chapters} chapters of about ${plan.words} spoken words each. ${guideOf(params)}
 Language: ${language === "auto" ? "match the topic" : language}. Use chapter numbers starting at 1.
+${params.theme === "whatif" ? "Give each character a private goal and a way to pursue it. Change location or the nature of the problem as the emotional stakes rise. Reserve a payoff a viewer can see, a moment to absorb it and a final joke or action initiated by the other person. Every chapter earns the next one through a decision. Put the exact positions, motives, names and any recurring line in the outline." : ""}
 Plan two to four callbacks across chapters. Include exact props, locations, the supporting cast and what changes in each chapter. Give each chapter a short internal title of at most 32 characters. Keep covers within 400 characters and ends within 160. The last chapter resolves the story.
 Return JSON only: {"language":"ISO code","question":"central story question","promise":"the first 30 seconds","loops":[{"question":"what the joke sets up","opens":1,"pays":${plan.chapters}}],"chapters":[{"title":"...","covers":"...","ends":"..."}]}.
 Author input: ${writingContext(params)}`;
@@ -350,10 +362,11 @@ function readOutline(data, language, plan) {
   }) };
 }
 
-function chapterPrompt(params, outline, i, plan) {
+function chapterPrompt(params, outline, i, plan, prior) {
   const n = outline.chapters.length, ch = outline.chapters[i];
   if (isFiction(params)) return `Write only chapter ${i+1} of ${n} in ${outline.language} from this outline. ${guideOf(params)}
 ${i===0 ? isIfYou(params) ? "Start in the middle of the opening moment." : "Start with the first physical surprise." : "Continue from the previous chapter without a recap."}
+${params.theme === "whatif" ? `Aim for 12–20 words per paragraph on average. Use shorter exchanges at the turns. Leave both people in a clear pose at the end. ${prior?.length ? `The actual preceding lines are quoted below. Continue in the same instant. Never reintroduce the characters, explain the rule again or replay that moment.\n${JSON.stringify(prior.slice(-6))}` : ""}` : ""}
 ${i===n-1 ? "Finish the story." : "Stop exactly at this chapter's ending. Save later reveals."}
 Write ${plan.minPassages}–${plan.maxPassages} single-line spoken paragraphs, ${plan.minWords}–${plan.maxWords} words total in English or equivalent in the requested language. No chapter titles. Return JSON only: {"beats":["passage","..."]}.
 Author: ${writingContext(params)}
@@ -417,31 +430,39 @@ async function inBatches(items, size, fn) {
   return out;
 }
 
-async function writeLongNarration(params, ask, length, onRetry) {
+async function writeLongNarration(params, ask, length, onRetry, checkpoint) {
   const plan = chapterPlan(length);
-  const outline = await readStage(outlinePrompt(params, length, plan), "Chapter outline", ask, (d) => readOutline(d, narrationLanguage(params), plan), onRetry);
+  const continuous = params.theme === "whatif";
+  if (continuous) plan.maxPassages = Math.ceil(plan.words / 10);
+  else checkpoint = undefined;
+  const outline = await readStage(outlinePrompt(params, length, plan), "Chapter outline", ask, (d) => readOutline(d, narrationLanguage(params), plan), onRetry, checkpoint);
   const english = /^en(?:-|$)/i.test(outline.language);
-  const chapters = await inBatches(outline.chapters, 4, (ch, i) =>
-    readStage(chapterPrompt(params, outline, i, plan), `Chapter ${i + 1}/${plan.chapters}`, ask, (d) => {
+  const writeChapter = (i, prior) =>
+    readStage(chapterPrompt(params, outline, i, plan, prior), `Chapter ${i + 1}/${plan.chapters}`, ask, (d) => {
       const beats = readBeats(d?.beats, { minBeats: plan.minPassages, maxBeats: plan.maxPassages });
       const count = words(beats.join(" ")).length;
       if (english && (count < plan.minWords || count > plan.maxWords))
         throw Error(`Chapter ${i + 1} has ${count} words; write ${plan.minWords}–${plan.maxWords}.`);
       return beats;
-    }, onRetry));
+    }, onRetry, checkpoint);
+  // The next performance starts where the last one actually ended.
+  const chapters = continuous ? [] : await inBatches(outline.chapters, 4, (_, i) => writeChapter(i));
+  if (continuous) {
+    for (let i = 0; i < plan.chapters; i++) chapters.push(await writeChapter(i, chapters.at(-1)));
+  }
   const marks = [];
   let at = 0;
   chapters.forEach((beats, i) => { marks.push({ title: outline.chapters[i].title, at }); at += beats.length; });
   let all = chapters.flat();
-  const doctor = await readStage(doctorPrompt(outline, all, marks, length, params), "Script doctor", ask, (d) => applyFixes(d, all, length, english), onRetry);
+  const doctor = await readStage(doctorPrompt(outline, all, marks, length, params), "Script doctor", ask, (d) => applyFixes(d, all, length, english), onRetry, checkpoint);
   all = doctor.passages;
   return { text: all.join("\n\n"), scriptNotes: `${doctor.fixed} passages rewritten. ${doctor.verdict}`.trim(), sourceLanguage: outline.language, audiencePayoff: outline.question, chapters: marks };
 }
 
-export async function writeTopicNarration(params, ask, onRetry) {
+export async function writeTopicNarration(params, ask, onRetry, checkpoint) {
   validateTopic(params);
   const length = spokenLength(params);
-  if ((isFiction(params) || isChronicle(params)) && length.seconds > LONG_FORM_SECONDS) return writeLongNarration(params, ask, length, onRetry);
+  if ((isFiction(params) || isChronicle(params)) && length.seconds > LONG_FORM_SECONDS) return writeLongNarration(params, ask, length, onRetry, checkpoint);
   const draft = await readStage(draftPrompt(params, length), "Hook audition", ask, data => {
     const read = readDraft(data, narrationLanguage(params), length);
     checkHook(params, read.beats, read.language);

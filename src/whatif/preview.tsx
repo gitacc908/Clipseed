@@ -3,7 +3,10 @@ import { PultProvider } from "../pult/remotion";
 import { Hybrid } from "./hybrid";
 import type { Production } from "./world";
 
-type Preview = Production & { event: string; totalFrames: number };
+import {Performance} from "./ensemble";
+import type {Ensemble} from "../../shared/whatif-ensemble";
+
+type Preview = (Production|Ensemble) & { event: string; totalFrames: number };
 
 // Use the production sampler for every seek. Wall time only chooses the frame.
 export function play(
@@ -36,7 +39,7 @@ export function play(
     seek.value = String(frame);
     root.render(
       <PultProvider frame={frame} config={config}>
-        <Hybrid {...data} />
+        {"production" in data.assets?<Performance tracks={(data as Ensemble).tracks}/>:<Hybrid {...data as Production}/> }
       </PultProvider>,
     );
     previous = frame;

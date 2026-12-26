@@ -40,6 +40,15 @@ def main():
     parser.add_argument("--voices", type=Path)
     args = parser.parse_args()
 
+    voices = json.loads(args.voices.read_text(encoding="utf-8")) if args.voices else None
+    if voices and "turns" in voices:
+        from whatif_voice import perform
+        cache = args.output.parent / "whatif-takes"
+        if all((cache / (t["key"] + ".pcm")).is_file() for t in voices["turns"]):
+            # The exact recorded turns already exist. A new combination,
+            # pause or acoustic distance only needs local PCM assembly.
+            perform(None, args, voices["turns"])
+            return
     device = gpu_device()
     from chatterbox.mtl_tts import ChatterboxMultilingualTTS
     model = ChatterboxMultilingualTTS.from_local(args.weights, device=str(device), t3_model="v3")
@@ -47,7 +56,9 @@ def main():
         model.prepare_conditionals(str(args.reference), exaggeration=args.exaggeration)
     paragraphs = re.split(r"\n\s*\n", args.script.read_text(encoding="utf-8").strip())
     default = {"exaggeration": args.exaggeration, "cfg": args.cfg, "temperature": args.temperature}
-    voices = json.loads(args.voices.read_text(encoding="utf-8")) if args.voices else None
+    if voices and "turns" in voices:
+        perform(model, args, voices["turns"])
+        return
     conditionals = {}
     with wave.open(str(args.output), "wb") as output, torch.inference_mode():
         output.setparams((1, 2, model.sr, 0, "NONE", "not compressed"))

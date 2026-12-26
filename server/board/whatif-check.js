@@ -1,3 +1,4 @@
+import {inspectScreen} from "./whatif-screen.js";
 import { hotelPose, passengers } from "../../src/whatif/hotel-pose.ts";
 // Check projected contacts and the visible part of every face, including in-between
 // frames. Errors identify the frame an artist can jump to in the saved tracks.
@@ -5,6 +6,7 @@ import { sample } from "../../shared/whatif.ts";
 import { layout } from "../../src/whatif/world.ts";
 
 export function inspectPerformance({ assets, tracks }, count) {
+  if(assets.production==="ensemble")return inspectScreen(tracks,count);
   if (assets.production === "clifftop") return inspectHotel(tracks, count);
   let visibleFaces = 0,
     grips = 0,

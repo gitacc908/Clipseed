@@ -12,7 +12,7 @@ export type AnimeMove = {
   landmarks?: Record<string, number[][]>;
 };
 export type BaseProps = {
-  whatIf?: import("./whatif/world").Production | { assets: { version: 2, production: "clifftop", cast: string[] }, tracks: import("../shared/whatif-hotel").HotelTracks };
+  whatIf?: import("../shared/whatif-ensemble").Ensemble | import("./whatif/world").Production | { assets: { version: 2, production: "clifftop", cast: string[] }, tracks: import("../shared/whatif-hotel").HotelTracks };
   secondLook?: {art:Record<string,import("../shared/secondlook").StoryArt>};
   durationInSeconds: number;
   fps: number;

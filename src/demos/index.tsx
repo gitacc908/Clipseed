@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { registerRoot } from "remotion";
-import { SceneComposition } from "../Root";
+import { SceneComposition } from "../SceneComposition";
 import type { BaseProps } from "../types";
 import { IconSheet, IconSheetNiche, IconSheetLine } from "../IconSheet";
 import { PaperFxDemo } from "./PaperFx";

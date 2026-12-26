@@ -5,7 +5,9 @@ function whatIfAsset(file) {
   const prefix = 'public/whatif/v2/';
   if (!file.startsWith(prefix)) return false;
   const name = file.slice(prefix.length);
-  if (/^cliff\/(?:lobby|hall|kitchen|terrace|cabin|station)[012]\.webp$/.test(name)) return true;
+  if (/^cliff\/(?:line0|coast0|coastlit|vista0|house0|ceiling0)(?:-night)?\.webp$/.test(name)) return true;
+  if (/^cliff\/(?:gym|court|stage|corridor|lobby)crane(?:[0-9]|[12][0-9]|3[012])(?:-night)?\.webp$/.test(name)) return true;
+  if (/^cliff\/(?:lobby|hall|kitchen|terrace|cabin|station|gym|stage|court|corridor)(?:[012]|high|left|right|rail(?:[0-9]|[12][0-9]|3[012]))(?:-night)?\.webp$/.test(name)) return true;
   return /^(?:marks|wide|face|grip|wheels|door|track|hall|reverse|exchange|hero|sister|landing)\.json$/.test(name)
     || /^(?:wide|face|grip|wheels)-(?:0|20)\.webp$/.test(name)
     || /^(?:hall|reverse|exchange|hero|sister|landing)-0\.webp$/.test(name)
@@ -30,6 +32,8 @@ export function styleAsset(file) {
 
 export function releaseFile(file) {
   if (file === 'DEVELOPER_NOTES.md') return true;
+  // The comparison helpers depend on test fixtures and local reference jobs.
+  if (/^scripts\/whatif-(?:compare\.mjs|benchmark\.mjs|screening\.html)$/.test(file)) return false;
   if (/^(?:server|src|shared|ui|scripts|prompts|config|launcher)\//.test(file)) {
     return !file.split('/').some(part => part.startsWith('.') || part === '__pycache__');
   }

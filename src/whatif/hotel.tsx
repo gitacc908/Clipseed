@@ -1,4 +1,3 @@
-import React from "react";
 import { AbsoluteFill, Img, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { shotMark, sfx, ambient } from "../kit/sfx";
 import { hotelPlate, type HotelTracks } from "../../shared/whatif-hotel";

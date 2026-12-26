@@ -1,3 +1,4 @@
+import {dialogue,readingFor} from "./whatif-voice.js";
 import fs from "node:fs";
 import path from "node:path";
 import { homedir } from "node:os";
@@ -51,7 +52,7 @@ export function chatterboxLanguage(value) {
   return lang;
 }
 
-export function chatterboxVoiceFile(text, language, log = () => {}, isCancelled = () => false, { signal, speaker, tones } = {}) {
+export function chatterboxVoiceFile(text, language, log = () => {}, isCancelled = () => false, { signal, speaker, tones, ensemble, retakes=[], audition=false } = {}) {
   const lang = chatterboxLanguage(language);
   const script = String(text).replace(/{{pause=[\d.]+}}/g, "").trim();
   if (!script) throw new Error("Chatterbox: enter narration text.");
@@ -61,6 +62,12 @@ export function chatterboxVoiceFile(text, language, log = () => {}, isCancelled 
   const spoken = paragraphTones(voice, script, tones);
   const voices = spoken && { paragraphs: spoken, tones: Object.fromEntries([...new Set(spoken)].map((t) => [t, voice.tones[t]])) };
   // Untuned voices keep their old cache key, so existing narration is reused.
+  if(ensemble){
+    const lines=script.split(/\n\s*\n/).map(line=>line.trim().replace(/[ \t]+/g," "));
+    if(lines.length!==ensemble.length)throw Error("What If needs one paragraph per passage.");
+    const turns=dialogue(ensemble,lines);
+    return recordEnsemble(turns,lang,retakes,log,isCancelled,signal,audition);
+  }
   const hash = createHash("sha256").update(JSON.stringify(voices ? ["v3", lang, script, tuning, voices]
     : tuning.length ? ["v3", lang, script, tuning] : ["v3", lang, script]));
   const reference = voice.reference ?? null;
@@ -114,4 +121,49 @@ export function chatterboxVoiceFile(text, language, log = () => {}, isCancelled 
     gpuQueue = work.catch(() => {});
     return work;
   }, log, isCancelled, signal);
+}
+
+// Use the same queue, cancellation and public voice cache as ordinary Studio
+// narration. Individual takes survive a wording change elsewhere in the film.
+function recordEnsemble(turns,lang,retakes,log,isCancelled,signal,audition){
+ const digest=(data)=>createHash("sha256").update(JSON.stringify(data)).digest("hex");
+ const referenceId=createHash("sha256").update(fs.readFileSync(miraReference)).digest("hex");
+ const alternate=new Map(retakes.map(v=>typeof v==="number"?[v,1]:[v.index,v.variant]));
+ const order=audition?retakes:turns.map((_,index)=>({index,variant:alternate.get(index)??0}));
+ const plan=order.map(({index,variant})=>{
+   const turn=turns[index];
+   const female=["mom","gran","sister"].includes(turn.role);
+   const countIn=(variant===3||variant===6)&&lang==="en";
+   const line=readingFor(turn.text,lang,turn.role,variant===1,turn.takingABow,variant===7||variant===5);
+   const reading=countIn?"One. "+line.replace(/^, /,""):line;
+   // Preserve previous first takes and first retries. More candidates vary
+   // the random seed without changing text or pitch for an individual line.
+   const key=digest([countIn?"lead-1":"acting-v2",lang,female?referenceId:"default",turn.role,reading,turn.mood,variant>1?variant:!!variant]);
+   const gap=audition?{pause:.67,minimum:0,audition:true}:{};
+   return {...turn,...gap,...(countIn?{countIn:true}:{}),...(variant>=5?{clarify:variant}:{}),key,reading,reference:female?miraReference:null};
+ });
+ const key=digest(["ensemble-v2",plan]);
+ const audio="ensemble_"+key+".wav", out=path.join(VOICE_UPLOADS,audio);
+ return sharedVoice(pending,key,(task)=>{
+   const work=gpuQueue.then(async()=>{
+     checkVoice(task);
+     if(!fs.existsSync(out)||!fs.existsSync(out+".json")){
+       const input=out+".txt", partial=out+".part.wav";
+       try{
+         fs.writeFileSync(input,JSON.stringify({turns:plan}));
+         await run(task.job,chatterboxPython,["scripts/chatterbox_voice.py",weights,lang,input,partial,"--voices",input],line=>{
+           if(line.startsWith("[COMPUTE] ")||line.startsWith("[VOICE] "))task.log(line);
+         },0,{HF_HUB_OFFLINE:"1"});
+         checkVoice(task);
+         fs.renameSync(partial+".json",out+".json");
+         fs.renameSync(partial,out);
+       }finally{
+         for(const name of [input,partial,partial+".json"])fs.rmSync(name,{force:true});
+       }
+     }
+     return {audio,turns:JSON.parse(fs.readFileSync(out+".json","utf8"))};
+   });
+   gpuQueue=work.catch(()=>{});
+   return work;
+ },log,isCancelled,signal);
 }

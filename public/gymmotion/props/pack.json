@@ -248,6 +248,111 @@
     700
    ],
    "description": "A red carton overflowing with golden french fries"
+  },
+  "raisins-handful": {
+   "size": [
+    700,
+    462
+   ],
+   "description": "A small pile of dark wrinkled raisins, about a handful"
+  },
+  "grapes-bowl": {
+   "size": [
+    700,
+    646
+   ],
+   "description": "A round bowl heaped full of plump green and red grapes"
+  },
+  "roasted-vegetable-tray": {
+   "size": [
+    700,
+    581
+   ],
+   "description": "A big baking tray piled high with roasted broccoli and peppers"
+  },
+  "olive-oil-bottle": {
+   "size": [
+    191,
+    700
+   ],
+   "description": "A glass bottle of golden-green olive oil with a pour spout"
+  },
+  "furious-rice-bowl": {
+   "size": [
+    700,
+    672
+   ],
+   "description": "A round bowl of white rice with an angry cartoon face"
+  },
+  "leg-press-machine": {
+   "size": [
+    700,
+    515
+   ],
+   "description": "An angled leg press machine loaded with weight plates"
+  },
+  "fuel-gauge": {
+   "size": [
+    693,
+    700
+   ],
+   "description": "A round car fuel gauge with the needle just above empty"
+  },
+  "leg-extension-machine": {
+   "size": [
+    700,
+    623
+   ],
+   "description": "A seated leg extension machine with a padded roller and a weight stack"
+  },
+  "tofu-block": {
+   "size": [
+    700,
+    537
+   ],
+   "description": "A block of firm white tofu with two slices cut from the front"
+  },
+  "chickpea-bowl": {
+   "size": [
+    700,
+    630
+   ],
+   "description": "A small round bowl filled with golden-beige chickpeas"
+  },
+  "lentil-bowl": {
+   "size": [
+    700,
+    609
+   ],
+   "description": "A very large bowl heaped high with cooked brown lentils"
+  },
+  "tofu-plate-chickpeas": {
+   "size": [
+    700,
+    503
+   ],
+   "description": "A plate of thick golden tofu slabs with a few chickpeas scattered on top"
+  },
+  "small-dumbbells": {
+   "size": [
+    700,
+    616
+   ],
+   "description": "A pair of tiny light dumbbells side by side"
+  },
+  "heavy-dumbbell": {
+   "size": [
+    700,
+    304
+   ],
+   "description": "One huge heavy dumbbell with thick round plates"
+  },
+  "exhausted-lungs": {
+   "size": [
+    658,
+    700
+   ],
+   "description": "A pair of pink cartoon lungs with an exhausted face and a loosened necktie"
   }
  }
 }

@@ -120,7 +120,7 @@ export async function writeScene(params, task, onStage) {
   const fitness = isFitness(params);
   if (!isTopicRequest(params)) return writeStoryboard(params, task, onStage, /\n\s*\n/.test(params.text));
   let narrationCost = 0, priced = true;
-  const checkpoint = !fitness && artworkCheckpoint("narration", [params.theme, params.niche, params.text, params.idea, params.animeCharacter,
+  const checkpoint = !fitness && artworkCheckpoint("narration", [...(params.theme==="whatif"?["acting-2"]:[]), params.theme, params.niche, params.text, params.idea, params.animeCharacter,
     params.sourceLanguage, params.rate, params.plotMode, params.plot, params.format, params.gymAnatomy,
     ...(params.durationMode === "manual" ? ["manual", params.durationSeconds ?? params.durationInSeconds] : [])]);
   const prior = checkpoint && checkpoint.read();
@@ -132,7 +132,8 @@ export async function writeScene(params, task, onStage) {
     if (Number.isFinite(reply.cost)) narrationCost += reply.cost;
     else priced = false;
     return reply.text;
-  }, (stage, attempt, reason, final) => recordCheck(task, "script", final ? "fail" : "retry", { attempt, cause: stage.replace(/ \d+\/\d+$/, ""), reason }));
+  }, (stage, attempt, reason, final) => recordCheck(task, "script", final ? "fail" : "retry", { attempt, cause: stage.replace(/ \d+\/\d+$/, ""), reason }),
+    (prompt, stage) => artworkCheckpoint("whatif-writing", [use ?? getModelChoice(), stage, prompt]));
   const writer = scriptWriter();
   // A Claude limit, sign-in problem or failed format check falls back to the panel model rather than stopping the reel.
   const narration = prior?.narration ?? await (writer ? write(writer).catch(e => {
@@ -527,6 +528,15 @@ export function runTask(task, body, onEnd) {
 
 const needText = (p) => { if (!String(p.text || "").trim()) throw new Error("Вставьте текст выпуска в поле «Текст озвучки»"); };
 
+// The provider's text estimate covers just this request. Reused drafts
+// and staging can have been paid for on a previous attempt.
+function recordWritingEstimate(task,result){
+  if(task.whatIfPlan && Number.isFinite(result.cost)){
+    task.whatIfPlan.textEstimateUsd=result.cost;
+    task.log?.push("What If · writing and direction this run · $"+result.cost.toFixed(3)+" API estimate");
+  }
+}
+
 export function startWrite(params) {
   params = { ...params, theme: requestStyle(params.theme, params.niche).id };
   const { task } = newTask("write", () => (needText(params), writePrompt(params)));
@@ -535,6 +545,7 @@ export function startWrite(params) {
     params = await planBeforeWriting(params, task);
     task.plot = params.plot;
     const r = await writeScene(params, task, (s) => (task.stage = s));
+    recordWritingEstimate(task,r);
     Object.assign(task, { text: r.text, code: r.code, model: r.model, stage: "Готово" });
   });
 }
@@ -565,6 +576,7 @@ export function startAuto(params, { write = false, fromJob = "" } = {}) {
       params = await planBeforeWriting(params, task);
       task.plot = params.plot;
       const r = await writeScene(params, task, (s) => (task.stage = s));
+      recordWritingEstimate(task,r);
       ({ text, code } = r);
       if (r.sourceLanguage) params = { ...params, artTopic:isTopicRequest(params)?params.text:"", sourceLanguage: r.sourceLanguage, plot: r.plot };
       Object.assign(task, { text, code, model: r.model });

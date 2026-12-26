@@ -1675,6 +1675,351 @@
     0.43,
     0.35
    ]
+  },
+  "back-breakup-suitcase": {
+   "aspect": "3:4",
+   "focus": [
+    0.22,
+    0.3
+   ],
+   "description": "Chibi Goro, deadpan, as his tiny-faced back muscle walks out on him with a suitcase",
+   "prompt": "Super-deformed chibi Coach Goro stands deadpan at the left in a three-quarter back view, looking over his shoulder, with a blank cartoon patch where his upper back muscle used to be. At the right, a wide V-shaped lat muscle character with a tiny tearful face, little arms and legs storms away, dragging a small suitcase and holding a torn photo of the two of them. Tall framing, both figures fully visible, one small cracked heart floating between them.",
+   "face": [
+    0.02,
+    0.16,
+    0.42,
+    0.43
+   ]
+  },
+  "empty-calendar-cobwebs": {
+   "aspect": "3:4",
+   "focus": [
+    0.5,
+    0.62
+   ],
+   "description": "Close-up: guilty Goro sweating beside a wall calendar of empty, cobwebbed boxes",
+   "prompt": "Tight close-up of Coach Goro's guilty face in the lower half of the frame, eyes sliding sideways toward the viewer, one big sweat drop on his temple. Right behind him hangs a large wall calendar whose grid of day boxes is almost completely blank, with cobwebs in the corners and a small spider dangling from it. The calendar has no letters or numbers, only empty squares.",
+   "face": [
+    0.23,
+    0.38,
+    0.76,
+    0.85
+   ]
+  },
+  "tv-popcorn-squat": {
+   "aspect": "4:3",
+   "focus": [
+    0.41,
+    0.31
+   ],
+   "description": "Gag: Goro in a deep goblet squat, glued to a TV, popcorn bucket on his head",
+   "prompt": "Side view of Coach Goro at the bottom of a deep goblet squat in a living room: one dumbbell held vertically against his chest with both hands, elbows inside his knees, hips below knee height, heels flat, chest up. He stares wide-eyed at a glowing old television on a low stand in front of him, with a full popcorn bucket balanced on his head and an empty sofa behind him. The TV screen is plain white glow with no picture or text.",
+   "face": [
+    0.32,
+    0.2,
+    0.49,
+    0.42
+   ]
+  },
+  "pit-trap-fall": {
+   "aspect": "3:4",
+   "focus": [
+    0.34,
+    0.5
+   ],
+   "description": "Gag: Goro dropping into a pit trap in the gym floor, arms flailing, dumbbell bait nearby",
+   "prompt": "High three-quarter angle on a gym floor with a round pit trap broken open through a thin cover of leaves and twigs. Coach Goro is falling in, already chest-deep, arms flung straight up, jaw dropped and eyes popping, leaves flying around him. At the edge of the hole a shiny dumbbell sits as obvious bait under a propped-up box.",
+   "face": [
+    0.22,
+    0.38,
+    0.46,
+    0.61
+   ]
+  },
+  "glove-grip-peel": {
+   "aspect": "3:4",
+   "focus": [
+    0.56,
+    0.11
+   ],
+   "description": "Goro at deadlift lockout in fat padded gloves, fingers peeling open off the bar",
+   "prompt": "Low front three-quarter view of Coach Goro standing tall at barbell deadlift lockout, back straight, knees and hips extended, arms hanging straight, bar against his upper thighs. He wears thick, puffy padded lifting gloves, and the nearest hand is large in the foreground: overhand grip failing, the gloved fingers uncurling and peeling off the bar like a banana skin, bar slipping toward the fingertips. His legs and back look solid while he stares down at the hand in sweaty comic horror.",
+   "face": [
+    0.44,
+    0,
+    0.67,
+    0.21
+   ]
+  },
+  "chalk-thin-coat-clap": {
+   "aspect": "3:4",
+   "focus": [
+    0.5,
+    0.14
+   ],
+   "description": "Goro clapping bare hands with a thin coat of chalk, light dust puffing off",
+   "prompt": "Waist-up front view of Coach Goro standing behind a loaded barbell on the floor, bare hands with no gloves held at chest height toward the viewer, palms just parted after a clap. A thin, even, matte white chalk coat covers the palms and the insides of the fingers with skin creases still visible, and a small puff of dust drifts off. His expression is focused and serious, and a small chalk block sits in an open bowl beside him.",
+   "face": [
+    0.36,
+    0,
+    0.64,
+    0.27
+   ]
+  },
+  "chalk-breaded-hands-chibi": {
+   "aspect": "3:4",
+   "focus": [
+    0.5,
+    0.28
+   ],
+   "description": "Chibi Goro, deadpan, hands caked in chalk like breaded cutlets, dropped bar at his feet",
+   "prompt": "Super-deformed chibi Coach Goro, deadpan, holding up both hands, which are absurdly caked in thick crumbly chalk like two giant breaded cutlets. Loose powder pours off his fingers into a heap on the floor, half a chalk block lies beside him, and a dropped barbell rests at his feet in a cloud of dust.",
+   "face": [
+    0.31,
+    0.11,
+    0.68,
+    0.44
+   ]
+  },
+  "gloves-microwave-rice": {
+   "aspect": "4:3",
+   "focus": [
+    0.38,
+    0.21
+   ],
+   "description": "Goro in padded lifting gloves heroically taking a steaming rice bowl from a microwave",
+   "prompt": "Gag: Coach Goro in a small kitchen, waist-up three-quarter view, wearing thick padded lifting gloves and using both hands to lift a steaming bowl of rice out of an open microwave. He treats it like a maximum lift: gritted teeth, bulging arms, veins popping, dramatic speed lines and steam around the bowl.",
+   "face": [
+    0.27,
+    0.01,
+    0.49,
+    0.4
+   ]
+  },
+  "bench-sit-cobwebs": {
+   "aspect": "3:4",
+   "focus": [
+    0.47,
+    0.33
+   ],
+   "description": "Goro slumped on a flat bench, cobwebbed to the racked barbell, evening gone outside",
+   "prompt": "Low three-quarter front view, full body: Coach Goro sits slumped on the end of a flat bench, elbows on knees, bored deadpan stare at the viewer. Behind him a loaded barbell rests on the bench rack, and thick cobwebs stretch from the bar to his head and shoulders, with a small spider hanging by his ear. A dark window with a moon shows the evening is gone.",
+   "face": [
+    0.37,
+    0.23,
+    0.57,
+    0.43
+   ]
+  },
+  "giant-thumb-phone": {
+   "aspect": "3:4",
+   "focus": [
+    0.51,
+    0.16
+   ],
+   "description": "Gag close-up: Goro on a bench scrolling his phone with one absurdly muscular giant thumb",
+   "prompt": "Tight waist-up front view of Coach Goro sitting on a flat bench, holding a smartphone in one hand at chest height with its blank back toward the viewer. The thumb of that hand is absurdly huge and muscular, with a bulging biceps-like peak, veins and sweat drops, and it dominates the foreground. The rest of his arm is normal size, and he stares at the thumb with deadpan surprise.",
+   "face": [
+    0.36,
+    0.01,
+    0.66,
+    0.3
+   ]
+  },
+  "fingers-divorce-bar": {
+   "aspect": "3:4",
+   "focus": [
+    0.52,
+    0.48
+   ],
+   "description": "Gag: Goro hangs from a pull-up bar as his tiny-faced fingers let go with a blank paper",
+   "prompt": "Close-up from slightly below: Coach Goro hangs from a pull-up bar with both arms straight, his face shocked and sweating between his arms. In the foreground, the fingers of one hand have tiny angry faces and are peeling open off the bar, and one finger holds out a blank legal document with a tiny pen. His broad back muscles still look strong and eager.",
+   "face": [
+    0.38,
+    0.36,
+    0.65,
+    0.6
+   ]
+  },
+  "gary-stole-bench": {
+   "aspect": "4:3",
+   "focus": [
+    0.74,
+    0.09
+   ],
+   "description": "Gag: Goro with a dumbbell stares deadpan at a serene man sitting on his bench",
+   "prompt": "Wide eye-level side view: a plain, balding middle-aged man in a headband sits upright in the middle of a flat bench, hands on knees, smiling serenely at nothing, clearly settled in for good. Coach Goro stands right beside the bench with one dumbbell hanging from his hand, staring down at him with a deadpan face and one twitching eyebrow. A small potted plant and a pair of slippers sit by the man's feet.",
+   "face": [
+    0.67,
+    0,
+    0.8,
+    0.18
+   ]
+  },
+  "roller-earplugs-quads": {
+   "aspect": "3:4",
+   "focus": [
+    0.51,
+    0.2
+   ],
+   "description": "Chibi Goro, deadpan, as a tiny foam roller plugs the ears of his whining quad muscles",
+   "prompt": "Super-deformed chibi Coach Goro sits on the gym floor, legs straight out toward the viewer, with a deadpan face. His two huge thigh muscles have tiny grumpy faces with small ears, mouths open mid-complaint. A small textured foam roller character with little arms and a polite smile stands between the thighs, pushing foam earplugs into their ears.",
+   "face": [
+    0.23,
+    0,
+    0.78,
+    0.4
+   ]
+  },
+  "toilet-bomb-defuse": {
+   "aspect": "3:4",
+   "focus": [
+    0.33,
+    0.15
+   ],
+   "description": "Gag: sore Goro lowering himself onto a toilet, sweating like a bomb defuser",
+   "prompt": "Gag, three-quarter side view in a small bathroom: Coach Goro, fully dressed in gym shorts and tank top, hovers halfway down above a closed toilet lid, knees bent, thighs shaking, hips a hand's width above the lid. One hand grips the sink edge, the other is spread flat on the wall. He wears a bomb-disposal helmet with the visor up, eyes wide, teeth clenched, sweat pouring, with dramatic action-movie shadows.",
+   "face": [
+    0.14,
+    0,
+    0.52,
+    0.3
+   ]
+  },
+  "bodyweight-squat": {
+   "aspect": "3:4",
+   "focus": [
+    0.38,
+    0.23
+   ],
+   "description": "Side view, correct bodyweight squat: no equipment, full depth, heels flat, arms forward",
+   "prompt": "Exact side view, full body, empty hands and no equipment: Coach Goro at the bottom of a bodyweight squat, hip crease just below the top of the knees, heels flat on the floor, knees over toes, back flat, chest up, both arms stretched straight forward at shoulder height. The front thigh muscles are clearly drawn and tense, and his face shows a focused wince.",
+   "face": [
+    0.26,
+    0.13,
+    0.49,
+    0.32
+   ]
+  },
+  "quad-foam-roll-side": {
+   "aspect": "4:3",
+   "focus": [
+    0.15,
+    0.41
+   ],
+   "description": "Side view, correct quad foam roll: face down on forearms, roller under mid-thigh, legs lon",
+   "prompt": "Floor-level side view of Coach Goro face down in a forearm plank position, elbows under shoulders. A foam roller lies crosswise under the front of his thighs, halfway between hip and knee, carrying his weight. Both legs are long and straight behind him, feet just off the floor, back flat. Calm, focused face, breathing out slowly.",
+   "face": [
+    0.07,
+    0.3,
+    0.22,
+    0.52
+   ]
+  },
+  "alarm-dial-down-chibi": {
+   "aspect": "3:4",
+   "focus": [
+    0.63,
+    0.2
+   ],
+   "description": "Chibi Goro, deadpan, turning down the dial of a siren wired to his sore thigh",
+   "prompt": "Super-deformed chibi Coach Goro, deadpan, turns down a big round dial on a wailing alarm siren. A cable runs from the siren to his own swollen thigh, which is still covered in small cracks and bandages. The siren droops and its shock lines shrink.",
+   "face": [
+    0.36,
+    0,
+    0.9,
+    0.4
+   ]
+  },
+  "repair-crew-chibi": {
+   "aspect": "4:3",
+   "focus": [
+    0.26,
+    0.16
+   ],
+   "description": "Chibi Goro watches a rice bowl, pillow and clock in hard hats repair his giant thigh",
+   "prompt": "Chibi Coach Goro sits on the floor with one giant cracked thigh stretched out in front of him. Three tiny workers in hard hats repair it with trowels and hammers: a rice bowl, a pillow and a round clock with a blank face, each with small arms and legs. Goro looks down at them, deeply moved.",
+   "face": [
+    0.14,
+    0,
+    0.37,
+    0.31
+   ]
+  },
+  "earplugs-out-quads": {
+   "aspect": "4:3",
+   "focus": [
+    0.49,
+    0.16
+   ],
+   "description": "Goro pulls earplugs from his tiny-faced quads, which scream at him again",
+   "prompt": "Coach Goro sits on a gym bench in shorts, seen from the front, pulling two foam earplugs away from his huge thigh muscles. Each thigh has a tiny furious face with its mouth wide open, screaming up at him. Goro leans back wincing and sweating, a racked barbell behind him.",
+   "face": [
+    0.38,
+    0,
+    0.59,
+    0.31
+   ]
+  },
+  "couch-carry-gym": {
+   "aspect": "3:4",
+   "focus": [
+    0.48,
+    0.33
+   ],
+   "description": "Gag: Goro heroically carrying a whole living-room couch overhead into the gym",
+   "prompt": "Low-angle full-body front view of Coach Goro striding through a gym doorway, pressing an entire three-seat living-room couch overhead with both arms straight, palms flat under its base. A pillow and a TV remote tumble off the cushions, and he freezes mid-step with a guilty, caught-in-the-act grimace. Squat racks stand behind him.",
+   "face": [
+    0.4,
+    0.26,
+    0.56,
+    0.39
+   ]
+  },
+  "pinky-barbell-suspicious": {
+   "aspect": "3:4",
+   "focus": [
+    0.51,
+    0.15
+   ],
+   "description": "Gag: Goro holds a loaded barbell up on one pinky, squinting at it with deep suspicion",
+   "prompt": "Front view, waist-up, of Coach Goro holding a loaded barbell at shoulder height, its middle balanced on the tip of one raised pinky finger, the other hand stroking his chin. One eyebrow is high and his eyes are narrowed sideways at the bar in deep suspicion, as if it were lying to him. A tiny feather drifts past the plates.",
+   "face": [
+    0.35,
+    0.01,
+    0.66,
+    0.29
+   ]
+  },
+  "shoulder-devil-whisper": {
+   "aspect": "3:4",
+   "focus": [
+    0.28,
+    0.36
+   ],
+   "description": "Gag: a tiny devil Goro on his shoulder whispers in his ear, pointing at a heavy barbell",
+   "prompt": "Tight head-and-shoulders shot of Coach Goro, sweating and tempted, eyes sliding toward his own shoulder. A tiny chibi devil version of Goro with little horns and a tail sits there, whispering into his ear behind one hand and pointing with the other at a massively loaded barbell on a squat rack in the background. The devil grins slyly.",
+   "face": [
+    0,
+    0.04,
+    0.56,
+    0.67
+   ]
+  },
+  "stairs-sideways-crab": {
+   "aspect": "4:3",
+   "focus": [
+    0.48,
+    0.11
+   ],
+   "description": "Gag: sore Goro shuffling down stairs sideways like a crab, hugging the railing",
+   "prompt": "Wide view from the bottom of a staircase of Coach Goro descending sideways like a crab, his chest facing the railing and both hands clamped on it. His legs are stiff and nearly straight, one foot reaching timidly down to the next step while his thighs tremble with shake lines. His face is a sweaty grimace of regret as a tiny old lady calmly walks down past him.",
+   "face": [
+    0.41,
+    0,
+    0.54,
+    0.21
+   ]
   }
  }
 }

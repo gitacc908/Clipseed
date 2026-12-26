@@ -115,10 +115,27 @@ export async function createLumeanTemplate(voiceId, name, settings = {}, title =
   return { id: t.id, name: t.name, service: t.service_key, voice: voiceId };
 }
 
+// A dropped connection after submission can leave a completed recording on the
+// service. Only repeat reads of an accepted order, never the order itself.
+async function readAcceptedOrder(read, options) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await read(); }
+    catch (error) {
+      checkVoice(options);
+      const dropped = error instanceof TypeError && ["fetch failed", "terminated"].includes(error.message);
+      if (attempt >= 2 || (!dropped && error.cause?.name !== "TimeoutError")) throw error;
+      options.log?.(`Lumean: соединение прервалось, повторяю запрос по тому же заказу (${attempt + 1}/2)`);
+      await voiceWait(1000 * (attempt + 1), options);
+    }
+  }
+}
+
 /** Скачать файл заказа по пути из result.files[] / service_files[] (путь → временная ссылка → файл). */
 async function fetchFile(p, out, options) {
-  const d = await api("POST", "/storage/url", { path: p, download: true }, options);
-  await voiceDownload(d.url, out, options);
+  await readAcceptedOrder(async () => {
+    const d = await api("POST", "/storage/url", { path: p, download: true }, options);
+    await voiceDownload(d.url, out, options);
+  }, options);
 }
 
 /**
@@ -150,7 +167,7 @@ async function orderVoice(key, text, templateId, log, isCancelled, options) {
     if (isCancelled()) {
       throw new Error("Отменено");
     }
-    o = await api("GET", `/orders/${order.id}`, undefined, options);
+    o = await readAcceptedOrder(() => api("GET", `/orders/${order.id}`, undefined, options), options);
     if (o.status === "completed" || o.status === "result_delivered") break;
     if (o.status === "partially_completed" && !retried) {
       retried = true; // упавшие фрагменты — один повтор

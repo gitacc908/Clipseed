@@ -7,6 +7,13 @@ import { log, setStage } from "../job.js";
 import { sfxPlan } from "../sfx.js";
 import { DUCK } from "./beat.js";
 
+export async function verifyFrameCount(job, file, expected) {
+  const lines = await run(job, "ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=nb_frames", "-of", "csv=p=0", file]);
+  const actual = Number(lines.at(-1));
+  if (actual !== expected) throw Error("What If · expected " + expected + " video frames after assembly, found " + (Number.isFinite(actual) ? actual : "no frame count"));
+  return actual;
+}
+
 /** ctx после этапа «кадры» → готовый ролик ctx.out со звуком; + delayMs (сдвиг голоса для сведений о сборке). */
 export async function audioStage(ctx) {
   const { job, P, dir, voicePath, lead, duration, musicFile, musicPath, out, totalFrames, pieces, bundleDir, beat } = ctx;
@@ -20,7 +27,9 @@ export async function audioStage(ctx) {
   // A beat reel's closing line is lifted to the loudness of the soundtrack around it (−16 LUFS, about 8 dB over the
   // ducked music), so the CTA is not buried and the reel does not drop in level on its end card.
   const lift = beat && !P.muteVoice ? ",loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000" : "";
-  let filter = `[0:a]asetpts=PTS-STARTPTS${lift},adelay=${delayMs}:all=1${P.muteVoice ? ",volume=0" : ""},apad[v]`;
+  const directed = P.whatIf?.assets?.production === "ensemble";
+  const stereo = directed ? "aformat=channel_layouts=stereo," : "";
+  let filter = `[0:a]asetpts=PTS-STARTPTS${lift},${stereo}adelay=${delayMs}:all=1${P.muteVoice ? ",volume=0" : ""},apad[v]`;
   const mixIn = ["[v]"];
   if (musicFile) {
     aArgs.push("-stream_loop", "-1", "-i", musicPath);
@@ -35,7 +44,10 @@ export async function audioStage(ctx) {
   }
   // звуковые эффекты: метки [SFX]/[AMB] из рендера → файлы из sfx/ (свои) или assets/sfx (встроенные)
   if (P.sfx) {
-    const plan = sfxPlan(job, totalFrames / P.fps, P.sfxVolume, musicFile ? 2 : 1, P.niche);
+    const plan = sfxPlan(job, totalFrames / P.fps, P.sfxVolume, musicFile ? 2 : 1, P.niche, directed);
+    if (directed) fs.writeFileSync(path.join(dir,"whatif-sound.json"),JSON.stringify({
+      gain:P.sfxVolume,effects:[...(job.sfx?.values()??[])].sort((a,b)=>a.t-b.t),summary:plan.summary
+    },null,2));
     aArgs.push(...plan.inputs);
     if (plan.filters.length) filter += ";" + plan.filters.join(";");
     mixIn.push(...plan.labels);
@@ -43,7 +55,7 @@ export async function audioStage(ctx) {
   }
   let mapA = "[v]";
   if (mixIn.length > 1) {
-    filter += `;${mixIn.join("")}amix=inputs=${mixIn.length}:duration=first:normalize=0,alimiter=limit=0.97:level=false[a]`;
+    filter += `;${mixIn.join("")}amix=inputs=${mixIn.length}:duration=first:normalize=0,alimiter=limit=0.97:level=false${directed?":latency=true":""}[a]`;
     mapA = "[a]";
   }
   // схема смешивания бывает длинной (сотня звуков) — передаём файлом
@@ -60,8 +72,11 @@ export async function audioStage(ctx) {
   fs.writeFileSync(listPath, pieces.map((pc) => `file '${pc.file.replace(/\\/g, "/").replaceAll("'", "'\\''")}'\nduration ${((pc.b - pc.a + 1) / P.fps).toFixed(6)}`).join("\n"), "utf8");
   await run(job, "ffmpeg", [
     "-y", "-f", "concat", "-safe", "0", "-i", listPath, "-i", audioPath,
-    "-map", "0:v", "-map", "1:a", "-c", "copy", "-movflags", "+faststart", "-shortest", out,
+    // Both ensemble streams already have a fixed end. With B frames, -shortest
+    // can discard the last reordered packets when the AAC stream reaches EOF.
+    "-map", "0:v", "-map", "1:a", "-c", "copy", "-movflags", "+faststart", ...(directed ? [] : ["-shortest"]), out,
   ]);
+  if (directed) await verifyFrameCount(job, out, totalFrames);
   for (const pc of pieces) fs.rmSync(pc.file, { force: true });
   fs.rmSync(bundleDir, { recursive: true, force: true });
 

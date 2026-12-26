@@ -1,4 +1,3 @@
-import React from "react";
 import type { ScenePose } from "./hotel-pose";
 import { Badge, Cap, ink, Portrait, seq, Shadow, tr } from "./hotel-actors";
 const { sin, cos, PI } = Math;
@@ -173,7 +172,7 @@ export function Glass({ t }: { t: number }) {
   );
 }
 function Paper({ s }: { s: ScenePose }) {
-  const { bookX, bookY, m, j, age, play } = s;
+  const { bookX, bookY, m, age, play } = s;
   const text =
     age === 6
       ? ["DAY 1", "Grip"]
@@ -242,7 +241,7 @@ function Paper({ s }: { s: ScenePose }) {
   );
 }
 export function Objects({ s }: { s: ScenePose }) {
-  const { bagX, bagY, bagScale, swing, floor, m, j, age, dir, play, t, lead, workX, workY } = s;
+  const { bagX, bagY, bagScale, swing, floor, m, j, dir, play, t, lead, workX, workY } = s;
   return (
     <g strokeWidth="6">
       {s.wheeling && <Wheel s={s} />}

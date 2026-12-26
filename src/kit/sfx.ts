@@ -9,9 +9,9 @@
 type Clk = { frame: number; fps: number };
 
 /** Короткий звук name в момент at (сек). Срабатывает ровно в одном кадре — первом, где t ≥ at. */
-export const sfx = (clk: Clk, name: string, at: number | null | undefined, vol = 1) => {
+export const sfx = (clk: Clk, name: string, at: number | null | undefined, vol = 1, pan?: number) => {
   if (!name || at == null || !Number.isFinite(at) || at < 0) return;
-  if (clk.frame === Math.ceil(at * clk.fps - 1e-6)) console.warn(`[SFX] ${at.toFixed(3)}|${name}|${vol.toFixed(2)}`);
+  if (clk.frame === Math.ceil(at * clk.fps - 1e-6)) console.warn(`[SFX] ${at.toFixed(3)}|${name}|${vol.toFixed(2)}${pan==null?"":"|"+Math.max(-1,Math.min(1,pan)).toFixed(2)}`);
 };
 
 /** Начало сцены (Shot) в момент at — метка «[SHOT] время» в первом кадре сцены: студия берёт по кадру на сцену в контактный лист. */

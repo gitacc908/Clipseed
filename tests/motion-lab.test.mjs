@@ -1,3 +1,4 @@
+import {reviewCli} from "./fixtures/lab-cli.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -77,17 +78,20 @@ test("draft auditions, frozen approvals, a cold restart and the Studio writer us
   process.env.STUDIO_MOTION_LAB_DIR=dir;
   t.after(()=>{if(before===undefined)delete process.env.STUDIO_MOTION_LAB_DIR;else process.env.STUDIO_MOTION_LAB_DIR=before;});
   // The approval/cold-start integration exercises the CLI boundary without a paid account.
-  const cli=path.join(dir,"codex"), cache=path.join(dir,"artwork-cache");
+  const cli=reviewCli, cache=path.join(dir,"artwork-cache");
   const oldCli=process.env.STUDIO_CODEX_BIN, oldCache=process.env.STUDIO_ARTWORK_CACHE;
   fs.writeFileSync(cli,`#!${process.execPath}
 const fs=require("node:fs");const args=process.argv.slice(2);
-const body=fs.readFileSync(0,"utf8"), row=body.split("\\n").find(line=>line.startsWith("{"));
-const data=JSON.parse(row);
+const raw=fs.readFileSync(0,"utf8");
+const body=args.includes("--input-format")?JSON.parse(raw).message.content[0].text:raw;
+const data=JSON.parse(body.slice(body.lastIndexOf("\\n{")+1));
 const answer=data.lines?{passages:data.lines.map((line,i)=>({quote:line,need:line,marks:[],requiredMarks:[],newArt:false,
  allowed:[data.style==="anime"?"pose:pushup":"asset:standing-dumbbell-curl"]}))}
  :{images:Array.from({length:data.count},()=>({visible:"Fixture pose",marks:[],clear:true}))};
-fs.writeFileSync(args[args.indexOf("--output-last-message")+1],JSON.stringify(answer));
-console.log(JSON.stringify({type:"turn.completed"}));
+if(args.includes("--output-last-message")){
+  fs.writeFileSync(args[args.indexOf("--output-last-message")+1],JSON.stringify(answer));
+  console.log(JSON.stringify({type:"turn.completed"}));
+}else console.log(JSON.stringify({type:"result",result:JSON.stringify(answer)}));
 `,{mode:0o700});
   process.env.STUDIO_CODEX_BIN=cli;process.env.STUDIO_ARTWORK_CACHE=cache;
   t.after(()=>{

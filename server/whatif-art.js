@@ -1,3 +1,4 @@
+import {ensembleFiles} from "../shared/whatif-ensemble.ts";
 // Reusable empty locations and illustrated inserts share a shape, but never a cache key.
 import { hotelPlate } from "../shared/whatif-hotel.ts";
 import fs from "node:fs";
@@ -87,8 +88,8 @@ export async function whatIfArt(kind, scene, task, onStage, draw = askCodex) {
   }
 }
 
-export function whatIfAssets(shots) {
-  if (shots[0]?.version === 2) return hybridAssets(shots);
+export function whatIfAssets(shots, rehearsalPlates) {
+  if (shots[0]?.version === 2) return hybridAssets(shots, rehearsalPlates);
   const ids = new Set();
   for (const shot of shots) {
     if (shot.place !== "kitchen") ids.add(shot.place);
@@ -118,7 +119,7 @@ export function stageWhatIf(ids, dir) {
 }
 
 // A job carries its own camera calibration and only the plates its director selected.
-function hybridAssets(board) {
+function hybridAssets(board, rehearsalPlates) {
   const root = path.join(PUBLIC, "whatif", "v2");
   const files = new Set();
   function register(file) {
@@ -126,6 +127,18 @@ function hybridAssets(board) {
     if (!fs.existsSync(full)) throw Error("Missing What If v2 asset: " + file);
     files.add("v2/" + file);
     return full;
+  }
+  if(board[0].production==="ensemble"){
+    // Use only names derived from the registered board, including for
+    // previews. A miss should fail here, not half way through a render.
+    for (const file of ensembleFiles(board))
+      if (!rehearsalPlates || rehearsalPlates.has("v2/" + file)) register(file);
+    if (rehearsalPlates) {
+      for (const file of rehearsalPlates)
+        if (!files.has(file)) throw Error("Unregistered view in What If rehearsal: " + file);
+    }
+    const cast=[...new Set(["hero",...board.flatMap(s=>[s.partner,s.passenger]).filter(v=>v&&v!=="solo")])];
+    return {board,assets:{version:2,production:"ensemble",cast},files:[...files]};
   }
   if (board[0].production === "clifftop") {
     const cast = new Set();

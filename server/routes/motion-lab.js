@@ -15,6 +15,7 @@ import { approvals, labRoot } from "../motion-lab/rules.js";
 import { approve, allowedArt, artFile, bundle, framePage, freeze, referenceRoot, revision, revisions } from "../motion-lab/revisions.js";
 import { audition } from "../motion-lab/audition.js";
 import { renderRevision } from "../motion-lab/render.js";
+import { rehearseSaved } from "../motion-lab/whatif-rehearsal.js";
 
 const router=express.Router(), api="/api/motion-lab";
 const json=fn=>async(req,res)=>{
@@ -93,6 +94,16 @@ router.get("/motion-lab/jobs/:id/artwork-frames/:file",(req,res)=>{
 });
 router.get(api+"/jobs",json(()=>[...renderIndex().values()].reverse()));
 router.get(api+"/jobs/:id",json(req=>moment(req.params.id)));
+router.post(api+"/jobs/:id/whatif-rehearsal",async(req,res)=>{
+  const task={log:[]};
+  res.on("close",()=>{if(!res.writableEnded){task.cancelled=true;killAll(task);}});
+  try {
+    const video=await rehearseSaved(req.params.id,req.body??{},task);
+    if(!task.cancelled)res.set("Cache-Control","no-store").type("video/mp4").send(video);
+  } catch(e) {
+    if(!task.cancelled && !res.headersSent)fail(res,e,400);
+  }
+});
 router.post(api+"/jobs/:id/export",json(req=>({code:exportPassage(req.params.id,req.body.shots,req.body.index)})));
 router.get(api+"/revisions",json(revisions));
 router.get(api+"/revisions/:id",json(req=>revision(req.params.id)));

@@ -4,57 +4,55 @@ import { GainScanReel, type GainScanShot } from "../src/gainscan";
 const shots: GainScanShot[] = [
   {
     "kind": "hook",
-    "muscle": "Upper back",
-    "exercise": "Chest-Supported Row",
+    "muscle": "Chest",
+    "exercise": "Close-grip bench press",
     "view": "side",
-    "title": "Lighter isn't backwards",
-    "clip": "e226ff51dd24271d5d3518140b97d4ec"
+    "title": "Stop benching too high",
+    "aura": "dark",
+    "track": "beats/Dark - Night Terrors 130 BPM.mp3",
+    "clip": "7716c742ae879acc378cb7f9d19b0906"
   },
   {
-    "kind": "board",
-    "board": "compare",
-    "heading": "Who's pulling?",
-    "wrong": [
-      "Leaning moves weight"
-    ],
-    "right": [
-      "Pinned, back pulls"
-    ],
-    "cues": [
-      "balanceo",
-      "Pegado"
-    ]
+    "kind": "exercise",
+    "view": "three-quarter",
+    "exercise": "Flat bench press",
+    "dose": "3x6",
+    "clip": "2a6996374205c1cc8c73d3ec22981d2f"
   },
   {
     "kind": "exercise",
     "view": "side",
-    "exercise": "Chest-Supported Row",
-    "dose": "3x10",
-    "cue": "codos",
-    "clip": "e226ff51dd24271d5d3518140b97d4ec"
+    "exercise": "Close-grip bench press",
+    "clip": "7716c742ae879acc378cb7f9d19b0906",
+    "dose": "3x8"
   },
   {
     "kind": "exercise",
-    "view": "front",
-    "exercise": "Band lat pulldown",
-    "clip": "1a0bf955ce64c38f5d225a39d33541fa",
-    "dose": "3x12",
-    "cue": "codos"
+    "view": "side",
+    "exercise": "Incline bench press",
+    "clip": "2c8a4818e9593f3a6d7dbeb8d29d2ca8",
+    "dose": "3x8"
   },
   {
     "kind": "exercise",
-    "view": "front",
-    "exercise": "Band Pull-Apart",
-    "dose": "2x15",
-    "cue": "banda",
-    "clip": "dfd782ceab578ce75c0e3c95effde7f2"
+    "view": "three-quarter",
+    "exercise": "Paused push-up",
+    "clip": "ace3532d4c07868b6321b153a7b8ef17",
+    "dose": "3x10"
+  },
+  {
+    "kind": "exercise",
+    "view": "side",
+    "exercise": "Chest-supported row",
+    "clip": "6468436e84a71708d742af8a053a490a",
+    "dose": "3x10"
   },
   {
     "kind": "end",
-    "view": "three-quarter",
-    "headline": "Beat it by one rep",
-    "cta": "Logged in GainScan",
-    "clip": "b8b6fb2840f17f01a1ceba3595738dff"
+    "view": "front",
+    "headline": "Log every bench",
+    "cta": "Try GainScan free",
+    "clip": "556df6fcdcffa8a7d3edbb3718cd3988"
   }
 ];
 export const Scene: FC<BaseProps> = (props) => <GainScanReel {...props} shots={shots} />;

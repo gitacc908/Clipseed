@@ -5,7 +5,7 @@ import { PUBLIC, ROOT } from "../config.js";
 import { registeredInsert } from "../whatif-art.js";
 import { normalize } from "../params.js";
 import { splitText } from "../pipeline/segments.js";
-import { compileTracks } from "../../shared/whatif.ts";
+import { recordedTracks,estimates } from "../board/whatif-ensemble.js";
 
 const router = express.Router();
 export default router;
@@ -39,14 +39,15 @@ router.post("/api/whatif/preview", (req, res) => {
     const { whatIf } = normalize({ theme: "whatif", text, code, voiceMode: "silent" });
     if (!whatIf?.board) throw Error("Preview needs a version 2 storyboard.");
     let duration = 0;
-    const segments = splitText(text, true).map((text) => {
+    const segments = whatIf.assets.production==="ensemble" ? estimates(whatIf.board,splitText(text,true)) : splitText(text, true).map((text) => {
       const start = duration;
       duration += Math.max(3, text.length / 15) + 0.85;
       return { start, end: duration, text };
     });
-    const tracks = compileTracks(whatIf.board, segments, 24);
+    duration=segments.at(-1).end;
+    const tracks = recordedTracks(whatIf.board, segments, 24);
     const focus =
-      ["handoff", "lower", "open", "float", "grip"]
+      ["hook","hug","catch","throw","give","topple","spill","sugar","handoff", "lower", "open", "float", "grip"]
         .map((action) => tracks.events.find((e) => e.action === action))
         .find(Boolean) ?? tracks.events[0];
     if (!focus) throw Error("This storyboard contains only still inserts.");

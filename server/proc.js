@@ -47,7 +47,7 @@ function readLines(stream, onLine) {
   return flush;
 }
 
-export function run(job, cmd, args, onLine, timeoutMs = FFMPEG_TIMEOUT_MS, env = undefined, cwd = ROOT) {
+export function run(job, cmd, args, onLine, timeoutMs = FFMPEG_TIMEOUT_MS, env = undefined, cwd = ROOT, binary = undefined) {
   const finished = new Promise((resolve, reject) => {
     throwIfStopped(job);
     const child = spawn(cmd, args, { cwd, windowsHide: true, env: env && { ...process.env, ...env } });
@@ -62,7 +62,12 @@ export function run(job, cmd, args, onLine, timeoutMs = FFMPEG_TIMEOUT_MS, env =
       if (tail.length > 60) tail.shift();
       if (onLine) onLine(line);
     };
-    const flushOut = readLines(child.stdout, emitLine);
+    let readError;
+    const flushOut = binary ? () => {} : readLines(child.stdout, emitLine);
+    if (binary) child.stdout.on("data", data => {
+      if (readError) return;
+      try { binary(data); } catch (error) { readError = error; killTree(child); }
+    });
     const flushErr = readLines(child.stderr, emitLine);
     child.on("error", (e) =>
       reject(
@@ -78,6 +83,7 @@ export function run(job, cmd, args, onLine, timeoutMs = FFMPEG_TIMEOUT_MS, env =
       if (job.child === child) job.child = null;
       job.children?.delete(child);
       try { throwIfStopped(job); } catch (e) { return reject(e); }
+      if (readError) return reject(readError);
       if (child.hung) return reject(Object.assign(new Error(`${cmd}: превышено время выполнения (${Math.round(timeoutMs / 1000)} с)`), { tail }));
       if (code === 0) return resolve(tail);
       reject(
@@ -89,6 +95,11 @@ export function run(job, cmd, args, onLine, timeoutMs = FFMPEG_TIMEOUT_MS, env =
   const cleanup = () => job.runs.delete(finished);
   finished.then(cleanup, cleanup);
   return finished;
+}
+
+// Stream media on stdout while retaining cancellation, timeouts and stderr.
+export function runBinary(job, cmd, args, onData) {
+  return run(job, cmd, args, undefined, FFMPEG_TIMEOUT_MS, undefined, ROOT, onData);
 }
 
 export function capture(cmd, args) {

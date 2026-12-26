@@ -14,7 +14,7 @@ import { markBeatPlayed } from "../beat-tracks.js";
 import { stageStoryAssets } from "../secondlook-art.js";
 import { stageStickAssets } from "../stickstory-art.js";
 import { inspectPerformance } from "../board/whatif-check.js";
-import { compileTracks } from "../../shared/whatif.ts";
+import { recordedTracks } from "../board/whatif-ensemble.js";
 import { stageWhatIf } from "../whatif-art.js";
 import { stageIfYou } from "../ifyou-art.js";
 import { stageChronicleAssets } from "../chronicle-art.js";
@@ -48,7 +48,7 @@ export async function propsStage(ctx) {
   if (P.secondLook && voiceDur && duration < lead + voiceDur)
     throw Error("Second Look needs the complete narration. Choose automatic duration or a longer ending.");
   const MAX_SECONDS = maxSeconds(P.theme);
-  if (P.requireFullVoice && duration > MAX_SECONDS)
+  if ((P.requireFullVoice || P.whatIf?.assets?.production==="ensemble") && duration > MAX_SECONDS)
     throw new Error(`Языковая версия слишком длинная (${Math.ceil(duration)} с). Максимум ${MAX_SECONDS} с: сократите текст или создайте несколько частей.`);
   duration = clamp(duration, 3, MAX_SECONDS);
   if (beat) markBeatPlayed(P.music);
@@ -108,6 +108,7 @@ export async function propsStage(ctx) {
         const end = i === fileSegs.length - 1 ? duration : bound(i + 1);
         return {
           text: chunks[i], start: +start.toFixed(2), end: +Math.max(start, end).toFixed(2),
+          ...(p.voices ? {voices:p.voices.map(t=>({...t,start:t.start+lead,end:t.end+lead}))} : {}),
           words: p.words.map((w) => ({ w: w.w, start: +(lead + w.start).toFixed(3), end: +(lead + w.end).toFixed(3) })),
         };
       })
@@ -134,7 +135,7 @@ export async function propsStage(ctx) {
     ...(P.chalkGym ? { chalkGym: P.chalkGym } : {}),
     ...(P.secondLook ? { secondLook:P.secondLook } : {}),
     ...(P.stickStory ? { stickStory:P.stickStory } : {}),
-    ...(P.whatIf?.board ? {whatIf:{assets:P.whatIf.assets,tracks:compileTracks(P.whatIf.board,job.segments,P.fps)}} : {}),
+    ...(P.whatIf?.board ? {whatIf:{assets:P.whatIf.assets,tracks:recordedTracks(P.whatIf.board,job.segments,P.fps)}} : {}),
     ...(P.chronicle ? { chronicle:P.chronicle } : {}),
     ...(P.gainScan ? { gainScan: beat ? { ...P.gainScan, beat: { ...P.gainScan.beat, bpm: beat.grid.bpm, unit: beat.unit, voiceAt: beat.voiceAt } } : P.gainScan } : {}),
     // A beat reel's soundtrack starts on its first downbeat and ducks under the closing line (the render mixes the same).

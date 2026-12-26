@@ -35,6 +35,7 @@ export function voiceApi(P) {
   const coach = mode === "chatterbox" ? { gymmotion: "dex", gymcomic: "goro" }[P.theme] : undefined;
   const storyteller = mode === "chatterbox" && P.theme === "chronicle" ? "chronicle" : undefined;
   const speaker = secondLook ? "secondlook" : mira ? "mira" : storyteller ?? coach;
+  const ensemble=mode==="chatterbox"&&P.whatIf?.assets?.production==="ensemble"?P.whatIf.board:null;
   // Goro reads each paragraph in the tone its storyboard page asks for.
   const tones = speaker === "goro" ? comicTones(P.code) : undefined;
   // A style with its own narrator (Stick Story) uses it in place of the default Chatterbox voice.
@@ -48,8 +49,8 @@ export function voiceApi(P) {
   const v1 = A.v1(P) || "", v2 = A.v2(P) || "";
   return {
     name: A.name, v1, v2,
-    file: speaker ? (text, language, log, cancelled, options) =>
-      chatterboxVoiceFile(text, language, log, cancelled, { ...options, speaker, tones }) : A.file,
+    file: speaker || ensemble ? (text, language, log, cancelled, options) =>
+      chatterboxVoiceFile(text, language, log, cancelled, { ...options, speaker, tones, ensemble }) : A.file,
     need: () => { if (!v1) throw new Error(`${A.name}: ${A.pick}`); },
     // ключ склейки двух голосов «Урока» (кэш bilingual.js): у Lumean — как раньше, чтобы готовые уроки не заказывались снова
     pairKey: mode === "lumean" ? `${v1}|${v2}` : `${mode}:${v1}|${v2}`,

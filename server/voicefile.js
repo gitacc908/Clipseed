@@ -144,8 +144,35 @@ function spellAmounts(words, paras) {
   });
 }
 
+// A Chinese or Japanese question and its answer may be one script token but
+// two timed phrases. Only use exact grouping when the whole recording matches
+// in order, ignoring spaces. Excerpts and missing lines need the matcher below.
+function exactCjkParagraphs(paras, words) {
+  if (!paras.some((p) => /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(p))) return null;
+  const out = [];
+  let i = 0;
+  for (const para of paras) {
+    const text = para.replace(/\s+/g, "");
+    let offset = 0;
+    const from = i;
+    while (offset < text.length) {
+      const token = words[i];
+      if (!token?.w || !text.startsWith(token.w, offset)) return null;
+      if (token.end < token.start || (i && token.start < words[i - 1].start)) return null;
+      offset += token.w.length;
+      i++;
+    }
+    if (from === i || words[i - 1].end <= words[from].start) return null;
+    out.push({ start: words[from].start, end: words[i - 1].end, words: words.slice(from, i), match: 1 });
+  }
+  return i === words.length ? out : null;
+}
+
 export function alignParagraphs(paras, words) {
-  words = spellAmounts(splitMerged(words), paras);
+  words = splitMerged(words);
+  const exact = exactCjkParagraphs(paras, words);
+  if (exact) return exact;
+  words = spellAmounts(words, paras);
   const W = words.map((x) => norm(x.w));
   const toks = paras.map((p) => p.split(/\s+/).filter(Boolean));
   const flat = []; // все слова текста подряд: [абзац, номер слова, норма]

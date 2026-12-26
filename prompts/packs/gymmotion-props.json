@@ -186,6 +186,81 @@
    "aspect": "1:1",
    "description": "A red carton overflowing with golden french fries",
    "prompt": "A red paper carton overflowing with golden crispy french fries, seen from the front."
+  },
+  "raisins-handful": {
+   "aspect": "1:1",
+   "description": "A small pile of dark wrinkled raisins, about a handful",
+   "prompt": "A small low pile of wrinkled dark purple-brown raisins, just a handful, seen from a slight three-quarter angle"
+  },
+  "grapes-bowl": {
+   "aspect": "1:1",
+   "description": "A round bowl heaped full of plump green and red grapes",
+   "prompt": "A large round bowl heaped to overflowing with plump shiny green and red grapes, seen from a slight three-quarter angle"
+  },
+  "roasted-vegetable-tray": {
+   "aspect": "1:1",
+   "description": "A big baking tray piled high with roasted broccoli and peppers",
+   "prompt": "A large metal baking tray piled into a mountain of roasted green broccoli florets and red and yellow pepper strips with lightly browned edges, seen from a three-quarter angle"
+  },
+  "olive-oil-bottle": {
+   "aspect": "1:1",
+   "description": "A glass bottle of golden-green olive oil with a pour spout",
+   "prompt": "A tall clear glass bottle filled with golden-green olive oil, with a metal pour spout and a plain blank label, seen from the front"
+  },
+  "furious-rice-bowl": {
+   "aspect": "1:1",
+   "description": "A round bowl of white rice with an angry cartoon face",
+   "prompt": "A single round cobalt bowl heaped with fluffy white rice, with angry slanted eyebrows, glaring eyes and a gritted frown on the front of the bowl, seen from the front"
+  },
+  "leg-press-machine": {
+   "aspect": "1:1",
+   "description": "An angled leg press machine loaded with weight plates",
+   "prompt": "A single empty 45-degree leg press gym machine with a padded seat, a large foot platform and round weight plates loaded on the sides, seen from the side"
+  },
+  "fuel-gauge": {
+   "aspect": "1:1",
+   "description": "A round car fuel gauge with the needle just above empty",
+   "prompt": "A single round car fuel gauge with a dark rim, cream dial, plain unlabelled tick marks, a small red zone at the low end and an orange needle resting just above it, seen from the front"
+  },
+  "leg-extension-machine": {
+   "aspect": "1:1",
+   "description": "A seated leg extension machine with a padded roller and a weight stack",
+   "prompt": "A single empty leg extension gym machine with a padded seat and backrest, side handles, a padded ankle roller on a lever arm and a dark weight stack, seen from the side"
+  },
+  "tofu-block": {
+   "aspect": "1:1",
+   "description": "A block of firm white tofu with two slices cut from the front",
+   "prompt": "A single block of firm creamy-white tofu with crisp edges and two thick slices cut from the front, seen from a three-quarter angle."
+  },
+  "chickpea-bowl": {
+   "aspect": "1:1",
+   "description": "A small round bowl filled with golden-beige chickpeas",
+   "prompt": "A small round cobalt-blue bowl filled with plump golden-beige cooked chickpeas, seen from a slightly raised front angle."
+  },
+  "lentil-bowl": {
+   "aspect": "1:1",
+   "description": "A very large bowl heaped high with cooked brown lentils",
+   "prompt": "A very large deep round bowl heaped into a tall mound of cooked brown-green lentils, seen from a slightly raised front angle."
+  },
+  "tofu-plate-chickpeas": {
+   "aspect": "1:1",
+   "description": "A plate of thick golden tofu slabs with a few chickpeas scattered on top",
+   "prompt": "A round white plate with thick golden-seared tofu slabs filling the center and a small sprinkle of beige chickpeas on top as a garnish, seen from a three-quarter angle."
+  },
+  "small-dumbbells": {
+   "aspect": "1:1",
+   "description": "A pair of tiny light dumbbells side by side",
+   "prompt": "A pair of very small light hex dumbbells lying side by side, cobalt blue heads with short thin grey handles, seen from a three-quarter angle"
+  },
+  "heavy-dumbbell": {
+   "aspect": "1:1",
+   "description": "One huge heavy dumbbell with thick round plates",
+   "prompt": "One oversized heavy gym dumbbell with thick stacked dark charcoal round plates, tangerine end caps and a short steel handle, seen from the side"
+  },
+  "exhausted-lungs": {
+   "aspect": "1:1",
+   "description": "A pair of pink cartoon lungs with an exhausted face and a loosened necktie",
+   "prompt": "A pair of pink cartoon lungs joined by a short windpipe, with a worn-out face, half-closed eyes, sweat drops and a loosened cobalt blue necktie, seen from the front"
   }
  }
 }

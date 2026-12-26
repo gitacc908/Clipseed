@@ -1890,6 +1890,397 @@
     0.43,
     0.35
    ]
+  },
+  "back-breakup-suitcase": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Chibi Goro, deadpan, as his tiny-faced back muscle walks out on him with a suitcase",
+   "focus": [
+    0.22,
+    0.3
+   ],
+   "face": [
+    0.02,
+    0.16,
+    0.42,
+    0.43
+   ]
+  },
+  "empty-calendar-cobwebs": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Close-up: guilty Goro sweating beside a wall calendar of empty, cobwebbed boxes",
+   "focus": [
+    0.5,
+    0.62
+   ],
+   "face": [
+    0.23,
+    0.38,
+    0.76,
+    0.85
+   ]
+  },
+  "tv-popcorn-squat": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Gag: Goro in a deep goblet squat, glued to a TV, popcorn bucket on his head",
+   "focus": [
+    0.41,
+    0.31
+   ],
+   "face": [
+    0.32,
+    0.2,
+    0.49,
+    0.42
+   ]
+  },
+  "pit-trap-fall": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Gag: Goro dropping into a pit trap in the gym floor, arms flailing, dumbbell bait nearby",
+   "focus": [
+    0.34,
+    0.5
+   ],
+   "face": [
+    0.22,
+    0.38,
+    0.46,
+    0.61
+   ]
+  },
+  "glove-grip-peel": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Goro at deadlift lockout in fat padded gloves, fingers peeling open off the bar",
+   "focus": [
+    0.56,
+    0.11
+   ],
+   "face": [
+    0.44,
+    0,
+    0.67,
+    0.21
+   ]
+  },
+  "chalk-thin-coat-clap": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Goro clapping bare hands with a thin coat of chalk, light dust puffing off",
+   "focus": [
+    0.5,
+    0.14
+   ],
+   "face": [
+    0.36,
+    0,
+    0.64,
+    0.27
+   ]
+  },
+  "chalk-breaded-hands-chibi": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Chibi Goro, deadpan, hands caked in chalk like breaded cutlets, dropped bar at his feet",
+   "focus": [
+    0.5,
+    0.28
+   ],
+   "face": [
+    0.31,
+    0.11,
+    0.68,
+    0.44
+   ]
+  },
+  "gloves-microwave-rice": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Goro in padded lifting gloves heroically taking a steaming rice bowl from a microwave",
+   "focus": [
+    0.38,
+    0.21
+   ],
+   "face": [
+    0.27,
+    0.01,
+    0.49,
+    0.4
+   ]
+  },
+  "bench-sit-cobwebs": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Goro slumped on a flat bench, cobwebbed to the racked barbell, evening gone outside",
+   "focus": [
+    0.47,
+    0.33
+   ],
+   "face": [
+    0.37,
+    0.23,
+    0.57,
+    0.43
+   ]
+  },
+  "giant-thumb-phone": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Gag close-up: Goro on a bench scrolling his phone with one absurdly muscular giant thumb",
+   "focus": [
+    0.51,
+    0.16
+   ],
+   "face": [
+    0.36,
+    0.01,
+    0.66,
+    0.3
+   ]
+  },
+  "fingers-divorce-bar": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Gag: Goro hangs from a pull-up bar as his tiny-faced fingers let go with a blank paper",
+   "focus": [
+    0.52,
+    0.48
+   ],
+   "face": [
+    0.38,
+    0.36,
+    0.65,
+    0.6
+   ]
+  },
+  "gary-stole-bench": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Gag: Goro with a dumbbell stares deadpan at a serene man sitting on his bench",
+   "focus": [
+    0.74,
+    0.09
+   ],
+   "face": [
+    0.67,
+    0,
+    0.8,
+    0.18
+   ]
+  },
+  "roller-earplugs-quads": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Chibi Goro, deadpan, as a tiny foam roller plugs the ears of his whining quad muscles",
+   "focus": [
+    0.51,
+    0.2
+   ],
+   "face": [
+    0.23,
+    0,
+    0.78,
+    0.4
+   ]
+  },
+  "toilet-bomb-defuse": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Gag: sore Goro lowering himself onto a toilet, sweating like a bomb defuser",
+   "focus": [
+    0.33,
+    0.15
+   ],
+   "face": [
+    0.14,
+    0,
+    0.52,
+    0.3
+   ]
+  },
+  "bodyweight-squat": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Side view, correct bodyweight squat: no equipment, full depth, heels flat, arms forward",
+   "focus": [
+    0.38,
+    0.23
+   ],
+   "face": [
+    0.26,
+    0.13,
+    0.49,
+    0.32
+   ]
+  },
+  "quad-foam-roll-side": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Side view, correct quad foam roll: face down on forearms, roller under mid-thigh, legs lon",
+   "focus": [
+    0.15,
+    0.41
+   ],
+   "face": [
+    0.07,
+    0.3,
+    0.22,
+    0.52
+   ]
+  },
+  "alarm-dial-down-chibi": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Chibi Goro, deadpan, turning down the dial of a siren wired to his sore thigh",
+   "focus": [
+    0.63,
+    0.2
+   ],
+   "face": [
+    0.36,
+    0,
+    0.9,
+    0.4
+   ]
+  },
+  "repair-crew-chibi": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Chibi Goro watches a rice bowl, pillow and clock in hard hats repair his giant thigh",
+   "focus": [
+    0.26,
+    0.16
+   ],
+   "face": [
+    0.14,
+    0,
+    0.37,
+    0.31
+   ]
+  },
+  "earplugs-out-quads": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Goro pulls earplugs from his tiny-faced quads, which scream at him again",
+   "focus": [
+    0.49,
+    0.16
+   ],
+   "face": [
+    0.38,
+    0,
+    0.59,
+    0.31
+   ]
+  },
+  "couch-carry-gym": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Gag: Goro heroically carrying a whole living-room couch overhead into the gym",
+   "focus": [
+    0.48,
+    0.33
+   ],
+   "face": [
+    0.4,
+    0.26,
+    0.56,
+    0.39
+   ]
+  },
+  "pinky-barbell-suspicious": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Gag: Goro holds a loaded barbell up on one pinky, squinting at it with deep suspicion",
+   "focus": [
+    0.51,
+    0.15
+   ],
+   "face": [
+    0.35,
+    0.01,
+    0.66,
+    0.29
+   ]
+  },
+  "shoulder-devil-whisper": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Gag: a tiny devil Goro on his shoulder whispers in his ear, pointing at a heavy barbell",
+   "focus": [
+    0.28,
+    0.36
+   ],
+   "face": [
+    0,
+    0.04,
+    0.56,
+    0.67
+   ]
+  },
+  "stairs-sideways-crab": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Gag: sore Goro shuffling down stairs sideways like a crab, hugging the railing",
+   "focus": [
+    0.48,
+    0.11
+   ],
+   "face": [
+    0.41,
+    0,
+    0.54,
+    0.21
+   ]
   }
  }
 }
