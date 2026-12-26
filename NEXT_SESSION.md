@@ -2,7 +2,7 @@
 
 26 December 2026 · `/home/lawlight/Clipseed`
 
-Read [AGENTS.md](AGENTS.md), [VIDEO_COMPARISON.md](VIDEO_COMPARISON.md), [DEVELOPER_NOTES.md](DEVELOPER_NOTES.md), the [hybrid plan](docs/research/what-if-hybrid-plan.md) and the [reference storyboard](docs/research/toi-storyboard.md). Preserve unrelated work. `26e6b8d` landed during development and contains only part of this implementation. The rest includes untracked code, art and sounds. Check `git status` before touching them. No Clipseed release was pushed. Already running Studio processes need a fresh start to load new code. This session used additional local servers for the tests.
+Read [AGENTS.md](AGENTS.md), [VIDEO_COMPARISON.md](VIDEO_COMPARISON.md), [DEVELOPER_NOTES.md](DEVELOPER_NOTES.md), the [hybrid plan](docs/research/what-if-hybrid-plan.md) and the [reference storyboard](docs/research/toi-storyboard.md). Preserve unrelated work. `26e6b8d` contains the first part of this implementation. `72ae2ba` adds the remaining code, art and sounds. Check `git status` before making changes. No Clipseed release was pushed. Already running Studio processes need a fresh start to load new code. This session used additional local servers for the tests.
 
 ## Watch first
 

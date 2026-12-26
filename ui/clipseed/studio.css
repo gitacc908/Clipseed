@@ -2035,10 +2035,10 @@ dialog small {
   padding: 0 4px;
 }
 
-/* Group the video type and writing controls without adding a row on desktop. */
+/* Group the production type and writing controls without adding a row on desktop. */
 .mode-card { display: flex; align-items: center; gap: 10px; }
 .mode-card .switcher { flex: 1 1 0; }
-.form-switch [aria-pressed='true'] { background: var(--teal); color: var(--card); }
+.mode-card .productions { flex: 1 1 0; }
 .mode-card .mode-note { margin: 0; }
 .mode-card #modeNote, .mode-card .mode-note > .ico { display: none; }
 .mode-card .mode-note:has(#cueEdit[hidden]) { display: none; }
@@ -2066,7 +2066,7 @@ body[data-form='long'] #styleCards .style-caption { display: flex; gap: 4px; jus
 }
 @media (max-width: 540px) {
   .mode-card { flex-wrap: wrap; gap: 5px; }
-  .mode-card .form-switch { flex-basis: 100%; }
+  .mode-card .productions { flex-basis: 100%; }
   body[data-form='long'] .style-card { display: block; }
   body[data-form='long'] .style-options { flex-direction: row; margin-top: 6px; }
 }

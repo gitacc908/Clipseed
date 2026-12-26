@@ -437,12 +437,14 @@ export function performanceAt(score: Score, frame: number) {
     );
   }
   actLine(w, e, frame, fps);
-  const active = events.find(
-    (beat) =>
-      beat.words.length &&
-      beat.words[0][0] <= frame &&
-      beat.words.at(-1)![1] >= frame,
-  );
+  let active: Beat | undefined;
+  for (let i = events.length - 1; i >= 0; i--) {
+    const beat = events[i], words = beat.words;
+    if (words.length && words[0][0] <= frame && words[words.length - 1][1] >= frame) {
+      active = beat;
+      break;
+    }
+  }
   // Give stressed words a small physical impulse. Mouth, head and shoulders
   // settle at different times. Replaying a frame in the Lab is deterministic.
   const cadence =

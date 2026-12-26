@@ -80,6 +80,7 @@ test(
         await page.click('#browseStyles');
         await page.click('#styleLibrary ' + tile);
       } else await page.click('#styleCards ' + tile);
+      await page.waitForSelector('#styleCards ' + tile + '[aria-pressed="true"]');
     }
     for (const style of ['chalkgym', 'secondlook', 'anime', 'gymmotion', 'gymcomic', 'stickstory', 'gainscan']) {
       const tile = `[data-style="${style}"]`;
@@ -102,9 +103,10 @@ test(
     }
     async function make(path, button = '#make') {
       const count = requests.length;
-      const sent = page.waitForRequest(r => r.method() === 'POST' && new URL(r.url()).pathname === path, {timeout:5000});
-      await page.click(button);
-      await sent;
+      await Promise.all([
+        page.waitForRequest(r => r.method() === 'POST' && new URL(r.url()).pathname === path, { timeout: 5000 }),
+        page.click(button),
+      ]);
       await page.waitForFunction(
         () =>
           document.querySelector('#renderStatus').textContent === 'Stopped' &&

@@ -12,6 +12,7 @@ import { pipeline } from "stream/promises";
 import { ROOT, PORT } from "./config.js";
 import { jobs } from "./queue.js";
 import { montages } from "./montage.js";
+import { longFormBusy } from "./long-form/jobs.js";
 import { writes } from "./writer.js";
 import { readActive, readManifest, portableFilePlan, TERMINAL, transactionDir, updateResult } from "../scripts/update-transaction.mjs";
 import { materialsWorking } from "./material-archive.js";
@@ -45,7 +46,7 @@ export function newer(a, b) {
 /** Идёт сборка, склейка или работа Claude — обновлять нельзя (и ярлык не гасит сервер). */
 export function busyState() {
   const builds = [...jobs.values()].filter((j) => j.status === "queued" || j.status === "running").length;
-  const joins = [...montages.values()].filter((m) => m.status === "running").length;
+  const joins = longFormBusy() + [...montages.values()].filter((m) => m.status === "running").length;
   const claude = [...writes.values()].filter((t) => t.status === "running").length;
   const materials = materialsWorking();
   return { busy: builds + joins + claude > 0 || materials, builds, joins, claude, materials };

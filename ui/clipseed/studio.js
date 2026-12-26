@@ -102,7 +102,14 @@ function switchForm(group) {
 }
 function syncForm() {
   const long = form === 'long', style = catalogStyle(draft.theme);
-  document.body.dataset.form = form;
+  if (document.body.dataset.form !== form) {
+    document.body.dataset.form = form;
+    document.querySelector('.productions').hidden = !long;
+    const url = new URL(location.href);
+    if (long) url.searchParams.set('form', 'long');
+    else url.searchParams.delete('form');
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+  }
   for (const b of document.querySelectorAll('[data-form]:is(button)')) {
     b.setAttribute('aria-pressed', String(b.dataset.form === form));
     b.disabled = !options.themes.some(s => formOf(s) === b.dataset.form);
@@ -828,7 +835,9 @@ async function init() {
   if (!options.themes.length) throw new Error('No visual styles are available.');
   const legacy = read('clipseed.draft.v1', null);
   if (legacy && !read(draftKey(formFor(legacy.theme)), null)) drafts[formFor(legacy.theme)] = legacy;
-  const preferred = read(activeKey, formFor(legacy?.theme));
+  // Links from the episode editor must override the last active Studio form.
+  const requested = new URLSearchParams(location.search).get('form');
+  const preferred = ['short', 'long'].includes(requested) ? requested : read(activeKey, formFor(legacy?.theme));
   openDraft(options.themes.some(s => formOf(s) === preferred) ? preferred : formOf(options.themes[0]));
   syncStylePicker = bindStylePicker(options.themes, chooseStyle);
   bindNeedsDialog(() => ({ theme: draft.theme, voiceMode: draft.voiceMode }));
