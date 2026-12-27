@@ -1,3 +1,4 @@
+import { racks, bowlers } from './bowling.js';
 import {
   vehicles,
   angles,
@@ -43,7 +44,16 @@ export const controls = (p) =>
     select(
       'target',
       'Target length',
-      { 60: '1 min', 300: '5 min', 480: '8 min', 540: '8–10 min', 600: '10 min', 900: '15 min', 1200: '20 min' },
+      {
+        60: '1 min',
+        300: '5 min',
+        480: '8 min',
+        504: '8 min 24 s',
+        540: '8–10 min',
+        600: '10 min',
+        900: '15 min',
+        1200: '20 min',
+      },
       p.target,
     ),
     select('fps', '1080p · 16:9', { 30: '30 fps', 60: '60 fps' }, p.fps),
@@ -51,23 +61,32 @@ export const controls = (p) =>
 const selected = (p, i) =>
   select('index', 'Chapter', Object.fromEntries(p.chapters.map((c, n) => [n, pad(n) + '   ' + c.name])), i);
 function setup(c) {
+  const bowling = c.obstacle === 'bowling';
   return (
     cols(
-      select('c.vehicle', 'Vehicle', vehicles, c.vehicle),
+      select(
+        'c.vehicle',
+        bowling ? 'First vehicle' : 'Vehicle',
+        bowling ? Object.fromEntries(bowlers.map((k) => [k, vehicles[k]])) : vehicles,
+        c.vehicle,
+      ),
       select('c.obstacle', 'Obstacle', obstacles, c.obstacle),
     ) +
     cols(
       select('c.angle', 'Opening camera', angles, c.angle),
-      input('c.speed', 'Launch speed (m/s)', c.speed, 'type="number" min="10" max="50"'),
+      input('c.speed', 'Launch speed (m/s)', c.speed, 'type="number" min="10" max="50" step="0.01"'),
     ) +
-    (c.obstacle === 'bus'
-      ? select(
-          'c.buses',
-          'Buses on the ramp',
-          { 0: 'Cycle 1–3 during a full shoot', 1: '1 bus', 2: '2 buses', 3: '3 buses' },
-          c.buses || 0,
-        )
-      : '')
+    (bowling
+      ? select('c.pins', 'Bowling pins', racks, c.pins || 'drums') +
+        '<p class="hint">Choose YouTube → Film &amp; finish on Windows. Each turn rotates to the next of six vehicles. One point per pin moved a meter in four seconds of footage.</p>'
+      : c.obstacle === 'bus'
+        ? select(
+            'c.buses',
+            'Buses on the ramp',
+            { 0: 'Cycle 1–3 during a full shoot', 1: '1 bus', 2: '2 buses', 3: '3 buses' },
+            c.buses || 0,
+          )
+        : '')
   );
 }
 export function still(ref, time) {
@@ -122,8 +141,12 @@ export function planView({ p, index, expanded }) {
   );
 }
 export function shotLabel(c, pass = 0) {
-  const { vehicle, angle, buses, obstacle, speed } = setupFor(c, pass);
-  const obstacleLabel = buses ? buses + (buses === 1 ? ' bus' : ' buses') : obstacles[obstacle];
+  const { vehicle, angle, buses, obstacle, speed, pins } = setupFor(c, pass);
+  const obstacleLabel = pins
+    ? '10 ' + racks[pins].toLowerCase()
+    : buses
+      ? buses + (buses === 1 ? ' bus' : ' buses')
+      : obstacles[obstacle];
   return [vehicles[vehicle], obstacleLabel, angles[angle], speed + ' m/s'].join(' · ');
 }
 export function captureView({ p, index, health, checking, state, seconds = 18 }) {

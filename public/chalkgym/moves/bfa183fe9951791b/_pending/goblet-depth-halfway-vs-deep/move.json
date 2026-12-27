@@ -1,0 +1,9 @@
+{
+  "description": "Clean side-view teaching diagram on a dark slate background. Two identical figures, both facing right, each holding one hex dumbbell upright at the chest with both hands for a goblet squat. Frame 1: the left figure, labeled 'Lifter 1' with the caption 'Stops halfway', is in a half squat: thighs about 45 degrees, hips clearly above knee height, heels flat, back flat. One thin dashed horizontal line runs across the background behind both figures at the height of the top of the knee, labeled 'Top of knee' at the edge of the panel. Frame 2: the right figure, labeled 'Lifter 2' with the caption 'Below the knee', appears in a deep squat with the hips clearly below the dashed line, heels flat, back flat. No dots, lines, arrows or highlights on either body. Natural shading only. Large, readable English labels.",
+  "kind": "sequence",
+  "size": [
+    724,
+    724
+  ],
+  "frames": 3
+}

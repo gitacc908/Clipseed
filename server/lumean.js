@@ -63,7 +63,7 @@ async function api(method, p, body, options = {}) {
 }
 
 /** Голоса = шаблоны озвучки из кабинета Lumean: [{ id, name, service, voice }]. */
-export async function lumeanTemplates() {
+export async function lumeanTemplates({ withDelivery = false } = {}) {
   const out = [];
   for (let page = 1; page <= 10; page++) {
     const d = await api("GET", `/templates?per_page=30&page=${page}`); // не больше 30 на страницу, страницы с единицы
@@ -71,7 +71,15 @@ export async function lumeanTemplates() {
     for (const t of list) {
       const tts = t.config?.tts_settings;
       if (!tts) continue; // только озвучка (не картинки, не музыка)
-      out.push({ id: t.id, name: t.name, service: t.service_key, voice: tts.voice_id ?? "" });
+      const item = { id: t.id, name: t.name, service: t.service_key, voice: tts.voice_id ?? "" };
+      if (withDelivery && t.service_key === "elevenlabs" &&
+          ["eleven_multilingual_v2", "eleven_v3", "eleven_v4"].includes(tts.model_id)) {
+        item.canAct = true;
+      }
+      if (withDelivery && t.service_key === "elevenlabs" && tts.model_id === "eleven_multilingual_v2") {
+        item.delivery = { speed: tts.voice_settings?.speed ?? 1, stability: tts.voice_settings?.stability ?? 0.5 };
+      }
+      out.push(item);
     }
     const last = d?.last_page ?? 1;
     if (!list.length || page >= last) break;
@@ -144,9 +152,30 @@ async function fetchFile(p, out, options) {
  * timing — тайминги слов от Lumean (result.json) или "" — тогда студия распознает слова сама.
  */
 const ordering = new Map(); // текст+голос → идущий заказ: повторное нажатие ждёт его, а не заказывает (и не оплачивает) второй
-export function lumeanVoiceFile(text, templateId, log = () => {}, isCancelled = () => false, { signal } = {}) {
-  const k = crypto.createHash("sha1").update(templateId + "|" + text).digest("hex").slice(0, 16);
-  return sharedVoice(ordering, k, (options) => orderVoice(k, text, templateId, options.log, options.isCancelled, options), log, isCancelled, signal);
+function speechIdentity(text, templateId, delivery) {
+  // Preserve saved reads. Vocal acting selects the tag-capable model for this
+  // request only. The voice id and the account template stay unchanged.
+  let key = templateId + "|" + text, override;
+  if (delivery !== undefined) {
+    const { speed, stability, model } = delivery;
+    if (model !== undefined && model !== "eleven_v4") throw new Error("Lumean: unsupported acting model.");
+    if (!Number.isFinite(speed) || speed < 0.7 || speed > 1.2 ||
+        !Number.isFinite(stability) || stability < 0 || stability > 1)
+      throw new Error("Lumean: invalid speed or stability.");
+    override = { tts_settings: { voice_settings: { speed, stability } } };
+    if (model) Object.assign(override.tts_settings, { model_id: model, language_code: "en", advanced_voice_settings: true });
+    key = JSON.stringify([model ? "acting-v4-en-1" : "performance-v1", templateId, text, speed, stability]);
+  }
+  return { k: crypto.createHash("sha1").update(key).digest("hex").slice(0, 16), override };
+}
+
+export function lumeanTakeId(text, templateId, delivery) {
+  return "lumean_" + speechIdentity(text, templateId, delivery).k;
+}
+
+export function lumeanVoiceFile(text, templateId, log = () => {}, isCancelled = () => false, { signal, delivery } = {}) {
+  const { k, override } = speechIdentity(text, templateId, delivery);
+  return sharedVoice(ordering, k, (options) => orderVoice(k, text, templateId, options.log, options.isCancelled, { ...options, override }), log, isCancelled, signal);
 }
 
 async function orderVoice(key, text, templateId, log, isCancelled, options) {
@@ -159,7 +188,8 @@ async function orderVoice(key, text, templateId, log, isCancelled, options) {
     return { audio, timing: fs.existsSync(T) ? timing : "" };
   }
   log(`🎙 Lumean: заказ озвучки (${text.length} знаков)…`);
-  const order = await api("POST", "/orders", { template_id: templateId, input_text: text, name: `motion-studio ${key}` }, options);
+  const order = await api("POST", "/orders", { template_id: templateId, input_text: text, name: `motion-studio ${key}`,
+    ...(options.override ? { config_override: options.override } : {}) }, options);
   try {
   let o = order, retried = false, lastPct = -1;
   const t0 = Date.now();

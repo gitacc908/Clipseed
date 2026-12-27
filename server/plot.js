@@ -50,7 +50,7 @@ export async function ensurePlot(params, task) {
   plotNote(params.plot); // Validate edited plans too, before asking the model.
   if ((params.theme === "whatif" || params.theme === "ifyou") && params.plotMode !== "off") return params;
   // Stick Story plans its own painted frames in its storyboard, so a separate scene plan would go unused.
-  if (params.plotMode === "off" || params.theme === "stickstory" || params.theme === "chronicle" || (["atlastoons", "kutzergast", "flatscience", "tinycinema"].includes(params.theme) && !String(params.plot || "").trim()) || isGainScan(params.theme)) return { ...params, plot: "" };
+  if (params.plotMode === "off" || params.theme === "stickstory" || params.theme === "chronicle" || (["atlastoons", "kutzergast", "flatscience", "tinycinema", "toontales"].includes(params.theme) && !String(params.plot || "").trim()) || isGainScan(params.theme)) return { ...params, plot: "" };
   if (String(params.plot || "").trim() || params.plotMode !== "auto") return params;
   const result = await generatePlot(params, task);
   Object.assign(task, result);

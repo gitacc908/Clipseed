@@ -1,3 +1,5 @@
+import { bowlingRig, measuredBowl } from './bowling.js';
+import { bowlers, racks } from '../../../ui/long-form/bowling.js';
 import { assert } from '../store.js';
 import { vehicles, setupFor, round } from '../../../ui/long-form/model.js';
 
@@ -10,6 +12,13 @@ export const cars = {
 };
 export function validateSetup(p) {
   for (const c of p.chapters) {
+    if (c.obstacle === 'bowling') {
+      assert(
+        bowlers.includes(c.vehicle) && Object.hasOwn(racks, c.pins || 'drums'),
+        'Choose a supported vehicle and bowling rack for ' + c.name + '.',
+      );
+      continue;
+    }
     assert(
       ['bus', 'wall'].includes(c.obstacle) && Object.hasOwn(cars, c.vehicle),
       'Windows filming supports bus jumps and block walls with the Covet, pickup, van, Scintilla or Pigeon. Change ' +
@@ -20,7 +29,9 @@ export function validateSetup(p) {
 }
 const openers = { chase: 'chase', side: 'follow', high: 'drone', low: 'tyre', front: 'lead' };
 export function rig(c, pass, name, retryLaunch = false) {
-  const { obstacle, vehicle, angle, buses } = setupFor(c, pass);
+  const setup = setupFor(c, pass);
+  if (setup.obstacle === 'bowling') return bowlingRig(setup, pass, name, retryLaunch);
+  const { obstacle, vehicle, angle, buses } = setup;
   // Six increasing passes cover a default 90-second chapter. Longer chapters
   // revisit the gaps with different cameras, within the editor's 10–50 m/s range.
   const step = pass % 11;
@@ -87,8 +98,12 @@ export function rig(c, pass, name, retryLaunch = false) {
 // missed the setup or the approach speed is a recording problem.
 export function approachIssue(run, flight) {
   const hits = Object.keys(run.hits || {});
-  const reached = run.buses ? hits.includes('ramp') : hits.some((k) => /^(wall|panel)/.test(k));
-  if (!reached) return flight.car + ' missed the ' + (run.buses ? 'ramp' : 'block wall');
+  const reached = run.rack
+    ? hits.some((k) => /^pin(10|[1-9])$/.test(k))
+    : run.buses
+      ? hits.includes('ramp')
+      : hits.some((k) => /^(wall|panel)/.test(k));
+  if (!reached) return flight.car + ' missed the ' + (run.rack ? 'pins' : run.buses ? 'ramp' : 'block wall');
   const diff = Math.abs(flight.entry - run.kmh);
   if (diff > Math.max(5, run.kmh * 0.08)) {
     return flight.car + ' approached at ' + flight.entry + ' km/h for a ' + run.kmh + ' km/h target';
@@ -102,11 +117,12 @@ export function measured(run, offset = 0) {
     Array.isArray(a) &&
       a.length > 40 &&
       a.every((row) => Array.isArray(row) && row.length >= 9 && row.slice(0, 9).every(Number.isFinite)) &&
-      Object.hasOwn(cars, run.model),
+      (run.rack ? bowlers.includes(run.model) : Object.hasOwn(cars, run.model)),
     'The take has no reliable telemetry.',
   );
   const first = nearest(a, -14.8);
   const entry = Math.round(Math.hypot(first[5], first[6]) * 3.6);
+  if (run.rack) return measuredBowl(run, entry, offset);
   const car = vehicles[run.model],
     n = run.buses;
   const end = a.at(-1),
@@ -198,7 +214,9 @@ export function alignFlight(flight, changes) {
   const { cuts = [], offset = 0, ...result } = flight;
   const deltas = [];
   for (const t of cuts) {
-    const candidates = changes.filter(([at]) => at > t + 0.12 && at < t + 1.48);
+    const candidates = changes.filter(([at]) =>
+      flight.bowling ? Math.abs(at - t - offset) < 0.55 : at > t + 0.12 && at < t + 1.48,
+    );
     const strongest = candidates.sort((a, b) => b[1] - a[1])[0];
     if (strongest && strongest[1] > 9) deltas.push(strongest[0] - t);
   }

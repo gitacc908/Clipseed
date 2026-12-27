@@ -14,6 +14,7 @@ export const STYLE_VOICES = {
   tinycinema: { voice: "h2xIjZ55vV0VPubOhQSe", name: "Jesse - Warm Storyteller", why: "warm, grounded male storyteller for miniature films", stability: 0.5, speed: 1.05 },
   // The listing: "pairs clarity with a witty, conversational tone".
   atlastoons: { voice: "uPdPVJPZIryn3WAH8mKG", name: "Moses - Relatable, Engaging Storyteller", why: "young, witty male storyteller for fast 3D cartoons", stability: 0.42, speed: 1.08 },
+  toontales: { voice: "h2xIjZ55vV0VPubOhQSe", name: "Jesse - Warm Storyteller", why: "warm, grounded male storyteller for cartoon tales", stability: 0.45, speed: 1.0, variant: "tales" },
   ifyou: { voice: "h2xIjZ55vV0VPubOhQSe", name: "Jesse - Warm Storyteller", why: "warm, grounded male storyteller with a dry delivery, read quickly", stability: 0.5, speed: 1.15, variant: "quick" },
   // Picked for the calm, wondering register of narrated science films. The listing: "calm, well spoken British narrator full of
   // intrigue and wonder ... Nature, Science, Mystery & History documentaries".

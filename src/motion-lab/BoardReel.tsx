@@ -6,7 +6,7 @@ import { GAINSCAN_TITLES, type GainScanStyle } from "../gainscan/family";
 
 // Gym Motion and Gym Comic reels: a read-only view of the render beside its storyboard.
 export type BoardSource = {
-  style: "gymmotion" | "gymcomic" | "stickstory" | "chronicle" | "whatif" | "ifyou" | "flatscience" | "kutzergast" | "atlastoons" | "tinycinema" | GainScanStyle;
+  style: "gymmotion" | "gymcomic" | "stickstory" | "chronicle" | "whatif" | "ifyou" | "flatscience" | "kutzergast" | "atlastoons" | "tinycinema" | "toontales" | GainScanStyle;
   jobId: string;
   name: string;
   originalUrl: string;
@@ -14,11 +14,16 @@ export type BoardSource = {
   props: BaseProps;
 };
 
-const titles: Record<string, string> = { gymmotion: "Gym Motion", gymcomic: "Gym Comic", stickstory: "Stick Story", chronicle: "Chronicle", whatif: "What If", ifyou: "If You Were", flatscience: "Flat Science", kutzergast: "Deep Dive", atlastoons: "Atlas Toons", tinycinema: "Tiny Cinema", ...GAINSCAN_TITLES };
+const titles: Record<string, string> = { gymmotion: "Gym Motion", gymcomic: "Gym Comic", stickstory: "Stick Story", chronicle: "Chronicle", whatif: "What If", ifyou: "If You Were", flatscience: "Flat Science", kutzergast: "Deep Dive", atlastoons: "Atlas Toons", tinycinema: "Tiny Cinema", toontales: "Toon Tales", ...GAINSCAN_TITLES };
 
 function summary(shot: Record<string, unknown>) {
   if (typeof shot.view === "string" && typeof shot.badge === "string") {
     return { type: shot.badge, art: shot.view, words: [shot.title, shot.label].filter(Boolean).map(String), cue: String(shot.cue) };
+  }
+  if (Array.isArray(shot.acts) && Array.isArray(shot.views) && typeof shot.set === "string") {
+    // Toon Tales: every view with the word it starts on, and what people do.
+    const cues = Object.fromEntries((shot.cues as { id: string; phrase: string }[]).map((c) => [c.id, c.phrase])), at = (on: string) => (cues[on] ? ` on “${cues[on]}”` : "");
+    return { type: String(shot.title), art: (shot.views as { size: string; of: string[]; on: string }[]).map((v) => `${v.size} ${v.of.join(", ")}${at(v.on)}`).join(" → "), words: (shot.acts as { who: string; do: string; to?: string; what?: string; on: string }[]).map((a) => [a.who, a.do, a.what, a.to && `→ ${a.to}`].filter(Boolean).join(" ")), cue: undefined };
   }
   if (typeof shot.draw === "string" && Array.isArray(shot.cues)) {
     // Deep Dive: the planned events and the words they land on. The drawing code itself is never run here.

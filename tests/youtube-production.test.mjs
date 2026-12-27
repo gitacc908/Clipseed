@@ -222,6 +222,7 @@ test('Planning selects a different premise after use, respects windows and handl
   assert(result.candidates.some((c) => c.thumb === 'NO WINGS'));
   assert(!JSON.stringify(result).includes('9068'));
   assert(!JSON.stringify(result).includes('704 miles'));
+  assert(ctx.job.warnings.some((w) => /first draft .* at \d\d:\d\d/.test(w)));
   assert.equal(result.candidates.length, 10);
   const meta = descriptionText(result, chaptersFor(s, {}));
   assert.equal(meta.text.match(/00:00/g).length, 1);
@@ -416,6 +417,9 @@ chapters = [dict(start=0, end=31, duration=31, events=[intro, pass1, pass2])]
 brief = dict(title="Which way?", thumb="PICK ONE", brief="Pigeon against the wall", chapter=0)
 assert a.matching_windows(brief, chapters, []) == (0, [(2.7,17,9)])
 assert a.matching_windows(dict(brief,title="Can a supercar do this?"),chapters,[]) == (0, [(17,31,24)])
+# The same car appears in several racks. Select the named rack first.
+bowling = [dict(chapters[0], pins="chairs"), dict(chapters[0], pins="pianos")]
+assert a.matching_windows(dict(brief,title="Can a supercar bowl with pianos?"),bowling,[]) == (1, [(17,31,24)])
 # A brighter first or last shot cannot replace the subject of the brief.
 def frame(cap, t):
     assert 2.7 <= t < 17
@@ -429,6 +433,18 @@ assert repeat < 0
 a.assess = lambda raw: (-3, (0.5,0.5), np.zeros((20,36)), None)
 _, _, _, dark, _ = a.choose(None, chapters, brief, [], [])
 assert dark < 0
+# The split thumbnail shows opposing vehicles playing the same rack,
+# ignoring the preview and the writer's suggested shot on generic titles.
+match = [dict(chapters[0], pins="drums", events=[intro,pass1,dict(pass2,facts=dict(car="City bus"))])]
+duel = dict(brief,title="Can 3 Wheels Beat a City Bus?",thumb="UNFAIR?")
+assert a.matching_windows(brief, match, []) == (0, [(2.7,17,9), (17,31,24)])
+assert a.comparison(None, match, brief, [], []) is None
+assert a.comparison(None, chapters, duel, [], []) is None
+a.at_time = lambda cap, t: np.full((72,128,3), 64 if t < 17 else 192, dtype=np.uint8)
+a.assess = lambda raw: (10, (0.5,0.5), raw[:20,:36,0].astype(float), None)
+poster, first, score, rack, second = a.comparison(None, match, duel, [], [])
+assert poster.size == (1920,1080) and rack == 0 and score > 0
+assert abs(first - 9) < 0.85 and abs(second - 24) < 0.85
 print('ok')`,
     ]);
     assert.equal(output.trim(), 'ok');

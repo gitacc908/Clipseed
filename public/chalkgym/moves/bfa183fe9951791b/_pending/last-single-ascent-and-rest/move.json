@@ -1,0 +1,9 @@
+{
+  "description": "Two timed rows in the miniature squat room. Match the gray-haired lifter, olive shirt, burgundy shorts, white shoes, right-facing profile and 85 kg barbell. Use identical framing and a chalk line at hook height. Reveal the top ascent first. From squat depth, the bar rises continuously at an even pace until the lifter stands. Reveal the bottom ascent on the grind cue. From the same depth the bar rises, nearly stops for a visible mid-ascent hold, then creeps upward before the lifter stands. Use closely spaced bar positions around the sticking point in the bottom row. After each ascent, show the lifter step forward and lower the bar onto the hooks. Top row labels: “Smooth + steady”, “About 2 min”, “Start as planned”. Bottom row labels: “Grind”, “Rest longer”, “Consider a lighter first set”. Reveal each rest and work-set decision on its spoken cue.",
+  "kind": "sequence",
+  "size": [
+    512,
+    1024
+  ],
+  "frames": 3
+}

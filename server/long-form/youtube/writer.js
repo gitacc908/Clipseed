@@ -3,7 +3,10 @@ import path from 'node:path';
 import { askClaude, getModelChoice } from '../../claude.js';
 import { throwIfStopped } from '../../operation.js';
 import { clean, countWords, skills, unique, agent, issue, timecode } from './io.js';
+import { bowlingRules, nearMiss } from './bowling.js';
 import { candidates, profile, windows, localLine } from './story.js';
+import { actingBrief, directActing } from './acting.js';
+import { streamerBrief, direct, localStreamer, rewritePrompt } from './streamer.js';
 
 // Only the reviewed editorial sections enter the writer. File management, publishing,
 // interactive questions and command examples are handled by the application.
@@ -43,6 +46,7 @@ export function promptFor(s, options, found, beats, lessons, spans) {
     seconds: s.duration,
     chapters,
     recordedResults: s.results,
+    ...(s.bowling ? { rules: bowlingRules, finalTable: s.table } : {}),
     audience: options.voice || profile,
     recentEpisodes: lessons.recent,
     retentionLesson: lessons.change || undefined,
@@ -53,7 +57,7 @@ export function promptFor(s, options, found, beats, lessons, spans) {
       title,
     })),
     words: found.cues.map(([start, , text]) => [Number(start.toFixed(1)), text]).slice(0, 500),
-    commentaryWindows: beats.map(({ id, start, cap, visual, role, chapter, post }) => ({
+    commentaryWindows: beats.map(({ id, start, cap, visual, role, chapter, post, live, facts }) => ({
       id,
       start,
       cap,
@@ -61,6 +65,13 @@ export function promptFor(s, options, found, beats, lessons, spans) {
       role,
       chapter,
       post,
+      ...(live ? { pinsStillMoving: true } : {}),
+      ...(post && facts?.bowling
+        ? {
+            directContacts: facts.bowling.direct,
+            closestMiss: nearMiss(facts.bowling),
+          }
+        : {}),
     })),
     possibleShorts: spans.map(({ start, end, first, last }, index) => ({ index, start, end, first, last })),
   };
@@ -79,7 +90,12 @@ Narrate from a driver's perspective. Production details, speech providers and vi
 The first seconds must show what the title promises. Let impacts breathe. Vary sentence shapes. Make a payoff explicit only with evidence.
 A result in a commentary window is usable AFTER contact, only if post=true. Use the correct car and event. Avoid spoilers in titles.
 ` +
+    (s.bowling
+      ? 'This is ten-pin car bowling. Match each roll to its vehicle. A window marked pinsStillMoving can have a short in-the-moment reaction, never the score. Leave some of those blank. A closestMiss is a pin that missed the required distance by the given rounded centimeters. A zero margin means less than a centimeter. Only announce totals after they are earned. Use the final table only at the very end. Do not mention bus jumps, stages from other movies, walls or lanes from previous episodes.\n'
+      : '') +
     guidelines() +
+    (options.commentary === 'streamer' ? '\n' + streamerBrief + '\n' : '') +
+    (options.acting ? '\n' + actingBrief + '\n' : '') +
     `
 
 The following is the application contract, overriding any conflicting examples.
@@ -88,7 +104,7 @@ All scoring and file operations are done by Clipseed. Return exactly this struct
 "pairs":[{"title":"10 distinct titles, max 60 characters each","thumb":"1–3 contrasting words","brief":"camera subject and framing","chapter":0}],
 "description":"two useful opening lines then a short premise without timestamps, links or hashtags",
 "tags":["up to ten relevant search terms including spelling variants"],"queries":["three plausible viewer searches"],
-"beats":[{"id":0,"line":"speakable plain text only","visual":"precise action or camera cue"}],
+"beats":[{"id":0,"line":"speakable plain text only","visual":"precise action or camera cue"${options.commentary === 'streamer' ? ',"tone":"natural"' : ''}${options.acting ? ',"acting":{}' : ''}}],
 "shorts":[{"index":0,"hook":"a new opening that stands on its own","overlay":"2 or 3 different words","loop":"the final beat that leads back to this hook"}]}
 Use zero based chapter and short indexes. The hooks and pairs arrays have 5 and 10 entries respectively.
 For each supplied window other than the first hook return one entry with the SAME numeric id.
@@ -197,19 +213,26 @@ function measurements(value) {
 }
 
 export function claimCheck(s, cues) {
+  const margins = s.chapters.flatMap((c) =>
+    c.events.map((e) => nearMiss(e.facts?.bowling)?.cm).filter((n) => n > 0),
+  );
   const evidence = [
+    ...margins,
     s.title,
     s.concept,
     s.duration,
     s.n,
     s.maxBuses,
     s.carList.length,
+    ...(s.bowling ? [1, 4, 10, ...s.table.map((r) => r.points)] : []),
     s.results.reduce((n, row) => n + row.attempts, 0),
     ...cues.map((c) => c[2]),
     ...s.chapters.flatMap((c) => [c.name, ...c.events.map((e) => e.facts?.label)]),
   ].join(' ');
   const numbers = new Set(evidence.match(/\d+(?:\.\d+)?/g) || []);
   const observed = [
+    ...margins.map((cm) => cm + ' cm'),
+    ...(s.bowling ? [bowlingRules] : []),
     ...cues.map((c) => c[2]),
     ...s.chapters.flatMap((c) => c.events.filter((e) => e.facts).map((e) => e.facts.label)),
   ];
@@ -238,6 +261,7 @@ export function pickPairs(rows, s) {
       /\b(clear\w*|punch\w*|park\w*|jump\w*|stop\w*|surviv\w*|break\w*|through|speed|land\w*|brak\w*|upright|roll\w*)\b/i.test(
         t,
       );
+    const bowl = s?.bowling && /\b(bowl\w*|strike|pins?)\b/i.test(t);
     const connected = s?.parking
       ? topic && /\b(park\w*|stop\w*|brak\w*|wall)\b/i.test(t)
       : s?.keys.includes('wall') && s?.bus
@@ -246,12 +270,14 @@ export function pickPairs(rows, s) {
     return (
       row.score +
       Number(connected) * 20 +
+      Number(Boolean(bowl)) * 35 +
+      Number(Boolean(bowl && /\bpianos?\b/i.test(t))) * 14 +
       Number(contest) * 6 +
       Number(who) * 6 +
       Number(challenge) * 6 +
       Number(t.endsWith('?')) * 4 +
       Number(t === s?.title || t === s?.concept) * 5 -
-      Number(!contest && !challenge && !t.includes('?')) * 28 -
+      Number(!bowl && !contest && !challenge && !t.includes('?')) * 28 -
       Number(/\b(chapters?|rounds?|compilation)\b/i.test(t)) * 9
     );
   }
@@ -273,8 +299,9 @@ export function describeShorts(spans, hooks, s, output = {}, safe = () => '') {
     const a = Array.isArray(output.shorts) ? output.shorts.find((v) => v?.index === i) : null;
     const overlay = safe(a?.overlay, 32);
     const hasWall = /\bwall\b/i.test(row.first + ' ' + row.last);
-    const backup =
-      s.parking && hasWall
+    const backup = s.bowling
+      ? ['CAN IT STRIKE?', 'TEN PINS', 'ONE METER', 'LAST PIN', 'WHO WINS?'][i]
+      : s.parking && hasWall
         ? 'DID IT TOUCH?'
         : /pigeon/i.test(row.first)
           ? 'THREE WHEELS'
@@ -288,6 +315,151 @@ export function describeShorts(spans, hooks, s, output = {}, safe = () => '') {
       loop: safe(a?.loop, 180) || 'End after the outcome. Cut back to the moment before the launch.',
     };
   });
+}
+
+// Check the roll itself, even if the number appears somewhere else in the film.
+// Normalize both sides so "nine out of ten", "9 of 10" and "9/10" agree.
+export function bowlingClaim(beat, line) {
+  const text = line.replace(spoken, spokenNumber);
+  const points = beat.facts.bowling.points;
+  const cm = nearMiss(beat.facts.bowling)?.cm;
+  if (measurements(line).some((m) => m.endsWith(' cm') && (!beat.post || !cm || parseFloat(m) !== cm)))
+    return false;
+  const scores = text.matchAll(/\b(\d+)\s*(?:(?:out )?of\s+|\/\s*)10\b/gi);
+  for (const [, n] of scores) if (!beat.post || Number(n) !== points) return false;
+  const strike = /\b(?:(?:it.s|that.s|got|gets|scored) (?:a |another )?strike|all 10 (?:moved|went|down))\b/i;
+  if (strike.test(text) && (!beat.post || points !== 10)) return false;
+  if (!beat.post && /(?:^strike[.!]|\b(?:scored|wins? with)\b)/i.test(text)) return false;
+  if (beat.post && points !== 10 && /^strike[.!]/i.test(text)) return false;
+  return true;
+}
+
+function allowedLine(beat, line, streamer, beats, index) {
+  if (!line) return false;
+  if (beat.facts?.bowling && !bowlingClaim(beat, line)) return false;
+  if (!beat.post && beat.facts) {
+    // Past comparisons can name another vehicle's verified clearance. They
+    // don't license a claim about the current attempt.
+    const earlier = streamer
+      ? line.replace(/\b(pigeon|van|scintilla|covet|pickup|supercar) cleared\b/gi, (phrase, subject) => {
+          const label = subject.toLowerCase() === 'supercar' ? 'scintilla' : subject.toLowerCase();
+          const names = (b) => b.facts?.car?.toLowerCase().includes(label);
+          const visible =
+            !names(beat) &&
+            beats
+              .slice(0, index)
+              .some(
+                (b) =>
+                  b.post &&
+                  names(b) &&
+                  b.facts.buses === beat.facts.buses &&
+                  b.facts.result?.startsWith('CLEARED '),
+              );
+          return visible ? '' : phrase;
+        })
+      : line;
+    if (/\b(?:landed|cleared|crashed|hit the wall|broke through|lost|won|made it)\b/i.test(earlier))
+      return false;
+  }
+  if (!streamer) return true;
+  if (/[<>{}\[\]]|\b(?:chat says|thanks for the sub|smash (?:that|the) like)\b/i.test(line)) return false;
+  if (!beat.facts) return true;
+  if (
+    beat.post &&
+    /CONTACT|TIPPED OVER|SHORT OF|CHECK REPLAY/.test(beat.facts.result) &&
+    /\b(?:clean (?:pass|jump|landing)|we made it|we cleared|straight through|we got through)\b/i.test(line)
+  )
+    return false;
+  // The general claim checker covers the episode. Here a number from a
+  // future shot cannot lend credibility to a speed called on this run.
+  const observed = new Set(
+    beats
+      .slice(0, index + 1)
+      .map((b) => b.facts?.entry)
+      .filter(Number.isFinite),
+  );
+  if (measurements(line).some((m) => m.endsWith(' km/h') && !observed.has(Number.parseFloat(m))))
+    return false;
+  // Drivers also call out a speed on its own ("Sixty-five."). Guard these
+  // shorthand speed calls against numbers from a later shot.
+  if (beat.facts.bowling) return true;
+  const shorthand = line
+    .replace(spoken, spokenNumber)
+    .matchAll(
+      /\b(\d+(?:\.\d+)?)\b(?=[.!?,…]|$|\s+(?:this time|now|again|and|went|was|to beat|beats|loses|did it)\b)/gi,
+    );
+  return Array.from(shorthand, (m) => Number(m[1])).every((n) => n < 20 || observed.has(n));
+}
+
+// Reusing a cut keeps the exact windows and visual notes. A separate rewrite
+// request is optional, never implied by selecting a more expressive delivery.
+export async function scriptForCut(ctx, s, creative) {
+  const opt = ctx.job.youtube;
+  if (opt.commentary !== 'streamer') return creative;
+  let writer = creative.writer;
+  const original = creative.script;
+  let byId;
+  if (opt.rewrite) {
+    ctx.checkpoint('Writing live reactions for the saved edit');
+    const result = await (ctx.ask || askClaude)(rewritePrompt(creative, s, opt.acting), ctx.task, () => {}, {
+      timeoutMs: 240000,
+      noWait: true,
+    });
+    throwIfStopped(ctx.task);
+    const answer = String(result?.text ?? result);
+    let beats;
+    try {
+      beats = JSON.parse(answer.slice(answer.indexOf('{'), answer.lastIndexOf('}') + 1)).beats;
+    } catch {
+      /* A partial script must never start a voice order. */
+    }
+    if (
+      !Array.isArray(beats) ||
+      beats.length !== original.length ||
+      beats.some(
+        (b) => !Number.isInteger(b?.id) || b.id < 0 || b.id >= original.length || typeof b.line !== 'string',
+      ) ||
+      new Set(beats.map((b) => b.id)).size !== original.length
+    )
+      throw Error('The rewrite did not match the saved shots. No speech was ordered. Resume to retry.');
+    byId = new Map(beats.map((b) => [b.id, b]));
+    writer = clean(result?.model, 90) || getModelChoice();
+  }
+  const safe = claimCheck(s, []);
+  let retained = 0;
+  const script = original.map((b, i) => {
+    const candidate = byId?.get(i);
+    if (!candidate) return direct(b, b.tone);
+    const line = clean(candidate.line, 321);
+    if (!line && i > 0 && i < original.length - 1) return direct({ ...b, line: '' });
+    if (
+      line.length > 320 ||
+      countWords(line) > b.cap ||
+      !safe(line) ||
+      !allowedLine(b, line, true, original, i)
+    ) {
+      retained++;
+      return direct({ ...b, retained: true }, b.tone);
+    }
+    return direct({ ...b, line }, candidate.tone);
+  });
+  if (retained)
+    issue(ctx, 'Kept original lines after timing or fact checks. Review ' + retained + ' affected shots.');
+  const words = script.reduce((n, b) => n + countWords(b.line), 0);
+  return {
+    ...creative,
+    writer,
+    commentary: 'streamer',
+    rewritten: !!byId,
+    script: opt.acting
+      ? directActing(
+          script,
+          script.map((b, i) => !b.retained && byId?.get(i)?.acting),
+        )
+      : script,
+    words,
+    speakingSeconds: Math.round(words / 2.5),
+  };
 }
 
 export async function editorial(ctx, s, found, lessons, spans, approved) {
@@ -333,6 +505,8 @@ export async function editorial(ctx, s, found, lessons, spans, approved) {
     const v = clean(t, n);
     return supported(v) ? v : '';
   };
+  const streamer = opt.commentary === 'streamer';
+  const canOpen = (line) => !streamer || allowedLine(beats[0] || {}, line, true, beats, 0);
   const hooks = distinct(
     [
       ...(output.hooks || [])
@@ -340,7 +514,7 @@ export async function editorial(ctx, s, found, lessons, spans, approved) {
         .map((t) => safe(t, 180))
         .filter((t) => t && countWords(t) >= 5 && countWords(t) <= 24),
       ...defaults.hooks,
-    ],
+    ].filter(canOpen),
     (x) => x,
   ).slice(0, 5);
   const pairs = distinct(
@@ -386,24 +560,30 @@ export async function editorial(ctx, s, found, lessons, spans, approved) {
   for (const [i, c] of shorts.entries()) c.opening = score.hooks[i + hooks.length];
   const rankedPairs = pickPairs(score.pairs, s);
   const planned = approved?.hook;
-  const keep = planned && (!beats.length || countWords(planned.text) <= beats[0].cap);
+  const keep =
+    planned && canOpen(planned.text) && (!beats.length || countWords(planned.text) <= beats[0].cap);
   const selected = keep
     ? planned
     : ranked.find((x) => x.text && (!beats.length || countWords(x.text) <= beats[0].cap)) || ranked[0];
   if (planned && !keep)
-    issue(ctx, 'The planned opening was too long for this shot. A shorter opening was selected.');
+    issue(ctx, 'The planned opening did not fit this shot. A different opening was selected.');
   const rejected = [];
-  const script = beats.map((b, i) => {
+  const script = [];
+  const hints = [];
+  for (const [i, b] of beats.entries()) {
     const ai = Array.isArray(output.beats) ? output.beats.find((x) => x?.id === b.id) : undefined;
-    const attemptedLine = safe(ai?.line, 280);
-    if (ai?.line === '' && b.role !== 'hook' && b.role !== 'close')
-      return { ...b, visual: safe(ai?.visual, 175) || b.visual, line: '' };
-    const generated =
-      !b.post &&
-      b.facts &&
-      /\b(?:landed|cleared|crashed|hit the wall|broke through|lost|won|made it)\b/i.test(attemptedLine)
-        ? ''
-        : attemptedLine;
+    const visual = safe(ai?.visual, 175) || b.visual;
+    if (ai?.line === '' && b.role !== 'hook' && b.role !== 'close' && (!streamer || i < beats.length - 1)) {
+      script.push(streamer ? direct({ ...b, visual, line: '' }) : { ...b, visual, line: '' });
+      continue;
+    }
+    const proposed = safe(ai?.line, 280);
+    const generated = allowedLine(b, proposed, streamer, beats, i) ? proposed : '';
+    const local =
+      streamer &&
+      !b.facts?.bowling &&
+      !generated &&
+      localStreamer(b, script, b.post && beats[i + 1]?.chapter !== b.chapter);
     const fallback =
       b.role === 'hook'
         ? selected.text
@@ -413,13 +593,22 @@ export async function editorial(ctx, s, found, lessons, spans, approved) {
             ? defaults.intro
             : localLine(s, b, beats[i - 1], beats);
     const line =
-      b.role === 'hook' ? selected.text : budget(generated, b.cap) || budget(fallback, b.cap) || '';
+      b.role === 'hook'
+        ? selected.text
+        : local
+          ? local.line
+          : budget(generated, b.cap) || budget(fallback, b.cap) || '';
     if (attempted && writer !== 'Local' && !budget(generated, b.cap) && b.role !== 'hook' && !b.post)
       rejected.push(i);
-    return { ...b, visual: safe(ai?.visual, 175) || b.visual, line };
-  });
-  if (rejected.length)
-    issue(ctx, rejected.length + ' script windows used a shorter line or left room for game sound.');
+    if (opt.acting && generated && generated === line) hints[i] = ai?.acting;
+    const entry = { ...b, visual, line };
+    script.push(streamer ? direct(entry, local ? local.tone : generated ? ai?.tone : undefined) : entry);
+  }
+  if (rejected.length) {
+    const times = rejected.slice(0, 5).map((i) => timecode(beats[i].start));
+    const rest = rejected.length > times.length ? ' and ' + (rejected.length - times.length) + ' more' : '';
+    issue(ctx, 'The first draft used a replacement line or game sound at ' + times.join(', ') + rest + '.');
+  }
   if (writer === 'Local' && opt.voice)
     issue(
       ctx,
@@ -447,7 +636,8 @@ export async function editorial(ctx, s, found, lessons, spans, approved) {
     candidates: score.pairs,
     original: { hook: currentHook, pair: currentPair },
     writer,
-    script,
+    ...(streamer ? { commentary: 'streamer' } : {}),
+    script: opt.acting ? directActing(script, hints) : script,
     description,
     tags,
     queries,

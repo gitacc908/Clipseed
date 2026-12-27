@@ -1,4 +1,5 @@
 import { assert } from '../store.js';
+import { episodeVoice } from '../../../ui/long-form/commentary.js';
 import { throwIfStopped } from '../../operation.js';
 import { clean, plain, unique } from './io.js';
 
@@ -50,7 +51,27 @@ export function options(input, w, p) {
   );
   const source = w.state.renders.find((r) => r.project === p.id && (!input.source || input.source === r.ref));
   if (mode === 'package' || mode === 'short') assert(source, 'Choose a finished export from this project.');
-  const template = plain(input.template, 160, 'voice');
+  // An older client can omit template. An explicit empty selection always
+  // means game audio, even if this episode started with the Luke preset.
+  const preset =
+    ['finish', 'produce'].includes(mode) && !input.transcript && !input.transcribe
+      ? episodeVoice(p, w.state.renders)
+      : '';
+  const template = plain(input.template === undefined ? preset : input.template, 160, 'voice');
+  const useLuke = !!preset && template === preset;
+  const commentary = input.commentary ?? (useLuke ? 'streamer' : 'classic');
+  assert(['classic', 'streamer'].includes(commentary), 'Choose a commentary style.');
+  const acting =
+    input.acting === true || (input.acting === undefined && useLuke && commentary === 'streamer');
+  assert(
+    !acting || (template && commentary === 'streamer'),
+    'Vocal acting needs Live streamer and a Lumean voice.',
+  );
+  const rewrite = input.rewrite === true;
+  assert(
+    !rewrite || (mode === 'voice' && commentary === 'streamer'),
+    'Choose Live streamer for a saved script rewrite.',
+  );
   if (mode === 'voice') {
     assert(
       template && source && input.source === source.ref,
@@ -61,6 +82,9 @@ export function options(input, w, p) {
       mode,
       source: source.ref,
       template,
+      commentary,
+      acting,
+      rewrite,
       reviewVoice: true,
       highlight: input.highlight === true,
       writer: 'local',
@@ -86,6 +110,8 @@ export function options(input, w, p) {
     mode,
     writer: input.writer === 'studio' ? 'studio' : 'local',
     template,
+    commentary,
+    acting,
     voice: plain(input.voice, 900, 'writing style'),
     handles,
     axis,
@@ -97,7 +123,7 @@ export function options(input, w, p) {
     plan: plain(input.plan, 50, 'saved plan'),
     history: input.history !== false,
     graphics: !!input.graphics,
-    reviewVoice: !!template && input.reviewVoice !== false,
+    reviewVoice: !!template && (input.template === undefined || input.reviewVoice !== false),
     highlight: input.highlight === true && ['finish', 'produce', 'package'].includes(mode),
     teaser: input.teaser === true && mode === 'produce',
     idea: input.idea === true,

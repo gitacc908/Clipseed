@@ -13,7 +13,7 @@ function command(cmd, args) {
   assert.equal(r.status, 0, `${cmd}: ${r.error?.message || ''}\n${r.stderr || ''}\n${r.stdout || ''}`);
   return r.stdout;
 }
-command(PYTHON, ['-c', 'import edge_tts, numpy, scipy, cv2, rembg, onnxruntime, PIL, faster_whisper, ctranslate2; print("Python OK")']);
+command(PYTHON, ['-c', 'import edge_tts, numpy, scipy, cv2, rembg, onnxruntime, PIL, faster_whisper, ctranslate2, parselmouth; print("Python OK")']);
 command('ffmpeg', ['-version']); command('ffprobe', ['-version']);
 // An interrupted extraction leaves a directory that the browser installer refuses
 // to reuse. Only remove that known incomplete dependency directory, never app data.

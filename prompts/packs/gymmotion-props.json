@@ -261,6 +261,46 @@
    "aspect": "1:1",
    "description": "A pair of pink cartoon lungs with an exhausted face and a loosened necktie",
    "prompt": "A pair of pink cartoon lungs joined by a short windpipe, with a worn-out face, half-closed eyes, sweat drops and a loosened cobalt blue necktie, seen from the front"
+  },
+  "loose-jeans": {
+   "aspect": "1:1",
+   "description": "A pair of blue jeans with a baggy, gaping waistband, clearly too big",
+   "prompt": "A single pair of cobalt blue denim jeans standing upright and empty, with a wide gaping waistband, a brass button, belt loops and baggy legs, seen from the front."
+  },
+  "loaded-barbell": {
+   "aspect": "1:1",
+   "description": "A long steel barbell loaded with thick round weight plates on both ends",
+   "prompt": "A single steel barbell loaded with thick dark and tangerine round weight plates on both ends, plates left blank, seen from the front at a slight angle."
+  },
+  "waist-tape-measure": {
+   "aspect": "1:1",
+   "description": "A soft yellow tailor's tape measure, loosely coiled with one end trailing",
+   "prompt": "A single soft yellow tailor's tape measure, loosely coiled with one metal-tipped end trailing out, marked only with plain black tick lines, seen from a three-quarter angle."
+  },
+  "sulking-scale": {
+   "aspect": "1:1",
+   "description": "A square bathroom scale with a sulking cartoon face and a pouting mouth",
+   "prompt": "A single square bathroom scale with a solid dark outline, a blank display and a sulking cartoon face with droopy eyes, a furrowed brow and a pouting mouth, fully in frame, seen from above."
+  },
+  "avocado-half": {
+   "aspect": "1:1",
+   "description": "Half an avocado with the pit in, creamy green flesh and dark skin",
+   "prompt": "A single ripe avocado half seen from the front, with a dark green bumpy skin rim, pale yellow-green flesh and a round brown pit in the center."
+  },
+  "almonds-handful": {
+   "aspect": "1:1",
+   "description": "A small pile of whole brown almonds, about a handful",
+   "prompt": "A small heaped pile of whole almonds with warm brown ridged skins, about a handful, seen from a slight front angle."
+  },
+  "refrigerator": {
+   "aspect": "1:1",
+   "description": "A big, heavy two-door kitchen fridge, closed, front view",
+   "prompt": "A big, heavy closed kitchen refrigerator in cobalt blue with a freezer door on top, two chunky metal handles and short feet, seen from the front."
+  },
+  "salad-drowning-in-oil": {
+   "aspect": "1:1",
+   "description": "A salad bowl flooded with golden olive oil, a life ring floating on top",
+   "prompt": "A round salad bowl flooded to the brim with golden olive oil that drips over the edge, with lettuce leaves and cherry tomatoes half sunk and a small orange and white life ring floating on top, seen from a slight front angle."
   }
  }
 }

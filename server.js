@@ -6,6 +6,7 @@
 //   update — версия и обновление программы из папки Google Диска; routes/terrain — рельеф карт стиля «Тактика».
 import express from "express";
 import motionLabRoutes from "./server/routes/motion-lab.js";
+import toonTalesRoutes from "./server/routes/toontales.js";
 import whatIfRoutes from "./server/routes/whatif.js";
 import { PORT, HOST, RENDERS, SHOTS, PREVIEW, UI } from "./server/config.js";
 import assetRoutes from "./server/routes/assets.js";
@@ -53,6 +54,7 @@ if (!DEMO) {
 app.use(express.static(UI));
 
 app.use(motionLabRoutes);
+app.use(toonTalesRoutes);
 app.use(whatIfRoutes);
 app.use(assetRoutes);
 app.use(jobRoutes);

@@ -6,9 +6,10 @@ import { Workspace, settings, assert } from '../long-form/store.js';
 import { configured } from '../long-form/windows/profiles.js';
 import { complete } from '../long-form/youtube/io.js';
 import { saveTest } from '../long-form/youtube/experiments.js';
-import { applyChoice, speechDraft, acceptSpeech } from '../long-form/youtube/production.js';
+import { applyChoice, speechDraft, saveSpeech, acceptSpeech } from '../long-form/youtube/production.js';
 import { getModelChoice } from '../claude.js';
 import { lumeanKey, lumeanTemplates } from '../lumean.js';
+import { lukeName } from '../../ui/long-form/commentary.js';
 import { Runner, lastRound } from '../long-form/jobs.js';
 import { frame, playable, still, mixedCut } from '../long-form/media.js';
 import { health, install, obsStatus } from '../long-form/beamng.js';
@@ -87,9 +88,20 @@ export function longFormRoutes(paths) {
   route('get', '/jobs', jobs);
   route('post', '/youtube-voices', async () => {
     assert(lumeanKey(), 'Add a Lumean key in Studio first.');
-    return (await lumeanTemplates()).map(({ id, name }) => ({ id: String(id), name }));
+    const list = await lumeanTemplates({ withDelivery: true });
+    return list.map(({ id, name, canAct }) => ({ id: String(id), name, canAct: !!canAct }));
+  });
+  route('post', '/youtube/:id/sample', async ({ params, body }) => {
+    if (checking) await checking;
+    return runner.sample(params.id, body);
   });
   route('get', '/youtube/:id/lines', ({ params }) => speechDraft(w, params.id));
+  route('post', '/youtube/:id/review', async ({ params, body }) => {
+    if (checking) await checking;
+    assert(!runner.active, 'Wait for the current job to finish.', 409);
+    saveSpeech(w, params.id, body);
+    return { ok: true };
+  });
   route('post', '/youtube/:id/lines', async ({ params, body }) => {
     if (checking) await checking;
     assert(!runner.active, 'Wait for the current job to finish.', 409);
@@ -144,8 +156,19 @@ export function longFormRoutes(paths) {
     w.save();
     return { ok: true };
   });
-  route('post', '/settings', ({ body }) => {
-    w.state.settings = settings(body);
+  route('post', '/settings', async ({ body }) => {
+    const next = settings(body);
+    // Pin the exact account template once. Creating a project, opening the
+    // editor and changing unrelated defaults must not contact the provider.
+    let luke = w.state.settings.lukeTemplate;
+    if (body.defaultLuke === true && !luke) {
+      const list = await lumeanTemplates({ withDelivery: true });
+      const matches = list.filter((v) => v.name === lukeName && v.canAct);
+      assert(matches.length === 1, 'Choose one compatible Clipseed · BeamNG · Luke template in Lumean.');
+      luke = String(matches[0].id);
+    }
+    if (luke && body.defaultLuke !== false) next.lukeTemplate = luke;
+    w.state.settings = next;
     w.save();
     return w.state.settings;
   });

@@ -90,11 +90,12 @@ def at_time(capture, second):
 
 
 SUBJECTS = (
-    r"\b(?:pigeon|three[ -]wheel(?:er)?|3[ -]wheeler)\b",
+    r"\b(?:pigeon|(?:three|3)[ -]wheel(?:er|s)?)\b",
     r"\b(?:truck|d.series|pickup)\b",
     r"\b(?:h.series|van)\b",
     r"\b(?:covet|hatchback)\b",
     r"\b(?:scintilla|supercar)\b",
+    r"\bcity bus\b",
 )
 
 
@@ -102,6 +103,23 @@ def matching_windows(row, chapters, cues):
     """Prefer a named vehicle from telemetry, then a cue that introduces it."""
     subjects = [s for s in SUBJECTS if re.search(s, row["title"] + " " + row["thumb"], re.IGNORECASE)]
     primary = row["chapter"]
+    # A vehicle can appear in every round. Match its opponent first.
+    if any(ch.get("pins") for ch in chapters):
+        terms = {
+            "drums": r"\b(?:traffic |orange )?barrels?\b",
+            "chairs": r"\b(?:arm)?chairs?\b",
+            "fridges": r"\b(?:fridges?|refrigerators?)\b",
+            "oil": r"\b(?:oil drums?|oil barrels?)\b",
+            "toilets": r"\b(?:toilets?|porta[- ]?pott(?:y|ies))\b",
+            "pianos": r"\bpianos?\b",
+        }
+        for phrase in (row["title"] + " " + row["thumb"], row.get("brief", "")):
+            names = [k for k, rx in terms.items() if re.search(rx, phrase, re.IGNORECASE)]
+            if "oil" in names and "drums" in names:
+                names.remove("drums")
+            if len(names) == 1:
+                primary = next((i for i, ch in enumerate(chapters) if ch.get("pins") == names[0]), primary)
+                break
     main = [
         (ev["start"], ev["end"], ev["at"])
         for ev in chapters[primary]["events"]
@@ -110,7 +128,10 @@ def matching_windows(row, chapters, cues):
     main = main[:6]
     # A generic headline can accompany a specific shot request. A cold open
     # may feature a completely different vehicle from the first full run.
-    if not subjects and main:
+    # In bowling the six vehicles all play the same rack. A suggested
+    # angle can have the backs of the props facing us. For a generic
+    # headline, compare all six real impacts for the clearest view.
+    if not subjects and main and not chapters[primary].get("pins"):
         subjects = [s for s in SUBJECTS if re.search(s, row.get("brief", ""), re.IGNORECASE)]
     if len(subjects) != 1:
         return primary, main
@@ -166,6 +187,11 @@ def choose(cap, chapters, row, cues, seen):
             continue
         if measured and preferred and not any(a <= t < b for a, b, _ in preferred):
             continue
+        if c.get("pins") and preferred:
+            # The full scoring table is taller than the corner graphic. Stay
+            # by the impact, after the rule card and before the standings.
+            if not any(a <= t < b and moment - 0.54 <= t < moment + 3.8 for a, b, moment in preferred):
+                continue
         raw = at_time(cap, t)
         if raw is None:
             continue
@@ -196,14 +222,27 @@ def choose(cap, chapters, row, cues, seen):
     return Image.fromarray(cv2.cvtColor(raw, cv2.COLOR_BGR2RGB)), center, round(t, 3), quality, idx
 
 
-def cover(img, center, text, style):
+def cover(img, center, text, style, bowling=False):
     w, h = 1920, 1080
     accent = ACCENTS[style]
     # The inner crop removes the recording's corner gauges. Type lives in a separate gutter.
     x, _y = center
-    lo = round(img.height * 0.17)
-    view = img.crop((0, lo, img.width, img.height - lo))
+    lo = round(img.height * (0.19 if bowling else 0.17))
+    view = img.crop((0, lo, img.width, img.height - round(img.height * 0.17)))
     left = x >= 0.48
+    if bowling and style == 2:
+        # The van and four back-row pins span almost the full width.
+        out = Image.new("RGB", (w, h), INK)
+        view = img.crop((0, lo, img.width, img.height))
+        picture = ImageOps.fit(view, (w, 814), method=Image.Resampling.LANCZOS, centering=(0.5, 0))
+        out.paste(ImageEnhance.Color(picture).enhance(1.12))
+        d = ImageDraw.Draw(out)
+        d.rectangle((0, 811, w, 822), fill=accent)
+        d.polygon([(0, 822), (470, 822), (368, h), (0, h)], fill=accent)
+        label(d, (43, 862, 355, 945), "BEAMNG", INK, "ArchivoBlack")
+        label(d, (43, 945, 333, 1028), "DRIVE", INK, "ArchivoBlack")
+        label(d, (480, 860, w - 59, 1038), text.upper(), "white")
+        return out
     if style == 1:
         out = Image.new("RGB", (w, h), accent)
         out.paste(
@@ -272,6 +311,40 @@ def cover(img, center, text, style):
     return out
 
 
+def comparison(cap, chapters, row, cues, seen):
+    """Keep the two opponents in separate panels from their real throws."""
+    idx, _ = matching_windows(row, chapters, cues)
+    c = chapters[idx]
+    if not c.get("pins"):
+        return
+    names = [p for p in SUBJECTS if re.search(p, row["title"] + " " + row["thumb"], re.IGNORECASE)]
+    if len(names) != 2:
+        return
+    cars = [e["facts"]["car"] for e in c["events"] if e.get("facts") and not e.get("replay")]
+    pair = [next((car for car in cars if re.search(p, car, re.IGNORECASE)), None) for p in names]
+    if not all(pair) or pair[0] == pair[1]:
+        return
+    shots = [choose(cap, chapters, dict(title=car, thumb="", chapter=idx), cues, seen) for car in pair]
+    poster = cover(shots[0][0], shots[0][1], row["thumb"], 1, True)
+    w, h = poster.size
+    panels = []
+    for photo, center, *_ in shots:
+        view = photo.crop((0, round(photo.height * 0.19), photo.width, photo.height))
+        panel = ImageOps.fit(view, (1096, 823), method=Image.Resampling.LANCZOS, centering=(center[0], .5))
+        panels.append(ImageEnhance.Color(panel).enhance(1.13))
+    mask = Image.new("L", (w, 823))
+    ImageDraw.Draw(mask).polygon(((0, 0), (1048, 0), (872, 823), (0, 823)), fill=255)
+    left = Image.new("RGB", (w, 823))
+    right = Image.new("RGB", (w, 823))
+    left.paste(panels[0])
+    right.paste(panels[1], (w-1096, 0))
+    poster.paste(Image.composite(left, right, mask), (0, 257))
+    d = ImageDraw.Draw(poster)
+    d.line((1048, 257, 872, h), fill=INK, width=23)
+    d.line((1048, 257, 872, h), fill=ACCENTS[1], width=11)
+    return poster, shots[0][2], min(s[3] for s in shots), idx, shots[1][2]
+
+
 def short_frame(text, dest):
     # The whole 16:9 image is placed by FFmpeg between these bands. No graphics on the picture.
     out = Image.new("RGB", (1080, 1920), (12, 17, 23))
@@ -299,14 +372,22 @@ def main(data):
     seen = []
     try:
         for index, row in enumerate(data["pairs"]):
-            img, center, at, score, chapter = choose(cap, data["chapters"], row, data.get("cues", []), seen)
+            chapters = data["chapters"]
+            cues = data.get("cues", [])
+            pair = comparison(cap, chapters, row, cues, seen) if index == 1 else None
+            if pair:
+                poster, at, score, chapter, other = pair
+            else:
+                img, center, at, score, chapter = choose(cap, chapters, row, cues, seen)
+                poster = cover(img, center, row["thumb"], index, bool(chapters[chapter].get("pins")))
             name = "Thumbnail-" + chr(65 + index) + ".jpg"
-            poster = cover(img, center, row["thumb"], index)
             for q in (94, 88, 80):
                 poster.save(name, quality=q, subsampling=0, optimize=True)
                 if Path(name).stat().st_size <= 1950000:
                     break
             out.append({"file": name, "at": at, "review": score < 0, "chapter": chapter})
+            if pair:
+                out[-1]["comparisonAt"] = other
     finally:
         cap.release()
     return out

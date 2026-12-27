@@ -29,7 +29,7 @@ export async function audioStage(ctx) {
   // A beat reel's closing line is lifted to the loudness of the soundtrack around it (−16 LUFS, about 8 dB over the
   // ducked music), so the CTA is not buried and the reel does not drop in level on its end card.
   // A Deep Dive film is mastered to its skill's target (about −15 LUFS), so its voice is levelled the same way.
-  const lift = (beat || P.kutzergast || P.theme === "atlastoons" || P.tinyCinema || P.theme === "flatscience") && !P.muteVoice ? `,loudnorm=I=${P.kutzergast ? -14.3 : -16}:TP=-1.5:LRA=11,aresample=48000` : "";
+  const lift = (beat || P.kutzergast || P.theme === "atlastoons" || P.tinyCinema || P.theme === "flatscience" || P.toonTales) && !P.muteVoice ? `,loudnorm=I=${P.kutzergast ? -14.3 : -16}:TP=-1.5:LRA=11,aresample=48000` : "";
   const directed = P.whatIf?.assets?.production === "ensemble";
   const stereo = directed ? "aformat=channel_layouts=stereo," : "";
   let filter = `[0:a]asetpts=PTS-STARTPTS${lift},${stereo}adelay=${delayMs}:all=1${P.muteVoice ? ",volume=0" : ""},apad[v]`;
@@ -48,7 +48,7 @@ export async function audioStage(ctx) {
   }
   // звуковые эффекты: метки [SFX]/[AMB] из рендера → файлы из sfx/ (свои) или assets/sfx (встроенные)
   if (P.sfx) {
-    const plan = sfxPlan(job, totalFrames / P.fps, P.sfxVolume, musicFile ? 2 : 1, P.niche, directed);
+    const plan = sfxPlan(job, totalFrames / P.fps, P.sfxVolume, musicFile ? 2 : 1, P.niche, directed, ...(P.toonTales ? [Math.max(400, Math.ceil(totalFrames / P.fps * 5))] : []));
     if (directed) fs.writeFileSync(path.join(dir,"whatif-sound.json"),JSON.stringify({
       gain:P.sfxVolume,effects:[...(job.sfx?.values()??[])].sort((a,b)=>a.t-b.t),summary:plan.summary
     },null,2));
@@ -59,7 +59,7 @@ export async function audioStage(ctx) {
   }
   let mapA = "[v]";
   if (mixIn.length > 1) {
-    filter += `;${mixIn.join("")}amix=inputs=${mixIn.length}:duration=first:normalize=0,alimiter=limit=${P.kutzergast || P.theme === "atlastoons" || P.tinyCinema ? 0.84 : 0.97}:level=false${directed?":latency=true":""}[a]`;
+    filter += `;${mixIn.join("")}amix=inputs=${mixIn.length}:duration=first:normalize=0,alimiter=limit=${P.kutzergast || P.theme === "atlastoons" || P.tinyCinema || P.toonTales ? 0.84 : 0.97}:level=false${directed?":latency=true":""}[a]`;
     mapA = "[a]";
   }
   // схема смешивания бывает длинной (сотня звуков) — передаём файлом
@@ -78,9 +78,9 @@ export async function audioStage(ctx) {
     "-y", "-f", "concat", "-safe", "0", "-i", listPath, "-i", audioPath,
     // Both ensemble streams already have a fixed end. With B frames, -shortest
     // can discard the last reordered packets when the AAC stream reaches EOF.
-    "-map", "0:v", "-map", "1:a", "-c", "copy", "-movflags", "+faststart", ...(directed ? [] : ["-shortest"]), out,
+    "-map", "0:v", "-map", "1:a", "-c", "copy", "-movflags", "+faststart", ...(directed || P.toonTales ? [] : ["-shortest"]), out,
   ]);
-  if (directed) await verifyFrameCount(job, out, totalFrames);
+  if (directed || P.toonTales) await verifyFrameCount(job, out, totalFrames);
   for (const pc of pieces) fs.rmSync(pc.file, { force: true });
   fs.rmSync(bundleDir, { recursive: true, force: true });
 

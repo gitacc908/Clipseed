@@ -2,6 +2,7 @@ import path from 'node:path';
 import { ROOT } from '../../config.js';
 import { atomic } from '../store.js';
 import { clean, timecode } from './io.js';
+import { bowlingCards, bowlingOverlay } from './scoreboard.js';
 import { vehicles } from '../../../ui/long-form/model.js';
 
 // A named subtitle style and plain text only. User text never enters a filter or ASS instruction.
@@ -39,6 +40,8 @@ export function racePlan(p, story, teaser) {
     /\b(?:lowest|less|slowest|lower|least)\b.{0,32}\bspeed\b/i.test(p.concept + ' ' + p.title);
   const speed = (x) => (x.uncertain ? 'CHECK REPLAY' : x.passed ? x.minSuccessfulKmh + ' KM/H' : 'NO PASS');
   const route = (x) => (x.buses ? 'JUMP' : 'WALL');
+  const cards = story?.keys.includes('bowling') ? bowlingCards(p, story) : [];
+  let clipNumber = 0;
   return p.chapters.flatMap((chapter, index) => {
     let seen = 0;
     const group = story?.results.filter((r) => r.chapter === index) || [];
@@ -52,6 +55,8 @@ export function racePlan(p, story, teaser) {
     return chapter.clips.map((clip, k) => {
       const first = Boolean(teaser || story?.teaser) && index === 0 && k === 0;
       const shot = { chapter, index, count: p.chapters.length, teaser: first };
+      const card = cards[clipNumber++];
+      if (card) shot.card = card;
       if (first) {
         if (compare) shot.lead = 'OVER OR THROUGH?';
         return shot;
@@ -85,6 +90,12 @@ export function raceOverlay(file, clip, shot, duration, facts) {
       ? car + '   /   ' + (facts.buses ? facts.buses + (facts.buses === 1 ? ' BUS' : ' BUSES') : 'WALL')
       : shot.chapter.name;
   let body = header(1920, 1080);
+  if (facts?.bowling) {
+    const overlay = bowlingOverlay(shot, duration, clip, facts);
+    if (!overlay) return '';
+    atomic(file, body + overlay);
+    return subtitles(file);
+  }
   if (shot.teaser) {
     if (!shot.lead) return '';
     body += row('Verdict', 0.02, duration, shot.lead);

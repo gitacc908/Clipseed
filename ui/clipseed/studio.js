@@ -123,6 +123,7 @@ function syncForm() {
   byId('targetField').hidden = !long || draft.input === 'script';
   byId('longHint').hidden = !long;
   byId('whatIfCheck').hidden=draft.theme!=='whatif';
+  byId('toonShots').hidden=draft.theme!=='toontales';
   byId('fps').disabled = !!style.fps;
   byId('durationSeconds').min = style.minSeconds ?? 3;
   if (style.fps) draft.fps = String(style.fps);

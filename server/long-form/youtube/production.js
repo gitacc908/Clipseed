@@ -14,7 +14,10 @@ import { selectPitch } from './pitch.js';
 import { previousTests } from './experiments.js';
 import { story } from './story.js';
 import { checkVoice, narrate } from './narration.js';
-import { describeShorts, editorial } from './writer.js';
+import { describeShorts, editorial, scriptForCut } from './writer.js';
+import { inferTone, knownTone } from './performance.js';
+import { checkedActing } from './acting.js';
+import { withReplayWindows } from './streamer.js';
 import { feedback, highlights } from './timing.js';
 import { deliver, makeShort, readCaptions } from './delivery.js';
 import { agent, folder, complete, writeJSON, clean, issue, countWords, plain } from './io.js';
@@ -89,6 +92,12 @@ export function configure(w, p, job, request) {
     assert(!issue, issue?.message);
     if (opt.mode === 'produce') {
       const takes = shootList(p);
+      assert(
+        opt.capture === 'windows' ||
+          opt.idea ||
+          !takes.some((t) => p.chapters[t.index].obstacle === 'bowling'),
+        'Car bowling requires Windows capture. Choose Windows in Film & finish.',
+      );
       if (opt.capture === 'windows' && (takes.length || opt.idea)) {
         profiles(w);
         if (!opt.idea) validateSetup(p);
@@ -210,9 +219,8 @@ async function build(ctx, capture) {
     record = {
       captions: { body: '', source: '' },
       found: { cues: [], research: ctx.previousCut.research },
-      creative: ctx.previousCut.creative,
+      creative: await scriptForCut(ctx, s, ctx.previousCut.creative),
     };
-    writeJSON(cache, record);
   }
   if (!record) {
     const captions = await readCaptions(ctx, source && w.source(source).file);
@@ -244,6 +252,10 @@ async function build(ctx, capture) {
     }
     if (!creative.variants.length) throw Error('No usable title and cover pairing.');
     record = { captions, found, retention, creative };
+  }
+  if (!saved) {
+    if (opt.template && opt.reviewVoice && opt.commentary === 'streamer')
+      record.creative = withReplayWindows(record.creative, s);
     writeJSON(cache, record);
   }
   let { captions, found, retention, creative } = record;
@@ -401,7 +413,12 @@ export function speechDraft(w, id) {
   return {
     voice: job.voice,
     revision: job.revision || 0,
-    lines: data.creative.script.map(({ start, end, cap, role, line, visual }) => ({
+    commentary: job.youtube.commentary,
+    ...(job.youtube.acting ? { acting: true } : {}),
+    rewritten: !!data.creative.rewritten,
+    lines: data.creative.script.map(({ start, end, cap, role, line, visual, tone, retained, acting }) => ({
+      ...(job.youtube.acting && acting ? { acting } : {}),
+      ...(job.youtube.commentary === 'streamer' ? { tone: tone ?? 'natural', retained: !!retained } : {}),
       start,
       end,
       cap,
@@ -411,26 +428,110 @@ export function speechDraft(w, id) {
     })),
   };
 }
+function checkedSpeech(beat, input, i, opt, tone, acting) {
+  const streamer = opt.commentary === 'streamer';
+  assert(acting == null || opt.acting, 'Choose vocal acting before adding directions.');
+  const line = plain(input, 320, 'line ' + (i + 1)).replace(/\s+/g, ' ');
+  assert(
+    !/[{}<>]/.test(line) && (!streamer || !/[\[\]]/.test(line)) && countWords(line) <= beat.cap,
+    'Use up to ' + beat.cap + ' plain words in line ' + (i + 1) + '.',
+  );
+  if (!streamer) return { ...beat, line };
+  const selected = line ? (tone ?? beat.tone ?? inferTone({ ...beat, line })) : 'natural';
+  assert(knownTone(selected), 'Choose a supported delivery.');
+  const next = { ...beat, line, tone: selected };
+  delete next.acting;
+  if (opt.acting) {
+    // Unknown clients omitting cues keep existing ones only for unchanged lines.
+    // An explicit null or empty object from the editor clears all cues.
+    const proposed = acting === undefined && line === beat.line ? beat.acting : acting;
+    const cues = checkedActing(line, proposed, i);
+    if (cues) next.acting = cues;
+  }
+  return next;
+}
+
+// A single, expressly confirmed audition. Only read the draft. The approved
+// order will hit the same voice cache when text and delivery are unchanged.
+export async function speechSample(w, id, body, services = {}) {
+  const { job, data } = editable(w, id);
+  assert(body?.confirmed === true, 'Confirm the cost of this sample before ordering.');
+  assert(job.youtube.commentary === 'streamer' && job.youtube.template, 'Select a live commentary draft.');
+  assert((job.revision || 0) === body.revision, 'The script changed. Reopen the review.', 409);
+  const i = body.index;
+  const beat = data.creative.script[i];
+  assert(Number.isInteger(i) && beat && knownTone(body.tone), 'Select an existing line and delivery.');
+  const checked = checkedSpeech(beat, body.line, i, job.youtube, body.tone, body.acting);
+  const duration = beat.end - beat.start;
+  assert(checked.line && duration > 0 && duration < 20, 'Select one timed line with spoken words.');
+  const dir = fs.mkdtempSync(path.join(folder(w, id), '.audition-'));
+  try {
+    const ctx = {
+      ...services,
+      dir,
+      job: { ...job },
+      task: services.task ?? {},
+      audition: i,
+      checkpoint() {},
+    };
+    await checkVoice(ctx);
+    const sample = await narrate(ctx, [{ ...checked, start: 0, end: duration }], duration);
+    return {
+      audio: fs.readFileSync(sample.file).toString('base64'),
+      ...(sample.overrun ? { overrun: true } : {}),
+      ...(sample.notes?.length ? { notes: sample.notes } : {}),
+    };
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+export function saveSpeech(w, id, body) {
+  updateSpeech(w, id, body, false);
+}
+
 export function acceptSpeech(w, id, body) {
+  updateSpeech(w, id, body, true);
+}
+
+function updateSpeech(w, id, body, approve) {
   const { data, job, file } = editable(w, id);
   const source = data.creative.script;
   assert((job.revision || 0) === body.revision, 'Another window edited this script. Reopen the review.', 409);
   assert(Array.isArray(body.lines) && body.lines.length === source.length, 'The number of shots changed.');
-  const lines = source.map((b, i) => {
-    const line = plain(body.lines[i], 320, 'line ' + (i + 1)).replace(/\s+/g, ' ');
+  const streamer = job.youtube.commentary === 'streamer';
+  if (body.tones !== undefined)
     assert(
-      !/[{}<>]/.test(line) && countWords(line) <= b.cap,
-      'Use up to ' + b.cap + ' plain words in line ' + (i + 1) + '.',
+      streamer &&
+        Array.isArray(body.tones) &&
+        body.tones.length === source.length &&
+        body.tones.every(knownTone),
+      'Check the delivery for each line.',
     );
-    return { ...b, line };
-  });
+  if (body.acting !== undefined)
+    assert(
+      job.youtube.acting && Array.isArray(body.acting) && body.acting.length === source.length,
+      'Check vocal acting for each line.',
+    );
+  const lines = source.map((b, i) =>
+    checkedSpeech(b, body.lines[i], i, job.youtube, body.tones?.[i], body.acting?.[i]),
+  );
   const n = lines.filter((b) => b.line).length;
   assert(n >= 1 && n <= 200, 'Choose 1 to 200 spoken lines. Leave other lines empty.');
   const words = lines.reduce((sum, b) => sum + countWords(b.line), 0);
   data.creative = { ...data.creative, script: lines, words, speakingSeconds: Math.round(words / 2.5) };
   writeJSON(file, data);
   job.revision = body.revision + 1;
-  job.approved = true;
-  delete job.awaitingReview;
+  if (approve) {
+    job.approved = true;
+    delete job.awaitingReview;
+  } else {
+    // A failed order may already have approval for an older version.
+    // Saving edits must never let a later resume reuse that approval.
+    delete job.approved;
+    job.awaitingReview = true;
+    job.status = 'paused';
+    job.message = 'Narration saved for review. Approve the script to order speech.';
+  }
   w.save();
 }

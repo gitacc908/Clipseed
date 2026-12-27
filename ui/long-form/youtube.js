@@ -1,8 +1,31 @@
 import { read, save } from '/clipseed/common.js';
 import { stamp, total, shootList, reviewEdit, vehicles, obstacles, angles } from './model.js';
 import { esc, button, heading, wrap, youtubeView } from './views.js';
+import { actingEditor } from './acting.js';
+import {
+  actingSeconds,
+  commentaryModes,
+  deliveries,
+  deliveryNotes,
+  directionNote,
+  episodeVoice,
+  lukeName,
+} from './commentary.js';
 
+const actingKey = 'clipseed.long-form.youtube.acting';
+const commentaryKey = 'clipseed.long-form.youtube.commentary';
 const profileKey = 'clipseed.long-form.youtube.voice';
+const soundKey = 'clipseed.long-form.youtube.original';
+const preference = (ui, key) => (ui.p?.lukeTemplate ? key + '.' + ui.p.id : key);
+
+// The saved template was verified when the owner chose the default.
+// Only fetch the rest of the account if they ask to see other voices.
+function voicesFor(ui) {
+  const voices = ui.voices || [];
+  const id = ui.p?.lukeTemplate;
+  if (!id || voices.some((v) => v.id === id)) return voices;
+  return [{ id, name: lukeName, canAct: true }, ...voices];
+}
 export const modes = {
   plan: 'Plan a video',
   package: 'Package an export',
@@ -70,11 +93,13 @@ export function resetYouTube(ui) {
     mode: current ? 'package' : plan ? (total(ui.p.chapters) ? 'finish' : 'produce') : 'plan',
     plan: plan?.id || '',
     writer: read('clipseed.long-form.youtube.writer', 'local'),
+    commentary: read(preference(ui, commentaryKey), 'streamer'),
+    acting: read(preference(ui, actingKey), true),
     capture: ui.state.youtube?.windows ? 'windows' : 'native',
     graphics: !!ui.state.youtube?.windows && !total(ui.p.chapters),
     highlight: true,
     teaser: true,
-    template: '',
+    template: ui.p.lukeTemplate && !read(preference(ui, soundKey), false) ? undefined : '',
     reviewVoice: true,
     axis: 'auto',
     history: true,
@@ -90,12 +115,19 @@ export function inputsFor(ui) {
   const cut = ['finish', 'produce'].includes(y.mode);
   const pkg = y.mode === 'package';
   const idea = (y.mode === 'plan' || y.mode === 'produce') && !total(ui.p.chapters) && !!y.idea;
-  const template = cut ? y.template : '';
+  const template = cut ? (y.template ?? episodeVoice(ui.p, ui.state.renders)) : '';
   return {
     mode: y.mode,
     source: pkg ? y.source : undefined,
     writer: y.writer,
+    commentary: pkg ? 'classic' : y.commentary,
     voice: y.writer === 'studio' ? y.voice : '',
+    acting: !!(
+      y.acting &&
+      template &&
+      y.commentary === 'streamer' &&
+      voicesFor(ui).some((v) => v.id === template && v.canAct)
+    ),
     reviewVoice: !!y.reviewVoice,
     history: y.history,
     handles: ui.state.youtube?.research ? y.handles : '',
@@ -144,6 +176,9 @@ export async function youtubeInput(ui, el, paint, fetchReport) {
   if (!k) return;
   y[k] = el.type === 'checkbox' ? el.checked : el.value;
   if (k === 'voice') save(profileKey, y.voice);
+  if (k === 'commentary') save(preference(ui, commentaryKey), y.commentary);
+  if (k === 'acting') save(preference(ui, actingKey), y.acting);
+  if (k === 'template' && ui.p.lukeTemplate) save(preference(ui, soundKey), !y.template);
   if (k === 'writer') save('clipseed.long-form.youtube.writer', y.writer);
   if (k === 'selected') {
     y.preview = y.selected;
@@ -154,12 +189,12 @@ export async function youtubeInput(ui, el, paint, fetchReport) {
   }
   if (k === 'mode') {
     y.open = true;
-    y.template = '';
+    if (!ui.p.lukeTemplate) y.template = '';
     y.plan = ui.p.youtubePlan?.id || '';
     y.transcript = '';
     y.csv = '';
   }
-  if (['mode', 'writer', 'template', 'capture', 'idea', 'source'].includes(k)) paint();
+  if (['mode', 'writer', 'template', 'capture', 'idea', 'source', 'commentary'].includes(k)) paint();
 }
 
 function productionForm(ui, busy) {
@@ -211,6 +246,14 @@ function productionForm(ui, busy) {
       ],
       y.capture,
     );
+  if (film && !picked.idea && p.chapters.some((c) => c.obstacle === 'bowling')) {
+    setup += note(
+      y.capture === 'windows'
+        ? 'Car bowling rotates through six vehicles. The pin display and standings use the recorded movement of each object. Turn on round labels to include them.'
+        : 'Choose the Windows profile to film car bowling.',
+      y.capture === 'windows' ? '' : 'warn',
+    );
+  }
   if (cut && saved.length && !picked.idea)
     setup += selector(
       'plan',
@@ -227,26 +270,49 @@ function productionForm(ui, busy) {
   if (!plan) setup += flag('highlight', 'Also render the first recommended Short', y.highlight);
   if (film && !hasClips && !y.transcript)
     setup += flag('teaser', 'Open on the action before the first run', y.teaser);
+  if (!pkg) {
+    setup += selector('commentary', 'Commentary style', Object.entries(commentaryModes), y.commentary);
+    if (y.commentary === 'streamer')
+      setup += note(
+        'First-person reactions, running jokes and pauses for game sound. The timed script includes a delivery for each line.',
+      );
+  }
   if (cut) {
     setup += flag('graphics', 'Show round labels and available run results on gameplay', y.graphics);
-    if (ui.voices?.length)
+    const voices = voicesFor(ui);
+    if (voices.length)
       setup += selector(
         'template',
         'Narration',
-        [['', 'Keep original audio'], ...ui.voices.map((v) => [v.id, v.name])],
-        y.template,
+        [['', 'Keep original audio'], ...voices.map((v) => [v.id, v.name])],
+        picked.template,
       );
-    else if (settings.narration)
+    if (settings.narration && !ui.voices?.length) {
+      setup += button(
+        'ytVoices',
+        ui.fetchingVoices ? 'Loading voices…' : voices.length ? 'Show other voices' : 'Choose a Lumean voice',
+        'volume',
+        'btn',
+        ui.fetchingVoices ? 'disabled' : '',
+      );
+      if (!voices.length) setup += note('Original audio is kept unless you select a voice.');
+    } else if (!settings.narration)
+      setup += note(
+        picked.template
+          ? 'Add a Lumean key or choose Keep original audio.'
+          : 'Using original audio. Studio needs a Lumean key for new narration.',
+      );
+    if (
+      picked.template &&
+      y.commentary === 'streamer' &&
+      voices.some((v) => v.id === picked.template && v.canAct)
+    )
       setup +=
-        button(
-          'ytVoices',
-          ui.fetchingVoices ? 'Loading voices…' : 'Choose a Lumean voice',
-          'volume',
-          'btn',
-          ui.fetchingVoices ? 'disabled' : '',
-        ) + note('Original audio is kept unless you select a voice.');
-    else setup += note('Using original audio. Studio needs a Lumean key for new narration.');
-    if (y.template)
+        flag('acting', 'Vocal acting · reactions and word intonation', y.acting) +
+        note(
+          'Uses Eleven v4 with this voice for the episode. Review speech lets you place laughs and breaths and adjust individual words. New takes use credits.',
+        );
+    if (picked.template)
       setup +=
         flag('reviewVoice', 'Pause before charging for speech so I can review lines', y.reviewVoice) +
         note(
@@ -271,7 +337,7 @@ function productionForm(ui, busy) {
           ? 'Channel lookup uses the YouTube Data API.'
           : 'Add YOUTUBE_API_KEY to enable channel lookup.'),
     ) +
-    (!plan && !y.template
+    (!plan && !picked.template
       ? upload(y, 'transcript', 'Timed English captions · SRT or VTT', '.srt,.vtt') +
         (!y.transcript ? flag('transcribe', 'Use local Whisper if captions are missing', y.transcribe) : '') +
         note('An export’s own captions are used automatically. A supplied transcript takes priority.')
@@ -376,7 +442,7 @@ function review(r) {
   const script = c.script
     .map(
       (b) =>
-        `<div class="yt-item"><span class="sub">${stamp(b.start)} · ${esc(b.role)} · ${esc(b.visual)}</span>${esc(b.line || 'Game sound')}</div>`,
+        `<div class="yt-item"><span class="sub">${stamp(b.start)} · ${esc(b.role)}${b.tone && b.line ? ' · ' + esc(deliveries[b.tone]) : ''} · ${esc(b.visual)}</span>${esc(b.line || 'Game sound')}${b.acting ? note(directionNote(b.line, b.acting)) : ''}</div>`,
     )
     .join('');
   const scores = [...c.candidates]
@@ -505,23 +571,49 @@ function shotList(r) {
 }
 function runTable(r) {
   if (!r.runs?.length) return '';
-  const results = (r.results || [])
-    .map((g) =>
-      note(
-        'Round ' +
-          (g.chapter + 1) +
-          ' · ' +
-          g.vehicle +
-          ' · ' +
-          g.passed +
-          '/' +
-          g.attempts +
-          ' passed' +
-          (g.passed ? ' · Lowest successful approach ' + g.minSuccessfulKmh + ' km/h' : '') +
-          (g.uncertain ? ' · ' + g.uncertain + ' to review' : ''),
-      ),
-    )
-    .join('');
+  const results = r.standings?.length
+    ? r.standings
+        .map((t) =>
+          note(
+            t.vehicle +
+              ' · ' +
+              t.points +
+              ' / ' +
+              t.turns * 10 +
+              ' points · ' +
+              t.strikes +
+              (t.strikes === 1 ? ' strike' : ' strikes'),
+          ),
+        )
+        .join('')
+    : (r.results || [])
+        .map((g) =>
+          g.bowling
+            ? note(
+                g.vehicle +
+                  ' · ' +
+                  g.bowling.name +
+                  ' · ' +
+                  g.bowling.points +
+                  ' / ' +
+                  g.attempts * 10 +
+                  ' points',
+              )
+            : note(
+                'Round ' +
+                  (g.chapter + 1) +
+                  ' · ' +
+                  g.vehicle +
+                  ' · ' +
+                  g.passed +
+                  '/' +
+                  g.attempts +
+                  ' passed' +
+                  (g.passed ? ' · Lowest successful approach ' + g.minSuccessfulKmh + ' km/h' : '') +
+                  (g.uncertain ? ' · ' + g.uncertain + ' to review' : ''),
+              ),
+        )
+        .join('');
   return section(
     'telemetry',
     'Measured results · ' + r.runs.length + ' runs',
@@ -636,7 +728,7 @@ function reportView(ui, r, busy) {
               'volume',
               'btn',
               busy || ui.fetchingVoices ? 'disabled' : '',
-            ) + note('Keep these shots and review the saved script before ordering speech.')
+            ) + note('Keep the same picture. Review the saved script or ask Studio for a rewrite.')
           : note('To voice this script, add a Lumean key in Studio.')
         : '') +
       (r.originalCut ? button('ytKit:' + r.originalCut, 'Original cut', 'folder', 'mini') : '') +
@@ -792,7 +884,33 @@ export function reviewSpeech(root) {
     words += n;
     chars += line.length;
     const limit = Number(field.dataset.speech);
-    const bad = n > limit || /[{}<>]/.test(line);
+    const item = field.closest('[data-read]');
+    const bad = n > limit || /[{}<>]/.test(line) || (!!item && /[\[\]]/.test(line));
+    if (item) {
+      const tone = item.querySelector('[data-tone]');
+      const risk = item.querySelector('[data-timing-risk]');
+      if (risk) {
+        const kind = item.querySelector('[data-reaction]').value;
+        const room = Number(risk.dataset.timingRisk);
+        const estimate = actingSeconds(
+          line,
+          tone.value,
+          kind,
+          Number(item.querySelector('[data-before]').value),
+        );
+        risk.hidden = !kind || !n || estimate <= room || !!item.querySelector('[data-listen] audio');
+        risk.textContent = risk.hidden
+          ? ''
+          : 'This may take about ' +
+            estimate.toFixed(1) +
+            ' s in a ' +
+            room.toFixed(1) +
+            ' s shot. Shorten the line or try a sample.';
+      }
+      tone.disabled = !n;
+      item.querySelector('[data-delivery-note]').textContent = n ? deliveryNotes[tone.value] : '';
+      item.querySelector('[data-do^="ytSample:"]').disabled = !n || bad || !!root.dataset.sampling;
+    }
     const caption = field.nextElementSibling;
     const status = n ? n + ' / ' + limit + ' words' : 'Game audio only';
     caption.textContent = status + (bad ? (n > limit ? ' · Shorten this line' : ' · Plain words only') : '');
@@ -802,6 +920,7 @@ export function reviewSpeech(root) {
   }
   const summary = root.querySelector('[data-speech-total]');
   const outOfRange = count < 1 || count > 200;
+  const overrun = root.querySelector('[data-listen][data-overrun]')?.closest('[data-read]');
   summary.textContent =
     count +
     ' spoken lines  ·  ' +
@@ -813,31 +932,73 @@ export function reviewSpeech(root) {
       ? '  ·  Fix ' + invalid + (invalid === 1 ? ' line' : ' lines') + ' before ordering.'
       : outOfRange
         ? '  ·  Choose 1 to 200 spoken lines.'
-        : ' before cache reuse');
-  summary.classList.toggle('warn', Boolean(invalid || outOfRange));
-  root.querySelector('[data-do^="ytApprove:"]').disabled = Boolean(invalid || outOfRange);
+        : overrun
+          ? ' · Shorten line ' + (Number(overrun.dataset.read) + 1) + ' before ordering.'
+          : ' before cache reuse');
+  summary.classList.toggle('warn', Boolean(invalid || outOfRange || overrun));
+  for (const button of root.querySelectorAll('[data-do^="ytApprove:"], [data-do^="ytSave:"]'))
+    button.disabled = Boolean(
+      invalid ||
+      outOfRange ||
+      root.dataset.sampling ||
+      (overrun && button.dataset.do.startsWith('ytApprove:')),
+    );
 }
 
 export function lineEditor(id, draft) {
+  const directed = draft.commentary === 'streamer';
   const title = note(
     'Voice · ' +
       draft.voice +
-      '. Leave a line empty for game sound. Confirming uses Lumean credits for new or changed speech. Cached lines are reused.',
+      '. Leave a line empty for game sound. New words or delivery settings can cost credits. Matching takes are reused.',
   );
   const rows = draft.lines
     .map(
-      (b, i) => `<div class="yt-item stack">
+      (
+        b,
+        i,
+      ) => `<div class="yt-item stack${directed ? ' yt-read' : ''}" ${directed ? 'data-read="' + i + '"' : ''}>
     <label>${i + 1} · ${stamp(b.start)} – ${stamp(b.end)} · ${esc(b.role)} · up to ${b.cap} words
       <span class="sub">${esc(b.visual)}</span>
       <textarea rows="2" maxlength="320" data-speech="${b.cap}" aria-describedby="speech-count-${i}">${esc(b.line)}</textarea>
       <span id="speech-count-${i}" class="sub"></span>
-    </label></div>`,
+    </label>
+    ${b.retained ? note('Kept the saved line after a timing or fact check.', 'warn') : ''}
+    ${
+      directed
+        ? `<div class="yt-delivery">
+      <label>Delivery<select data-tone aria-label="Delivery for line ${i + 1}">${Object.entries(deliveries)
+        .map(([v, label]) => `<option value="${v}" ${b.tone === v ? 'selected' : ''}>${esc(label)}</option>`)
+        .join('')}</select></label>
+      ${button('ytSample:' + id + ',' + draft.revision + ',' + i, 'Try line', 'volume', 'btn')}
+    </div><span data-delivery-note class="sub"></span>${draft.acting ? actingEditor(b.line, b.acting) + `<p class="hint warn" data-timing-risk="${b.end - b.start}" hidden></p>` : ''}<div data-listen aria-live="polite" hidden></div>`
+        : ''
+    }
+    </div>`,
     )
     .join('');
+  const summary = '<p data-speech-total role="status" class="hint"></p>';
   return (
     title +
+    (directed
+      ? note(
+          (draft.rewritten ? 'Studio rewrote the saved commentary. ' : '') +
+            'Delivery adjusts pitch, pace, emphasis and the pause before a line. Try line asks before ordering one sample. The episode stays paused.',
+        )
+      : '') +
+    (directed && draft.acting
+      ? note(
+          'Vocal acting uses Eleven v4. Open a line to place a reaction or select individual words. Changing the words clears that line’s cues. Reaction changes can cost credits. Pitch edits reuse the same recording.',
+        )
+      : '') +
+    (directed
+      ? '<div class="yt-save">' +
+        summary +
+        button('ytSave:' + id + ',' + draft.revision, 'Save for later', 'check', 'btn') +
+        '</div>'
+      : '') +
     rows +
-    '<p data-speech-total role="status" class="hint"></p>' +
+    (directed ? '' : summary) +
     button('ytApprove:' + id + ',' + draft.revision, 'Approve speech & resume', 'volume', 'action wide')
   );
 }

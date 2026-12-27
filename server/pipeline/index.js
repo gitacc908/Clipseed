@@ -9,6 +9,7 @@ import { audioStage } from "./audio.js";
 import { checksStage } from "./checks.js";
 // «Фитнес» (личная ниша) — этап Blender подгружается только для неё
 async function visualStages(ctx) {
+  if (ctx.P.toonTales) return [["visual", (await import("./toon-frames.js")).toonFramesStage]];
   if (ctx.P.niche !== "fitness") return [["visual", framesStage]];
   const { parseShot, blenderPath, fitnessStage } = await import("../fitness.js");
   const shot = parseShot(ctx.P.code);
@@ -41,6 +42,12 @@ async function stageYoutubeExtras(ctx) {
   log(job, `📺 YouTube: subtitles, description (${extras.chapters.length} chapters)${extras.thumbnail ? ", thumbnail" : ""}`);
 }
 
+/** Toon Tales keeps its picture free of words: the subtitles are a file beside the film. */
+async function stageSubtitles(ctx) {
+  const [{ RENDERS }, { subtitles }] = await Promise.all([import("../config.js"), import("../youtube.js")]);
+  stageRenderText(ctx.output, path.join(RENDERS, "youtube", ctx.job.outName, "subtitles.srt"), subtitles(ctx.job.segments, 0));
+}
+
 export async function execute(job) {
   throwIfStopped(job);
   const P = job.params;
@@ -62,6 +69,7 @@ export async function execute(job) {
       // The frame review's verdict travels with the video, so Exports can mark a flagged reel after a restart.
       stageRenderText(ctx.output, path.join(RENDER_META, job.outName + ".json"), JSON.stringify({ ...ctx.renderMeta, ...(job.review ? { review: job.review } : {}) }));
       if (P.theme === "chronicle") await stageYoutubeExtras(ctx).catch((e) => log(job, `⚠ YouTube extras not made: ${e.message}`));
+      if (P.theme === "toontales") await stageSubtitles(ctx).catch((e) => log(job, `⚠ Subtitles not made: ${e.message}`));
       job.videoUrl = await publishRender(ctx.output, job, ctx.totalFrames / P.fps);
       try { ctx.frameCheckpoint?.clear(); } catch (error) { log(job,"What If checkpoint: "+error.message); }
       try { if (!ctx.workoutExport) syncStudioPreview(ctx); } catch (e) { log(job, `⚠ Предпросмотр Studio не обновлён: ${e.message}`); }

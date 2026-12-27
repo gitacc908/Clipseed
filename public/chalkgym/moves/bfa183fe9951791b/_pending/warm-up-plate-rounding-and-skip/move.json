@@ -1,0 +1,9 @@
+{
+  "description": "Four cumulative reveals on one miniature chalk training card. First show four rows with 8, 5, 3 and 1 reps and label the first row ‘Empty bar’. Second, keep all reps and label the remaining rows ‘≈ 50%’, ‘≈ 70%’ and ‘≈ 85%’. Third, add ‘Example: 40 kg work set’ and ‘20 kg bar · 2.5 kg plates on each side’. Put the plate label beside a matched pair of plates. Beside the percentage rows show ‘20 kg’, ‘28 kg → 30 kg’ and ‘34 kg → 35 kg’. Fourth, strike through only the 50% row and add ‘Skip: 20 kg equals the empty bar’. Keep the eight-rep empty-bar row and both rounded rows clearly visible.",
+  "kind": "sequence",
+  "size": [
+    724,
+    724
+  ],
+  "frames": 3
+}

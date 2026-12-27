@@ -18,7 +18,7 @@ test('Studio restores a draft that used a retired style', {skip:!url, timeout:30
     await page.goto(url, {waitUntil:'networkidle2'});
     const styles = await page.evaluate(async () => (await (await fetch('/api/options')).json()).themes);
     assert.deepEqual(await page.$$eval('#styles .tile', tiles => tiles.map(tile => tile.dataset.id)), styles.map(style => style.id));
-    assert.deepEqual(await page.$$eval('#styles [data-form="long"]', tiles => tiles.map(tile => tile.dataset.id).sort()), ['chronicle', 'ifyou', 'kutzergast', 'whatif']);
+    assert.deepEqual(await page.$$eval('#styles [data-form="long"]', tiles => tiles.map(tile => tile.dataset.id).sort()), ['chronicle', 'ifyou', 'kutzergast', 'toontales', 'whatif']);
     assert.equal(await page.$eval('#theme', input => input.value), styles.find(s => s.contentForm !== 'long').id);
     assert.equal(await page.$eval('#format', input => input.value), '9:16');
     assert.equal(await page.$eval('#text', input => input.value), 'Keep this script.');

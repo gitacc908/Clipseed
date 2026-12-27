@@ -1,3 +1,4 @@
+import { racks } from '../../ui/long-form/bowling.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -81,6 +82,7 @@ export function draft(p) {
       angle: choice(c.angle, angles),
       vehicle: choice(c.vehicle, vehicles),
       obstacle: choice(c.obstacle, obstacles),
+      ...(c.obstacle === 'bowling' ? { pins: choice(c.pins ?? 'drums', racks) } : {}),
       speed: number(c.speed, 10, 50),
       ...(c.buses ? { buses: number(c.buses, 1, 3) } : {}),
       clips,
@@ -146,6 +148,8 @@ export class Workspace {
   }
   add(p, id = randomUUID()) {
     const item = { ...draft(p), id, version: 1, updated: Date.now() };
+    // This is a starting preference, never part of a finished movie or template.
+    if (item.type === 'beamng' && p.lukeTemplate) item.lukeTemplate = p.lukeTemplate;
     this.state.projects.unshift(item);
     this.save();
     return item;

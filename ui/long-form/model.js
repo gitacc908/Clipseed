@@ -1,3 +1,4 @@
+import { bowler, bowlingPlan } from './bowling.js';
 import { shots as bridgeShots, seconds } from '../beamng/episode.js';
 
 // Shared by the editor, the BeamNG director and FFmpeg. Source times are seconds.
@@ -18,6 +19,7 @@ export const obstacles = {
   bus: 'Bus jump',
   duel: 'Head to head',
   heavy: 'Heavy metal',
+  bowling: 'Car bowling',
 };
 export const angles = {
   chase: 'Chase',
@@ -47,7 +49,15 @@ export function stamp(s) {
 export const shotKey = (p) =>
   JSON.stringify([
     p.concept,
-    p.chapters.map((c) => [c.name, c.obstacle, c.vehicle, c.speed, c.buses, c.angle]),
+    p.chapters.map((c) => [
+      c.name,
+      c.obstacle,
+      c.vehicle,
+      c.speed,
+      c.buses,
+      c.angle,
+      ...(c.obstacle === 'bowling' ? [c.pins || 'drums'] : []),
+    ]),
   ]);
 export function youtube(p) {
   const chapters = timeline(p.chapters)
@@ -79,6 +89,7 @@ export function bridgePlan(settings) {
 
 // Local shot presets. Explicit nouns narrow the line-up, otherwise run the six challenges.
 export function plan(concept, settings = defaults) {
+  if (/\bbowling\b/i.test(concept)) return bowlingPlan(settings, chapter);
   const match = (terms) => Object.keys(terms).filter((k) => terms[k].test(concept));
   const cars = match({
     pickup: /pickup|d-series/i,
@@ -98,8 +109,10 @@ export function plan(concept, settings = defaults) {
     duel: /head.to.head|duel|collision/i,
     heavy: /heavy|crusher/i,
   });
-  const line = cars.length ? cars : [settings.vehicle, 'pigeon', 'scintilla', 'pickup', 'citybus', 'dumptruck'];
-  const stages = challenges.length ? challenges : Object.keys(obstacles);
+  const line = cars.length
+    ? cars
+    : [settings.vehicle, 'pigeon', 'scintilla', 'pickup', 'citybus', 'dumptruck'];
+  const stages = challenges.length ? challenges : Object.keys(obstacles).filter((k) => k !== 'bowling');
   return Array.from({ length: Math.max(6, line.length) }, (_, i) => {
     const obstacle = stages[i % stages.length],
       vehicle = line[i % line.length];
@@ -119,6 +132,16 @@ export function plan(concept, settings = defaults) {
 // always uses the selected camera and speed. Full productions vary the passes.
 export function setupFor(c, pass = 0) {
   const views = Object.keys(angles);
+  if (c.obstacle === 'bowling') {
+    return {
+      vehicle: bowler(c, pass),
+      obstacle: 'bowling',
+      pins: c.pins || 'drums',
+      buses: 0,
+      angle: views[(views.indexOf(c.angle) + pass) % views.length],
+      speed: c.speed,
+    };
+  }
   return {
     vehicle: c.vehicle,
     obstacle: c.obstacle,
@@ -148,6 +171,20 @@ export function takesFor(c, goal, includeReplays) {
   const result = [];
   let remaining = round(goal - total([c]));
   let pass = c.clips.filter((k) => k.speed === 1).length;
+  // Distribute a full rack across the roster. Otherwise a ten-minute target
+  // gives the first two cars extra turns. Keep the count stable on resume.
+  if (c.obstacle === 'bowling' && !includeReplays) {
+    const turns = Math.ceil(goal / (17 * 6)) * 6;
+    const left = turns - pass;
+    if (left > 0 && remaining / left >= 8 && remaining / left <= 17) {
+      for (let i = left; i > 0; i--) {
+        const seconds = round(remaining / i);
+        result.push({ pass: pass++, seconds, replay: false });
+        remaining = round(remaining - seconds);
+      }
+      return result;
+    }
+  }
   while (remaining >= 0.5) {
     const replay = includeReplays && pass % 3 === 2 && remaining >= 20;
     const usable = round(remaining - (replay ? 8 : 0));
@@ -200,14 +237,17 @@ export function newProject(concept, settings, template) {
   const text = concept.trim();
   const chapters = template ? structuredClone(template.chapters) : plan(text, settings);
   const name = text.slice(0, 80) || 'Untitled episode';
+  const bowling = !template && chapters.every((c) => c.obstacle === 'bowling');
   return {
     type: 'beamng',
+    ...(settings.lukeTemplate ? { lukeTemplate: settings.lukeTemplate } : {}),
     name,
     concept: text,
     chapters,
     fps: template?.fps ?? settings.fps,
-    target: template?.target ?? settings.target,
-    replay: template?.replay ?? settings.replay,
+    // Six 14-second turns per rack. Contact is already filmed in slow motion.
+    target: bowling && settings.target === defaults.target ? 504 : (template?.target ?? settings.target),
+    replay: bowling ? false : (template?.replay ?? settings.replay),
     title: name + ' | BeamNG.drive',
     description: [text, 'Filmed on the West Coast, USA drag strip in BeamNG.drive.']
       .filter(Boolean)
@@ -221,7 +261,8 @@ export function highlight(ref, report, seconds, replay) {
   const span = Math.min(seconds, duration - 0.6);
   if (span < 0.5) throw Error('Recording is too short to trim.');
   const mark = Math.min(duration - 0.3, Math.max(0.3, report.moment ?? duration / 2));
-  const start = round(Math.max(0.3, Math.min(duration - span - 0.3, mark - span * 0.55)));
+  const lead = report.flight?.bowling ? Math.max(0.35, Math.min(span * 0.46, span - 6.2)) : span * 0.55;
+  const start = round(Math.max(0.3, Math.min(duration - span - 0.3, mark - lead)));
   const clip = { ref, start, end: round(start + span), speed: 1, offset: 0 };
   if (!replay) return [clip];
   const replayStart = Math.max(start, round(Math.min(mark - 1.5, clip.end - 4)));

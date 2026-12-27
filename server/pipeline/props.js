@@ -21,6 +21,7 @@ import { stageGainScanAssets, stageGainScanBoard } from "../gainscan-art.js";
 import { preparePublic } from "../workspace.js";
 import { HOLD } from "../kutzergast-stage.js";
 import { HOLD as CINEMA_HOLD, hushes } from "../../shared/tinycinema.ts";
+import { HOLD as TOON_HOLD, hushes as toonHushes, timeToon } from "../../shared/toontales.ts";
 import { cueTime } from "../../shared/whatif.ts";
 
 /** Герои заставки стикманов: первые два персонажа студии, которые встречаются в коде (нет таких — первые два из папки). */
@@ -42,10 +43,10 @@ export async function propsStage(ctx) {
   const lead = beat ? beat.voiceAt ?? 0 : LEAD + intro; // голос начинается после заставки
   let duration;
   // Chronicle: the chosen length sets how long the script is written; the video ends with the narration.
-  const manual = P.durationMode === "manual" && !(["chronicle", "whatif", "ifyou", "kutzergast", "atlastoons", "flatscience", "tinycinema"].includes(P.theme) && voiceDur);
+  const manual = P.durationMode === "manual" && !(["chronicle", "whatif", "ifyou", "kutzergast", "atlastoons", "flatscience", "tinycinema", "toontales"].includes(P.theme) && voiceDur);
   if (beat) duration = beat.duration;
   else if (manual || !voiceDur) duration = P.durationSeconds;
-  else duration = voiceDur + lead + (P.kutzergast ? HOLD : P.tinyCinema ? CINEMA_HOLD : P.theme === "atlastoons" ? 1.4 : TAIL);
+  else duration = voiceDur + lead + (P.kutzergast ? HOLD : P.tinyCinema ? CINEMA_HOLD : P.toonTales ? TOON_HOLD : P.theme === "atlastoons" ? 1.4 : TAIL);
   const MAX_SECONDS = maxSeconds(P.theme);
   if ((P.requireFullVoice || P.whatIf?.assets?.production==="ensemble") && duration > MAX_SECONDS)
     throw new Error(`Языковая версия слишком длинная (${Math.ceil(duration)} с). Максимум ${MAX_SECONDS} с: сократите текст или создайте несколько частей.`);
@@ -95,7 +96,14 @@ export async function propsStage(ctx) {
     musicPath = path.join(dir, musicFile);
     fs.copyFileSync(path.join(MUSIC, P.music), musicPath);
   }
-  if (scored && P.tinyCinema) {
+  if (scored && P.toonTales) {
+    // One melody for the film, dressed for every chapter; it is silent before the marked moments and steps back for words.
+    const segs = job.segments, shots = P.toonTales.shots, seed = [...P.text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % 9973;
+    const chapters = timeToon(shots, segs, duration).filter((s) => s.score).map((s) => ({ at: s.start, mood: s.score })), hush = toonHushes(shots, segs, duration);
+    fs.writeFileSync(path.join(dir, "score.json"), JSON.stringify({ duration, seed, chapters, hush, words: P.muteVoice ? [] : segs.flatMap((g) => (g.words ?? []).map((w) => [w.start, w.end])) }));
+    await run(job, process.execPath, [path.join(ROOT, "server", "toontales-score.mjs"), path.join(dir, "score.json"), musicPath]);
+    log(job, `🎼 Music made for this film: ${chapters.map((c) => c.mood).join(", ")}; silent ${hush.length} time(s)`);
+  } else if (scored && P.tinyCinema) {
     const seed = [...P.text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % 9973, hush = job.segments.length ? hushes(P.tinyCinema.shots, job.segments, duration) : [];
     fs.writeFileSync(path.join(dir, "score.json"), JSON.stringify({ duration, bed: P.tinyCinema.bed, hush, seed }));
     await run(job, process.execPath, [path.join(ROOT, "server", "cinema-score.mjs"), path.join(dir, "score.json"), musicPath]);

@@ -8,7 +8,7 @@ import { assert, draft } from './store.js';
 import { exportEpisode, inspect } from './media.js';
 import { alignFlight } from './windows/runs.js';
 import { addTeaser } from './youtube/story.js';
-import { configure, produceYouTube } from './youtube/production.js';
+import { configure, produceYouTube, speechSample } from './youtube/production.js';
 import { record, obsStatus, finishRecording, archivedImpact } from './beamng.js';
 import { highlight, targets, takesFor, reviewEdit } from '../../ui/long-form/model.js';
 
@@ -236,6 +236,18 @@ export function lastRound(w, job) {
 export class Runner {
   constructor(w) {
     this.w = w;
+  }
+  async sample(id, body) {
+    assert(!this.active, 'Wait for the current Long-form task to finish.', 409);
+    const task = { controller: new AbortController() };
+    this.active = { job: { id }, task };
+    running++;
+    try {
+      return await speechSample(this.w, id, body, { task });
+    } finally {
+      this.active = null;
+      running--;
+    }
   }
   start(body) {
     assert(!this.active, 'A Long-form job is already running.', 409);

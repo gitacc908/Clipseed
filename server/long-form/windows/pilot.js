@@ -5,6 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { throwIfStopped } from '../../operation.js';
 import { assert, read, atomic } from '../store.js';
 import { issue, writeJSON } from '../youtube/io.js';
+import { stagePins } from './bowling.js';
 import { profiles, control } from './profiles.js';
 import { cars, measured, rig, validateSetup, approachIssue } from './runs.js';
 
@@ -106,7 +107,9 @@ class Pilot {
       },
       390,
     );
-    await this.cue('reload');
+    const director = await this.cue('reload');
+    if (job.snapshot.chapters.some((c) => c.obstacle === 'bowling'))
+      assert(director.director >= 3, 'Update the dedicated Windows film director for car bowling.');
     const checks = await this.cue('prepare');
     assert(
       checks.camera && checks.ui !== true && checks.vol === 0,
@@ -146,6 +149,8 @@ class Pilot {
     return car;
   }
   async scene(run) {
+    if (run.rack) return stagePins(this, run, cars);
+    for (const key of Object.keys(this.props)) if (key.startsWith('pin')) await this.remove(key);
     const { buses, model } = run;
     await this.remove('car');
     if (buses) await this.stage('ramp', 'metal_ramp', 'large', [0, 1.695, 0.04]);
@@ -232,7 +237,7 @@ class Pilot {
       35,
     );
     const start = Date.now();
-    await delay(325);
+    await delay(spec.rack ? 1360 : 325);
     const cast = Object.fromEntries(Object.entries(this.props).map(([key, id]) => [id, key]));
     await this.cue('run', { ...spec, v: this.props.car, cast });
     const offset = (Date.now() - start) / 1000;

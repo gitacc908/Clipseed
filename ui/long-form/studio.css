@@ -228,3 +228,37 @@ input[type=checkbox] { accent-color: #07877a; width: 15px; height: 15px; margin:
 .yt .yt-form input[type=file] { overflow: hidden; }
 .yt .yt-form input[type=file]::file-selector-button { border: 0; padding: 3px 6px; border-radius: 4px; color: var(--teal); background: var(--tint); font-size: 12px; }
 @media (max-width: 420px) { .yt .box { padding-inline: 12px; } }
+
+#modal .yt-read { padding-block: 12px; margin-block: 0; border-bottom: 1px solid var(--line); }
+#modal .yt-delivery { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; margin-top: 6px; }
+#modal .yt-delivery .btn { min-height: 36px; }
+#modal .yt-read [data-listen] { color: var(--muted); font-size: 12px; }
+#modal .yt-read audio { display: block; width: 100%; height: 40px; }
+#modal .yt-read textarea { field-sizing: content; min-height: calc(2lh + 20px); max-height: calc(8lh + 20px); }
+#modal .yt-save { position: sticky; top: -20px; z-index: 1; display: flex; align-items: center; gap: 10px; justify-content: space-between; background: var(--card); padding-block: 10px; border-bottom: 1px solid var(--line); }
+#modal .yt-save .btn { flex-shrink: 0; }
+
+/* BeamNG speech review */
+#modal:has([data-acting]) { width: min(610px, 95vw); }
+#modal [data-acting] { border: 1px solid var(--line); border-radius: 10px; }
+#modal [data-acting] summary { font-size: 12px; font-weight: 600; cursor: pointer; padding: 10px 12px; color: var(--ink); }
+#modal [data-act-summary] { color: var(--teal); font-weight: 500; margin-left: 10px; }
+#modal .yt-actor { padding: 4px 12px 10px; display: grid; gap: 10px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+#modal .yt-actor select { cursor: pointer; text-overflow: ellipsis; }
+#modal .yt-actor select:disabled { opacity: .55; cursor: default; }
+#modal .yt-words-title { font-size: 11px; font-weight: 600; color: var(--muted); }
+#modal [data-words] { display: flex; gap: 5px; flex-wrap: wrap; margin-top: -4px; }
+#modal [data-at] { cursor: pointer; font: inherit; font-size: 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--field); color: var(--ink); padding: 6px 9px; min-height: 34px; max-width: 100%; flex-wrap: wrap; overflow-wrap: anywhere; }
+#modal [data-at] b:empty { display: none; }
+#modal [data-at][data-shape]:not([data-shape=""]) { font-weight: 600; color: var(--teal); background: var(--tint); }
+#modal [data-at]:hover, #modal [data-at][aria-pressed="true"] { border-color: var(--teal); }
+#modal [data-at][aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--teal); }
+#modal .yt-actor-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#modal .yt-actor-foot .sub { overflow-wrap: anywhere; }
+#modal .yt-actor-foot button { flex-shrink: 0; }
+@media (max-width: 480px) {
+  #modal:has([data-acting]) { padding: 14px; }
+  #modal:has([data-acting]) .yt-save { top: -14px; }
+  #modal .yt-actor .cols { gap: 7px; }
+  #modal .yt-actor select { padding-inline: 5px; }
+}

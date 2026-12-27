@@ -1,0 +1,9 @@
+{
+  "description": "Match the chalk miniature side profile from leg-press-third-set. Open on the final press of Set 3 and show '10/10 reps' when the sled returns to soft knee extension. Under 'Example', stack matching frames from Sets 2 and 3 with the same plate, seat angle, rail tick, top sled position and lifter posture visible. Reveal '2 min · 8 reps' on 'Two minutes got you eight' and '3 min · 10 reps' on 'three got you ten'. On the final cue, return to the full leg press profile and set the timer beside the machine to '3:00'.",
+  "kind": "sequence",
+  "size": [
+    724,
+    724
+  ],
+  "frames": 3
+}

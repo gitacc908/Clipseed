@@ -11,6 +11,7 @@ import { performScript } from "./performance.js";
 import { muapiVoiceFile } from "./muapi-voice.js";
 import { STYLES } from "./styles.js";
 import { styleTemplate } from "./style-voices.js";
+import { splitText } from "./pipeline/segments.js";
 
 export const DEFAULT_VOICE_MODE = DEMO ? "tts" : "chatterbox";
 
@@ -49,6 +50,13 @@ export function voiceApi(P) {
     file: async (text, voice, log, isCancelled, options) =>
       muapiVoiceFile(narrator.perform ? await performScript(text, narrator.perform, log, isCancelled) : text, voice, log, isCancelled, options),
     need: () => {}, pairKey: "muapi:" + narrator.voice,
+  };
+  // A Toon Tales film: the narrator, and a voice of its own for every speaking character.
+  if (mode === "lumean" && P.theme === "toontales" && P.toonTales) return {
+    name: A.name, v1: P.lumeanTemplate || "style:toontales", v2: "",
+    file: async (_text, voice, log, isCancelled, options) => (await import("./toontales-voice.js")).toonVoiceFile({ paras: splitText(P.text, true), says: P.toonTales.says, pauses: P.toonTales.pauses, cast: P.toonTales.cast,
+      narrator: voice.startsWith("style:") ? await styleTemplate("toontales") : voice }, log, isCancelled, options),
+    need: () => {}, pairKey: "toontales",
   };
   const v1 = A.v1(P) || "", v2 = A.v2(P) || "";
   if (mode === "lumean" && !v1 && lumeanStyle(P.theme)) return {

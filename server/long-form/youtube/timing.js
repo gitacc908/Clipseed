@@ -47,8 +47,75 @@ function overlap(a, b) {
     Math.min(a.end - a.start, b.end - b.start)
   );
 }
-export function highlights(s, cues) {
+// When spoken dialogue is cut to a real bowling clock, keep that clock
+// intact. Never trim a short on the reaction just before the points settle.
+function bowlingHighlights(s, cues) {
   const rows = [];
+  for (const c of s.chapters) {
+    const throws = c.events.filter((e) => !e.replay && e.facts?.bowling);
+    for (const [i, first] of throws.entries())
+      for (const count of [2, 3]) {
+        const group = throws.slice(i, i + count);
+        if (group.length !== count) continue;
+        const last = group.at(-1);
+        const start = first.start,
+          end = last.end;
+        if (end - start < 20 || end - start > 55) continue;
+        const lines = cues.filter(([a, b, t]) => b > start && a < end && !/^\[/.test(t));
+        if (!lines.length || lines[0][0] < start || lines[0][0] > start + 1.3 || lines.at(-1)[1] > end)
+          continue;
+        // Subtitle wrapping can split a setup. Use the whole opening thought.
+        const setup = lines
+          .filter(([a]) => a < first.at)
+          .map(([, , t]) => t)
+          .join(' ');
+        const close = lines
+          .filter(([a]) => a >= last.show)
+          .map(([, , t]) => t)
+          .join(' ');
+        if (!setup || !close || !/[.!?…]["’”]?$/.test(close)) continue;
+        const target = first.facts.bowling;
+        const subject =
+          /\b(pianos?|chairs?|fridges?|refrigerators?|barrels?|drums?|toilets?|pins?|bowling)\b/i.test(setup);
+        const startsHere = first === throws[0] && first.start - c.start < 0.25;
+        const stake = /\b(pick|bet|wins?|need|can|if|strike|chance)\b/i.test(setup);
+        const change = Math.abs(last.facts.bowling.points - target.points);
+        const overlay = {
+          pianos: 'TEN PIANOS',
+          chairs: 'TEN ARMCHAIRS',
+          drums: 'TEN BARRELS',
+          fridges: 'TEN FRIDGES',
+          oil: 'TEN OIL DRUMS',
+          toilets: 'TEN TOILETS',
+        }[target.pins];
+        rows.push({
+          start,
+          end,
+          chapter: c.name,
+          first: setup,
+          last: close,
+          source: 'transcript',
+          overlay,
+          reason: 'Complete throws on the same rack, from the setup through the last score.',
+          weight:
+            36 +
+            Number(subject) * 8 +
+            Number(stake) * 3 +
+            Number(startsHere) * 5 +
+            Number(target.pins === 'pianos') * 6 +
+            Number(last.facts.bowling.points === 10) * 4 +
+            Number(target.points < 10 && last.facts.bowling.points === 10 && /strike/i.test(setup)) * 7 +
+            Math.min(4, change) -
+            Number(introLine(setup)) * 5 -
+            Number(count === 3),
+        });
+      }
+  }
+  return rows;
+}
+
+export function highlights(s, cues) {
+  const rows = s.bowling && cues.length ? bowlingHighlights(s, cues) : [];
   if (!cues.length) {
     for (const c of s.chapters) {
       if (c.duration < 20) continue;
@@ -65,6 +132,32 @@ export function highlights(s, cues) {
           if (end - start > 55 || end - start < 20) continue;
           const a = run.facts,
             b = next.facts;
+          if (a.bowling || b.bowling) {
+            if (!a.bowling || !b.bowling) continue;
+            const rack = a.bowling.name.toLowerCase();
+            const gap = Math.abs(a.bowling.points - b.bowling.points);
+            rows.push({
+              start,
+              end,
+              first: a.car + ' or ' + b.car + '? Ten ' + rack + ' on the line.',
+              last: b.car + ' · ' + b.result,
+              chapter: c.name,
+              source: 'telemetry',
+              attempts: [run, next].map((e) => ({
+                start: e.start,
+                end: e.end,
+                show: e.show,
+                vehicle: e.facts.car,
+                entry: e.facts.entry,
+                result: e.facts.result,
+              })),
+              overlay: 'TEN PINS',
+              reason: 'Same targets, two different vehicles.',
+              weight: 4 + gap + Number(b.bowling.points === 10) * 4,
+            });
+            havePair = true;
+            continue;
+          }
           const passed = (x) => /^(CLEARED |THROUGH THE WALL)/.test(x.result);
           const reversal = passed(a) !== passed(b);
           const cars = a.car === b.car ? a.car : a.car + ' and ' + b.car;
@@ -121,7 +214,8 @@ export function highlights(s, cues) {
       });
     }
   }
-  for (let i = 0; i < cues.length; i++) {
+  const useDialogue = !rows.length;
+  for (let i = 0; useDialogue && i < cues.length; i++) {
     const [a, , first] = cues[i];
     if (/^\[|^[a-z]/.test(first) || introLine(first) || countWords(first) < 3) continue;
     if (i && !/[.!?…\]]["’”]?$/.test(cues[i - 1][2]) && a - cues[i - 1][1] < 0.55) continue;

@@ -5,7 +5,9 @@ import { inspect } from '../media.js';
 import { run } from '../../proc.js';
 import { probeVideo } from '../../montage.js';
 import { throwIfStopped } from '../../operation.js';
+import { bowlingRules } from './bowling.js';
 import { shortOverlay } from './graphics.js';
+import { deliveries, directionNote } from '../../../ui/long-form/commentary.js';
 import { captionLines } from './narration.js';
 import { chaptersFor, descriptionText, chapterText } from './timing.js';
 import {
@@ -209,7 +211,11 @@ function productionNotes(r) {
     );
   for (const b of r.creative.script)
     lines.push(
-      timecode(b.start) + '    ' + b.role.toUpperCase(),
+      timecode(b.start) +
+        '    ' +
+        b.role.toUpperCase() +
+        (b.line && b.tone ? '    ' + deliveries[b.tone] : ''),
+      ...(b.acting ? ['Vocal direction — ' + directionNote(b.line, b.acting)] : []),
       'On screen — ' + b.visual,
       b.line || '[game audio]',
       '',
@@ -342,6 +348,7 @@ export async function deliver(ctx, s, creative, found, captions, source, lessons
           vehicle: e.facts.car,
           entry: e.facts.entry,
           result: e.facts.result,
+          ...(e.facts.bowling ? { bowling: e.facts.bowling } : {}),
           aligned: e.facts.aligned,
         })),
     );
@@ -357,6 +364,7 @@ export async function deliver(ctx, s, creative, found, captions, source, lessons
     runs,
     ...(ctx.previousCut ? { originalCut: ctx.previousCut.id } : {}),
     results: ctx.previousCut?.results || s.results,
+    ...(s.bowling ? { standings: s.table } : {}),
     setups: s.planned
       ? s.chapters.map((c, i) => ({ ...c, speed: job.snapshot.chapters[i].speed }))
       : undefined,
@@ -393,14 +401,38 @@ export async function deliver(ctx, s, creative, found, captions, source, lessons
       [
         'Game telemetry • measured speed on approach',
         '',
-        'Successful attempts and their lowest observed approach speed',
+        ...(report.standings
+          ? [
+              'Final car bowling standings',
+              bowlingRules,
+              ...report.standings.map(
+                (t) =>
+                  t.vehicle +
+                  '    ' +
+                  t.points +
+                  ' / ' +
+                  t.turns * 10 +
+                  ' points    ' +
+                  t.strikes +
+                  ' strikes',
+              ),
+              '',
+              'Scores by round',
+            ]
+          : ['Successful attempts and their lowest observed approach speed']),
         ...report.results.map((r) =>
           [
             s.chapters[r.chapter].name,
             r.vehicle,
-            r.buses ? r.buses + ' bus jump' : 'Block wall',
-            r.passed + ' of ' + r.attempts,
-            r.passed ? r.minSuccessfulKmh + ' km/h' : 'No confirmed pass',
+            r.bowling?.name || (r.buses ? r.buses + ' bus jump' : 'Block wall'),
+            r.bowling
+              ? r.bowling.points + ' / ' + r.attempts * 10 + ' points'
+              : r.passed + ' of ' + r.attempts,
+            r.bowling
+              ? r.bowling.strikes + ' strikes'
+              : r.passed
+                ? r.minSuccessfulKmh + ' km/h'
+                : 'No confirmed pass',
             r.uncertain ? r.uncertain + ' to review' : '',
           ]
             .filter(Boolean)
@@ -408,6 +440,11 @@ export async function deliver(ctx, s, creative, found, captions, source, lessons
         ),
         '',
         'Individual passes',
+        ...(runs.some((r) => r.bowling)
+          ? [
+              'Bowling times in seconds from impact to the first meter of movement. Dashes mark pins that did not score. Pins are numbered front to back, left to right.',
+            ]
+          : []),
         '',
         ...runs.map((f, i) =>
           [
@@ -418,6 +455,7 @@ export async function deliver(ctx, s, creative, found, captions, source, lessons
             f.entry + ' km/h',
             f.result,
             f.aligned ? 'Camera cuts matched' : 'Timing estimated',
+            ...(f.bowling ? [f.bowling.times.map((v) => (v === null ? '-' : v.toFixed(3))).join(' ')] : []),
           ].join('    '),
         ),
       ].join('\n'),

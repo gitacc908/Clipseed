@@ -353,6 +353,62 @@
     700
    ],
    "description": "A pair of pink cartoon lungs with an exhausted face and a loosened necktie"
+  },
+  "loose-jeans": {
+   "size": [
+    531,
+    700
+   ],
+   "description": "A pair of blue jeans with a baggy, gaping waistband, clearly too big"
+  },
+  "loaded-barbell": {
+   "size": [
+    700,
+    389
+   ],
+   "description": "A long steel barbell loaded with thick round weight plates on both ends"
+  },
+  "waist-tape-measure": {
+   "size": [
+    700,
+    511
+   ],
+   "description": "A soft yellow tailor's tape measure, loosely coiled with one end trailing"
+  },
+  "sulking-scale": {
+   "size": [
+    700,
+    682
+   ],
+   "description": "A square bathroom scale with a sulking cartoon face and a pouting mouth"
+  },
+  "avocado-half": {
+   "size": [
+    533,
+    700
+   ],
+   "description": "Half an avocado with the pit in, creamy green flesh and dark skin"
+  },
+  "almonds-handful": {
+   "size": [
+    700,
+    436
+   ],
+   "description": "A small pile of whole brown almonds, about a handful"
+  },
+  "refrigerator": {
+   "size": [
+    442,
+    700
+   ],
+   "description": "A big, heavy two-door kitchen fridge, closed, front view"
+  },
+  "salad-drowning-in-oil": {
+   "size": [
+    700,
+    551
+   ],
+   "description": "A salad bowl flooded with golden olive oil, a life ring floating on top"
   }
  }
 }

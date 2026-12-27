@@ -8,7 +8,9 @@ import { clean, issue, unique } from './io.js';
 
 const equipment = (windows) => ({
   vehicles: windows ? Object.fromEntries(Object.keys(cars).map((k) => [k, vehicles[k]])) : vehicles,
-  obstacles: windows ? { wall: obstacles.wall, bus: obstacles.bus } : obstacles,
+  obstacles: windows
+    ? { wall: obstacles.wall, bus: obstacles.bus }
+    : Object.fromEntries(Object.entries(obstacles).filter(([k]) => k !== 'bowling')),
   angles,
 });
 const validText = (value, length) => {

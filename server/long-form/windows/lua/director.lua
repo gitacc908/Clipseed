@@ -1,5 +1,5 @@
--- Clipseed bus stop filming, local to a dedicated launch with a fresh player.
-local M={version=2}
+-- Clipseed filming, local to a dedicated launch with a fresh player.
+local M={version=3}
 local f=vec3(323.932,234.999,0):normalized()
 local r=vec3(f.y,-f.x,0)
 local z=vec3(0,0,1)
@@ -44,7 +44,8 @@ local function info(id)
  local ext=bb:getHalfExtents()
  return {id=id,model=o:getJBeamFilename(),pos=localize(o:getPosition()),dir=localize(o:getDirectionVector(),true),up=localize(o:getDirectionVectorUp(),true),center=localize(bb:getCenter()),extent={ext.x,ext.y,ext.z},vel=localize(o:getVelocity(),true)}
 end
-local valid={pigeon=true,scintilla=true,pickup=true,van=true,covet=true,citybus=true,blockwall=true,metal_ramp=true,barrier_plastic=true,cones=true,barrier=true}
+local valid={pigeon=true,scintilla=true,pickup=true,van=true,covet=true,citybus=true,blockwall=true,metal_ramp=true,barrier_plastic=true,cones=true,barrier=true,
+ trafficbarrel=true,barrels=true,fridge=true,piano=true,porta_potty=true,couch=true}
 local function spawnActor(c)
  assert(valid[c.model],'Invalid model')
  local p=point(c.p)
@@ -169,7 +170,45 @@ local function cam(t,pos,dir,up)
  local s=slope(0,5,tm)
  local aimx, aimy, aimz=x,y,h
  local function frame(p,target,fov) aim(p,target,fov*zoom) end
- if mode=='lead' then
+ if t.rack and t.model=='citybus' then
+  -- Frame the front axle during impact. A full city bus needs a wider
+  -- lens and a much longer follow distance than a passenger car.
+  if mode=='longfront' then
+   return frame({x+14.8+.25*tm,y+side*(12.5-.5*tm),3.7+.5*tm},{x+1.9,y,1.36},31)
+  elseif mode=='longrear' then
+   return frame({x-14.2,y+side*(9.9-.5*tm),8.2+.29*tm},{x+3.9,y*.55,.82},36)
+  elseif mode=='longside' then
+   return frame({x+4.5-1.5*tm,side*20.5,2.25+.81*tm},{x+.65,y,1.52},28)
+  elseif mode=='longlane' then
+   return frame({x+3.5,side*.55,3.52},{x+18.2,y*.38,.78},47)
+  elseif mode=='longend' then
+   return frame({x+12.7+.26*tm,y+side*(11.2+.56*tm),5.45+.41*tm},{x+1.8,y,1.4},34)
+  end
+  x=x+4.5
+  zoom=zoom*1.2
+ end
+ if mode=='pins' then
+  local wide=t.spread or 1.35
+  frame({-.99-4.5*wide,side*.5,wide*5.65+.8+.37*tm},{1.37*wide+.15,0,.5},34)
+ elseif mode=='alley' then
+  local u=math.max(-5,math.min(11,x))
+  frame({-9+.54*u,side*(7.4+.54*tm),7.8+.3*tm},{1.7+.66*u,y*.38,.63},34)
+ elseif mode=='pocket' then
+  local u=math.max(-5,math.min(13,x))
+  frame({10.65+.43*u,side*(6.49+.31*tm),2.9+tm*.58},{.74+.61*u,y*.36,1.01},32)
+ elseif mode=='rail' then
+  frame({.2+.47*x,side*(13.1-.35*tm),2.5+.36*tm},{1.7+.68*x,y*.35,1.03},33)
+ elseif mode=='pinfall' then
+  local u=math.max(-8,math.min(22,x))
+  frame({-1.1+.59*u,side*(1.02+.38*tm),15.5+.66*tm},{2.1+.74*u,y*.56,.52},36)
+ elseif mode=='spill' then
+  local u=math.max(-2,math.min(20,x))
+  frame({10.76+.52*u,side*(11.9+.63*tm),8.2+.9*tm},{.47+.74*u,y*.22,.77},38)
+ elseif mode=='lane' then
+  frame({x-8.3*scale,y+side*1.81,5.17+tm*.7},{x+6.52,y*.54,.37},37)
+ elseif mode=='behind' then
+  frame({x-9.8*scale,y+side*(3.81-.26*tm),3.73+tm*.45},{x+2.95,y*.72,.61},39)
+ elseif mode=='lead' then
   frame({x+(7.1+.25*tm)*scale, y+(4.7-.31*tm)*side*scale, 1.03+.3*tm+down},{x+.25,y,h+.12},32)
  elseif mode=='tyre' then
   frame({x+(.5+1.65*tm)*scale, y+4.5*side*scale, .39+tm*.18+down},{x+.62*scale,y,h-.04},31)
@@ -317,6 +356,15 @@ local function start(c)
  c.hits={}
  c.initial={}
  for id,name in pairs(c.cast) do c.initial[name]=info(tonumber(id)).center end
+ if c.rack then
+  c.pinTrace={}
+  c.pins={}
+  for id,name in pairs(c.cast) do
+   local i=name:match('^pin(%d+)$')
+   if i then c.pins[tonumber(i)]=tonumber(id) end
+  end
+  assert(#c.pins==10,'Each bowling shot needs ten pins')
+ end
  c.factor=1
  c.go=c.go or .4
  c.length=c.length or 10
@@ -390,6 +438,28 @@ function M.update(dr,ds,raw)
    if m>=1 then t.target=nil end
  end
  local damage=measure(t,v)
+ if t.pins and (x>-26 or #t.pinTrace>0) then
+  -- Ground distance from the settled centre. A spinning pin that stays
+  -- on the same spot earns no point. Keep timing in the filmed clock.
+  local distances={t.time}
+  for i,id in ipairs(t.pins) do
+   local a=t.initial['pin'..i]
+   local b=localize(obj(id):getSpawnWorldOOBB():getCenter())
+   distances[i+1]=math.sqrt((a[1]-b[1])^2+(a[2]-b[2])^2)
+  end
+  table.insert(t.pinTrace,distances)
+  if not t.pinAt and next(t.hits) then
+   t.pinAt=t.time
+   -- Use the actual first contact for each cut. The bus has a longer
+   -- nose than the Pigeon, and a crash can leave the car at the line.
+   for _,cue in ipairs(t.afterPins or {}) do
+    table.insert(t.views,{-1000-t.time-cue[1],cue[2],cue[3],cue[4]})
+   end
+   for _,cue in ipairs(t.afterRates or {}) do
+    table.insert(t.rates,{-1000-t.time-cue[1],cue[2]})
+   end
+  end
+ end
  table.insert(t.trace,{t.time,t.sim,x,pos[2],pos[3],vel[1],vel[2],vel[3],up[3],dir[3],dir[2],t.factor,damage})
  cam(t,pos,dir,up)
  t.pos=pos

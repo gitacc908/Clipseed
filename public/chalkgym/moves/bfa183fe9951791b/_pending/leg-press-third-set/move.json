@@ -1,0 +1,9 @@
+{
+  "description": "Match the side profile, seat angle, visible plate and fixed rail tick from leg-press-first-rest. Keep the 'Example' label and set boxes. Begin with Set 1 checked and show the lifter securing the sled after Set 2, marked '8/10 reps'. On the reveal, start the timer beside the machine at '3:00'. After a brief time-lapse clears the timer, begin Set 3 under 'Target: 10 reps'. Lower the sled under control to the rail tick, then press back to soft knee extension. Keep the back and hips against the pad, feet flat and knees tracking over the toes. Leave Set 3 in progress.",
+  "kind": "sequence",
+  "size": [
+    724,
+    724
+  ],
+  "frames": 3
+}

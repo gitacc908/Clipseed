@@ -85,6 +85,17 @@ export const STYLES = [
     narrator: { provider: "lumean", name: "Frederick Surrey" },
   },
   {
+    id: "toontales",
+    // Narrated 3D cartoon stories: a film is data (cast, sets, acts, views), played by the engine in src/toontales.
+    label: "Toon Tales",
+    name: "Мультистории",
+    text: "Рассказ в стиле 3D-мультфильма: герои ходят, передают вещи, спорят и говорят своими голосами, камера сама находит лица, а музыка написана под историю.",
+    format: "16:9",
+    contentForm: "long", fps: 24, defaultSeconds: 75, minSeconds: 60,
+    // The narrator and every speaking character have Lumean voices (server/toontales-voice.js).
+    narrator: { provider: "lumean", name: "Jesse" },
+  },
+  {
     id: "chronicle",
     contentForm: "long", fps: 24, defaultSeconds: 180, minSeconds: 30,
     label: "Chronicle",

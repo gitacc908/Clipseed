@@ -7,8 +7,8 @@ import { SFX_USER, SFX_BUILTIN } from "./config.js";
 import { log } from "./job.js";
 import { acoustics } from "./whatif-sound.js";
 
-const SFX_GAIN = 0.34; // эффекты относительно голоса
-const AMB_GAIN = 0.165; // фон (костёр, дождь, ветер) — тише
+export const SFX_GAIN = 0.34; // эффекты относительно голоса
+export const AMB_GAIN = 0.165; // фон (костёр, дождь, ветер) — тише
 const AMB_NAMES = { amb_fire: "костёр", amb_rain: "дождь", amb_wind: "ветер" };
 // звуки ниш: кит шлёт обычные имена, а у канала свои (scripts/build_sfx.py --niche); нет файла — играет обычный
 // наименьший промежуток между одинаковыми звуками, с (остальные — 0.06 с)
@@ -38,7 +38,7 @@ function sfxFile(name) {
   return null;
 }
 /** Входы и фильтры ffmpeg для эффектов. first — номер первого свободного входа; niche — подмена звуков канала. */
-export function sfxPlan(job, total, userVol, first, niche = "", performance = false) {
+export function sfxPlan(job, total, userVol, first, niche = "", performance = false, most = 400) {
   const swap = NICHE_SFX[niche] ?? {};
   const inputs = [], filters = [], labels = [];
   const missing = new Set();
@@ -57,7 +57,7 @@ export function sfxPlan(job, total, userVol, first, niche = "", performance = fa
     const file = (swap[src] && sfxFile(swap[src])) || sfxFile(src);
     if (!file) { missing.add(base); continue; }
     kept.push({ ...e, file, trim: trim ? Number(trim) : 0 });
-    if (kept.length >= (performance ? Math.max(400, Math.ceil(total * 1.4)) : 400)) break;
+    if (kept.length >= (performance ? Math.max(400, Math.ceil(total * 1.4)) : most)) break;
   }
   const byFile = new Map();
   for (const e of kept) byFile.set(e.file, [...(byFile.get(e.file) ?? []), e]);

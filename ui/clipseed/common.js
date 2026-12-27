@@ -122,6 +122,7 @@ export const styleNames = {
   atlastoons: 'Atlas Toons',
   kutzergast: 'Deep Dive',
   tinycinema: 'Tiny Cinema',
+  toontales: 'Toon Tales',
   chronicle: 'Chronicle',
   gainscan: 'GainScan Variation 0',
   gainscan2: 'GainScan Variation 2 · Clay Home Gym',

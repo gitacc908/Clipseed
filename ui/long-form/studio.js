@@ -1,3 +1,5 @@
+import { bowlers } from './bowling.js';
+import { readActing, updateActing, selectWord } from './acting.js';
 import { byId as $, api, icon, notify, read, save } from '/clipseed/common.js';
 import {
   types,
@@ -131,6 +133,11 @@ function error(e) {
     $('dialogBody').prepend(el);
   } else notify(message);
 }
+$('modal').addEventListener('close', () => {
+  $('dialogBody')
+    .querySelectorAll('audio')
+    .forEach((audio) => audio.pause());
+});
 const close = () => {
   $('modal').close();
   modal = '';
@@ -166,7 +173,7 @@ function newEpisode() {
         { '': 'Build chapters from concept', 'bridge-plan': 'Tipping bridge · 5 camera setups', ...templates },
         '',
       ) +
-      `<p class="hint">The local planner matches vehicle and obstacle names to a six-chapter shoot. You can adjust each setup before filming.</p>` +
+      `<p class="hint">The local planner matches vehicle and obstacle names to six rounds. Type “car bowling” for six vehicles and six racks on the Windows filming profile.</p>` +
       button('create', 'Create episode', 'plus', 'action wide'),
   );
 }
@@ -220,6 +227,10 @@ function settings() {
       select('vehicle', 'Lead vehicle', vehicles, s.vehicle) +
       select('angle', 'Starting camera', angles, s.angle) +
       flag('replay', 'Add slow-motion replays', s.replay) +
+      (ui.state.youtube?.narration || s.lukeTemplate
+        ? flag('defaultLuke', 'Luke with vocal acting for new BeamNG videos', !!s.lukeTemplate) +
+          '<p class="hint">Film &amp; finish and Finish the edit start with Live streamer and pause for speech review. Saving this setting orders no speech.</p>'
+        : '') +
       '<p class="hint">Defaults apply to new episodes. Templates keep their own chapter setups and timing.</p>' +
       button('defaults', 'Save defaults', 'check', 'action wide'),
   );
@@ -408,7 +419,7 @@ function completed(j) {
       ui.yt.loadError = '';
       ui.yt.selected = j.id;
       if (j.mode === 'short') ui.yt.preview = j.id;
-      ui.yt.template = '';
+      if (!ui.p.lukeTemplate) ui.yt.template = '';
       if (['finish', 'produce', 'voice'].includes(j.mode)) {
         ui.yt.mode = 'package';
         ui.yt.source = j.result;
@@ -564,6 +575,8 @@ function startYouTube() {
         ? 'Pause before ordering Lumean speech to review the script. Make sure the clips have no existing speech.'
         : 'Use the selected Lumean voice for new English narration. This uses credits. Make sure these clips have no existing speech.',
     );
+  if (input.acting)
+    lines.push('Vocal acting uses Eleven v4 on this cut and keeps the saved voice template unchanged.');
   if (lines.length) return confirmAction('yt', 'Start production', lines.join(' '), 'ytRun');
   return job('youtube', { youtube: input });
 }
@@ -599,7 +612,67 @@ async function youtubeAction(op, arg) {
       $('modal').scrollTop = 0;
       return;
     }
+    case 'ytSample': {
+      const [id, rev, index] = arg.split(',');
+      const root = $('dialogBody');
+      const row = root.querySelector('[data-read="' + index + '"]');
+      if (modal !== 'speech' || !row || root.dataset.sampling) return;
+      const line = row.querySelector('textarea').value.trim().replace(/\s+/g, ' ');
+      const tone = row.querySelector('[data-tone]').value;
+      const acting = readActing(row);
+      const sample = row.querySelector('[data-listen]');
+      if (
+        !line ||
+        !window.confirm(
+          'Try this line with Lumean? ' +
+            line.length +
+            ' spoken characters. A new take uses credits. Matching cached speech is free. ' +
+            (acting !== undefined
+              ? 'Changing a reaction can require another take. Word intonation uses the same take. '
+              : '') +
+            'This does not approve the episode.',
+        )
+      )
+        return;
+      root.dataset.sampling = id;
+      reviewSpeech(root);
+      root.querySelectorAll('audio').forEach((audio) => audio.pause());
+      sample.hidden = false;
+      sample.textContent = 'Preparing this line…';
+      try {
+        const response = await request('/youtube/' + id + '/sample', {
+          revision: Number(rev),
+          index: Number(index),
+          line,
+          tone,
+          acting,
+          confirmed: true,
+        });
+        if (!sample.isConnected || sample.hidden || !$('modal').open) return;
+        const player = document.createElement('audio');
+        player.controls = true;
+        player.src = 'data:audio/wav;base64,' + response.audio;
+        sample.replaceChildren(player);
+        sample.toggleAttribute('data-overrun', !!response.overrun);
+        for (const note of response.notes || []) {
+          const warning = document.createElement('p');
+          warning.className = 'hint warn';
+          warning.textContent = note;
+          sample.append(warning);
+        }
+        await player.play().catch(() => {});
+      } catch (e) {
+        sample.textContent = e.message;
+      } finally {
+        delete root.dataset.sampling;
+        if (modal === 'speech') reviewSpeech(root);
+      }
+      return;
+    }
+    case 'ytSave':
     case 'ytApprove': {
+      if (modal !== 'speech' || $('dialogBody').dataset.sampling) return;
+      const saveOnly = op === 'ytSave';
       const [id, rev] = arg.split(',');
       const lines = [...$('dialogBody').querySelectorAll('[data-speech]')].map((el, i) => {
         if (
@@ -611,8 +684,18 @@ async function youtubeAction(op, arg) {
         }
         return el.value;
       });
-      await request('/youtube/' + id + '/lines', { lines, revision: Number(rev) });
+      const tones = [...$('dialogBody').querySelectorAll('[data-tone]')].map((el) => el.value);
+      const acting = $('dialogBody').querySelector('[data-acting]')
+        ? [...$('dialogBody').querySelectorAll('[data-read]')].map(readActing)
+        : undefined;
+      await request('/youtube/' + id + (saveOnly ? '/review' : '/lines'), {
+        acting,
+        lines,
+        revision: Number(rev),
+        ...(tones.length ? { tones } : {}),
+      });
       close();
+      if (saveOnly) notify('Saved for later in Jobs → Review speech. No speech ordered.');
       return poll();
     }
     case 'ytTest': {
@@ -649,23 +732,41 @@ async function youtubeAction(op, arg) {
         if (!ui.voices?.length) ui.voices = await request('/youtube-voices', {});
         if (!ui.voices.length) throw Error('Create a Lumean voice template in Studio first.');
         if (ui.yt !== y) return;
-        const preferred = ui.voices.find((v) => /Gym Motion/i.test(v.name))?.id;
-        if (op === 'ytVoices') y.template = preferred || '';
-        else if (r?.id === arg && y.selected === arg) {
+        const preferred =
+          ui.voices.find((v) => /BeamNG.*\bLuke\b/i.test(v.name))?.id ||
+          ui.voices.find((v) => /BeamNG/i.test(v.name))?.id;
+        if (op === 'ytVoices') {
+          if (!ui.p.lukeTemplate) y.template = preferred || '';
+        } else if (r?.id === arg && y.selected === arg) {
           dialog(
             'voiceCut',
             'Narrate this cut',
-            `<strong>${esc(r.name)}</strong><p class="hint">${stamp(r.duration)} · ${r.creative.words} words. Use the saved script and the exact picture from this cut. Check that its soundtrack has no speech. The original stays available.</p>` +
+            `<strong>${esc(r.name)}</strong><p class="hint">${stamp(r.duration)} · ${r.creative.words} words. Keep the exact picture from this cut. Check that its soundtrack has no speech. The original stays available.</p>` +
               select(
                 'template',
                 'English narration',
                 Object.fromEntries(ui.voices.map((v) => [v.id, v.name])),
                 preferred || ui.voices[0].id,
               ) +
+              select(
+                'performance',
+                'Script and delivery',
+                {
+                  streamer: 'Saved lines · Live streamer',
+                  classic: 'Saved lines · Classic',
+                  rewrite: 'Rewrite as a live streamer · Studio',
+                },
+                y.commentary,
+              ) +
+              '<p class="hint">Live streamer varies pitch, pace and emphasis by line. Only Rewrite sends this script and run data to the Studio writer. Model usage may apply.</p>' +
+              '<div data-voice-acting>' +
+              flag('acting', 'Vocal acting · reactions and word intonation', y.acting) +
+              '<p class="hint">Use the selected voice with Eleven v4 for this cut. Check individual reactions and words before ordering.</p></div>' +
               flag('highlight', 'Also make a Short with the new voice', true) +
-              '<p class="hint">You can edit the script next. Lumean credits apply only after you approve the speech order.</p>' +
-              button('ytPrepareSpeech:' + arg, 'Review saved script', 'type', 'action wide'),
+              '<p class="hint">You can edit the script and review delivery next. Lumean credits apply only when you approve a sample or the full order.</p>' +
+              button('ytPrepareSpeech:' + arg, 'Prepare for review', 'type', 'action wide'),
           );
+          showActingOption();
         }
       } finally {
         ui.fetchingVoices = false;
@@ -673,10 +774,26 @@ async function youtubeAction(op, arg) {
       }
       return;
     }
-    case 'ytPrepareSpeech':
+    case 'ytPrepareSpeech': {
       if (modal !== 'voiceCut' || r?.id !== arg || y.selected !== arg)
         throw Error('Reopen the original kit.');
-      return job('youtube', { youtube: { mode: 'voice', source: arg, ...fields() } });
+      const { performance, ...input } = fields();
+      const rewrite = performance === 'rewrite';
+      return job('youtube', {
+        youtube: {
+          mode: 'voice',
+          source: arg,
+          ...input,
+          commentary: rewrite ? 'streamer' : performance,
+          acting: !!(
+            input.acting &&
+            performance !== 'classic' &&
+            ui.voices.some((v) => v.id === input.template && v.canAct)
+          ),
+          rewrite,
+        },
+      });
+    }
     case 'ytRemove':
       delete y[arg];
       delete y.files[arg];
@@ -1065,8 +1182,34 @@ $('panel').addEventListener(
   },
   true,
 );
+function showActingOption() {
+  const panel = $('dialogBody').querySelector('[data-voice-acting]');
+  if (!panel) return;
+  const { template, performance } = fields();
+  panel.hidden = performance === 'classic' || !ui.voices.some((v) => v.id === template && v.canAct);
+}
+function reviseRead(row, el) {
+  updateActing(row, el);
+  const sample = row.querySelector('[data-listen]');
+  sample.querySelector('audio')?.pause();
+  sample.hidden = true;
+  sample.removeAttribute('data-overrun');
+  sample.replaceChildren();
+  reviewSpeech($('dialogBody'));
+}
+$('dialogBody').addEventListener('click', (e) => {
+  const word = e.target.closest('[data-acting] [data-at]');
+  if (word) selectWord(word);
+  const clear = e.target.closest('[data-clear-acting]');
+  if (clear) reviseRead(clear.closest('[data-read]'), clear);
+});
 $('dialogBody').addEventListener('input', (e) => {
-  if (e.target.hasAttribute('data-speech')) reviewSpeech($('dialogBody'));
+  if (modal === 'voiceCut') showActingOption();
+  if (e.target.matches('[data-speech], [data-tone], [data-acting] select')) {
+    const row = e.target.closest('[data-read]');
+    if (row) reviseRead(row, e.target);
+    else reviewSpeech($('dialogBody'));
+  }
 });
 $('panel').addEventListener('input', (e) => {
   const el = e.target,
@@ -1119,6 +1262,10 @@ $('panel').addEventListener('input', (e) => {
     }
   }
   obj[name || field] = value;
+  if (name === 'obstacle' && value === 'bowling') {
+    if (!bowlers.includes(obj.vehicle)) obj.vehicle = bowlers[0];
+    obj.pins ??= 'drums';
+  }
   if (name === 'audioRef') obj.audioStart = 0;
   if (el.tagName === 'SELECT' || field === 'replay') paintPanel();
   else if (prefix === 'k') {
@@ -1196,8 +1343,15 @@ async function boot() {
   }
   const params = new URLSearchParams(location.search);
   const kit = ui.state.jobs.find((j) => j.kit && j.kit === params.get('kit'));
-  activate(kit?.project || params.get('project') || read(key + 'active', ''));
-  if (kit) await act('ytKit:' + kit.kit);
+  const review = ui.state.jobs.find(
+    (j) =>
+      j.voiceReady && !j.exported && j.id === params.get('review') && ['paused', 'failed'].includes(j.status),
+  );
+  activate(review?.project || kit?.project || params.get('project') || read(key + 'active', ''));
+  if (review) {
+    tab('YouTube');
+    await youtubeAction('ytLines', review.id);
+  } else if (kit) await act('ytKit:' + kit.kit);
   else if (params.get('tab') === 'YouTube') tab('YouTube');
   if (ui.state.warning) notify(ui.state.warning);
   setInterval(poll, 1800);

@@ -46,6 +46,10 @@ const rigs = {
 };
 export function shot(chapter, pass = 0) {
   const { vehicle, obstacle, speed, angle, buses } = setupFor(chapter, pass);
+  assert(
+    obstacle !== 'bowling',
+    'Use YouTube → Film & finish with the Windows capture profile for car bowling.',
+  );
   const [cfg, h] = models[vehicle];
   const color =
     vehicle === 'pickup' && obstacle === 'seesaw' ? [0.61, 0.085, 1] : (paints[vehicle] ?? [0.02, 0.8, 0.08]);

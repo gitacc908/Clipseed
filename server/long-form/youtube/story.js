@@ -8,6 +8,8 @@ import {
   round,
   length,
 } from '../../../ui/long-form/model.js';
+import { bowlers, racks } from '../../../ui/long-form/bowling.js';
+import { bowlingChoices, bowlingLine, standings } from './bowling.js';
 import { unique, sentence } from './io.js';
 
 export const profile =
@@ -81,7 +83,8 @@ function hasOpening(p, w) {
   if (!first || first.speed !== 1 || length(first) > 2.71 || !w.refs.has(first.ref)) return false;
   const moment = w.report(first.ref)?.moment;
   return (
-    first.end < moment &&
+    (first.end < moment ||
+      (w.report(first.ref)?.flight?.bowling && first.start < moment && first.end <= moment + 1.6)) &&
     rest.some((k) => k.ref === first.ref && k.speed === 1 && k.start <= first.start && k.end >= moment)
   );
 }
@@ -89,6 +92,7 @@ function hasOpening(p, w) {
 export function story(p, w, planned = false) {
   const keys = unique(p.chapters.map((c) => c.obstacle));
   const bus = keys.includes('bus');
+  const bowling = keys.length === 1 && keys[0] === 'bowling';
   const parking =
     bus &&
     /\b(parking|stop|brak\w+)\b/i.test(p.concept + ' ' + p.title) &&
@@ -103,7 +107,10 @@ export function story(p, w, planned = false) {
       ),
   );
   const busLabel = maxBuses + (maxBuses === 1 ? ' bus' : ' buses');
-  const carList = unique(p.chapters.map((c) => vehicles[c.vehicle]));
+  const carList =
+    bowling && planned
+      ? bowlers.map((key) => vehicles[key])
+      : unique(p.chapters.map((c) => vehicles[c.vehicle]));
   const subject =
     keys.length > 1
       ? 'obstacle course'
@@ -114,6 +121,7 @@ export function story(p, w, planned = false) {
           seesaw: 'tipping bridge',
           duel: 'head-on test',
           heavy: 'dump truck challenge',
+          bowling: 'car bowling',
         }[keys[0]];
   const duration = planned ? Math.max(p.target, total(p.chapters)) : total(p.chapters);
   const n = p.chapters.length;
@@ -142,7 +150,8 @@ export function story(p, w, planned = false) {
     return {
       name: c.name,
       vehicle: vehicles[c.vehicle],
-      obstacle: obstacles[c.obstacle],
+      obstacle: c.obstacle === 'bowling' ? racks[c.pins || 'drums'] : obstacles[c.obstacle],
+      ...(c.obstacle === 'bowling' ? { pins: c.pins || 'drums' } : {}),
       angle: angles[c.angle],
       start,
       end,
@@ -158,6 +167,19 @@ export function story(p, w, planned = false) {
       const group = runs.filter((e) => e.facts.car + ' / ' + e.facts.buses === key);
       const passed = group.filter((e) => successful(e.facts.result));
       const first = group[0].facts;
+      if (first.bowling)
+        return {
+          chapter,
+          vehicle: first.car,
+          buses: 0,
+          attempts: group.length,
+          availableAfter: group.at(-1).show,
+          bowling: {
+            name: first.bowling.name,
+            points: group.reduce((n, e) => n + e.facts.bowling.points, 0),
+            strikes: group.filter((e) => e.facts.bowling.points === 10).length,
+          },
+        };
       const speeds = passed.map((e) => e.facts.entry);
       return {
         chapter,
@@ -176,6 +198,7 @@ export function story(p, w, planned = false) {
     concept: p.concept || p.name,
     n,
     keys,
+    ...(bowling ? { bowling: true, table: standings(chapters.flatMap((c) => c.events)) } : {}),
     results,
     parking,
     bus,
@@ -183,7 +206,7 @@ export function story(p, w, planned = false) {
     busLabel,
     subject,
     teaser: !planned && hasOpening(p, w),
-    carList,
+    carList: bowling && results.length ? unique(results.map((r) => r.vehicle)) : carList,
     duration,
     chapters,
     planned,
@@ -193,6 +216,7 @@ export function story(p, w, planned = false) {
 const successful = (result) => result === 'THROUGH THE WALL' || result.startsWith('CLEARED ');
 const names = { 1: 'One bus', 2: 'Two buses', 3: 'Three buses' };
 export function candidates(s) {
+  if (s.bowling) return bowlingChoices(s);
   const { n, busLabel, maxBuses, subject, carList, duration } = s;
   const first = carList[0],
     last = carList.at(-1);
@@ -361,12 +385,27 @@ export function windows(s) {
         cap: Math.floor(usable * 2.24),
         ...(e.facts ? { facts: e.facts } : {}),
       });
-      if (e.facts && e.at > start + 3.5) {
+      if (e.facts && e.at > start + (e.facts.bowling ? 1.3 : 3.5)) {
         const after = Math.max(e.show + 0.17, e.at + 0.5);
         const before = beats.at(-1);
         before.end = round(Math.min(before.end, e.at - 0.25));
         before.cap = Math.floor((before.end - start) * 2.1);
-        if (e.end - after >= 3.15) {
+        if (e.facts.bowling && e.show - e.at >= 3.0) {
+          // Reactions in this window can follow the collision. The final
+          // count is still open. Keep the first part clear for the hit.
+          const liveStart = round(e.at + 0.58),
+            liveEnd = round(e.show - 0.22);
+          beats.push({
+            start: liveStart,
+            end: liveEnd,
+            chapter: i,
+            live: true,
+            visual: e.facts.car + ' · pins still moving · no final score yet',
+            cap: Math.floor((liveEnd - liveStart) * 2.2),
+            facts: e.facts,
+          });
+        }
+        if (e.end - after >= (e.facts.bowling ? 1.65 : 3.15)) {
           beats.push({
             start: round(after),
             end: round(e.end - 0.25),
@@ -441,6 +480,7 @@ const watch = [
 export function localLine(s, beat, previous, all = []) {
   const c = s.chapters[beat.chapter];
   const first = !previous || previous.chapter !== beat.chapter;
+  if (beat.facts?.bowling) return bowlingLine(beat, all);
   if (beat.facts) {
     const { car, entry, result, comment, intro, buses } = beat.facts;
     const same = all.filter(
@@ -511,11 +551,13 @@ export function addTeaser(w, job) {
       if (!r?.moment || r.issues?.length || r.moment < k.start + 2.2 || r.moment > k.end - 0.1) continue;
       const f = r.flight;
       const score = (f?.buses || 0) * 30 + (f?.entry || 0) * 0.15 + (r.event === 'Impact' ? 20 : 0) + i;
-      options.push({ k, at: r.moment, score });
+      const pins = f?.bowling;
+      const emphasis = pins ? (pins.pins === 'pianos' ? 50 : 0) + (f.car === 'Scintilla' ? 6 : 0) : 0;
+      options.push({ k, at: r.moment, score: score + emphasis, pins });
     }
   const best = options.sort((a, b) => b.score - a.score)[0];
   if (!best) return;
-  const end = round(best.at - 0.16);
+  const end = round(Math.min(best.k.end, best.at + (best.pins ? 1.36 : -0.16)));
   const clip = { ...best.k, start: round(Math.max(best.k.start, end - 2.7)), end };
   p.chapters[0].clips.unshift(clip);
   job.teaser = round(end - clip.start);

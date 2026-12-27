@@ -7,9 +7,9 @@ import { jobDir } from "../workspace.js";
 import { isGainScan } from "../gainscan-looks.js";
 
 export const labRoot = () => path.resolve(process.env.STUDIO_MOTION_LAB_DIR || path.join(ROOT, ".motion-lab"));
-const componentName = style => isGainScan(style) ? "GainScanReel" : ({gymmotion:"GymMotion", gymcomic:"GymComic", stickstory:"StickStory", whatif:"WhatIf", ifyou:"IfYou", flatscience:"FlatScience", kutzergast:"Kutzergast", atlastoons:"AtlasToons", tinycinema:"TinyCinema", chronicle:"Chronicle", gainscan:"GainScanReel"})[style];
-export const isBoardReel = style => style === "gymmotion" || style === "gymcomic" || style === "stickstory" || style === "whatif" || style === "ifyou" || style === "flatscience" || style === "kutzergast" || style === "atlastoons" || style === "tinycinema" || style === "chronicle" || isGainScan(style);
-const shotKey = style => isGainScan(style) ? "kind" : ({gymmotion:"kind", gymcomic:"layout", stickstory:"tone", whatif:"place", ifyou:"place", flatscience:"view", kutzergast:"title", atlastoons:"title", tinycinema:"title", chronicle:"mood", gainscan:"kind"})[style] ?? "view";
+const componentName = style => isGainScan(style) ? "GainScanReel" : ({gymmotion:"GymMotion", gymcomic:"GymComic", stickstory:"StickStory", whatif:"WhatIf", ifyou:"IfYou", flatscience:"FlatScience", kutzergast:"Kutzergast", atlastoons:"AtlasToons", tinycinema:"TinyCinema", toontales:"ToonTales", chronicle:"Chronicle", gainscan:"GainScanReel"})[style];
+export const isBoardReel = style => style === "gymmotion" || style === "gymcomic" || style === "stickstory" || style === "whatif" || style === "ifyou" || style === "flatscience" || style === "kutzergast" || style === "atlastoons" || style === "tinycinema" || style === "toontales" || style === "chronicle" || isGainScan(style);
+const shotKey = style => isGainScan(style) ? "kind" : ({gymmotion:"kind", gymcomic:"layout", stickstory:"tone", whatif:"place", ifyou:"place", flatscience:"view", kutzergast:"title", atlastoons:"title", tinycinema:"title", toontales:"title", chronicle:"mood", gainscan:"kind"})[style] ?? "view";
 const jobId = /^[a-z0-9_-]{1,80}$/i;
 const outputName = /^[a-z0-9_-]+\.mp4$/i;
 const read = file => JSON.parse(fs.readFileSync(file,"utf8"));

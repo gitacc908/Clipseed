@@ -1,0 +1,9 @@
+{
+  "description": "Five cumulative frames of the same vertical chalk training log in a tactile miniature weight room. Fix the top slot labeled “First work set · 100 kg” above five warm-up slots. Fill one slot per frame from bottom to top with these exact chalk entries: “Empty bar × 8”, “40 kg × 5”, “60 kg × 3”, “75 kg × 2”, “90 kg × 1”. Keep each earlier entry visible. Align the rep counts on the right and keep each load beside its count in large, high-contrast lettering legible in a 9:16 frame. Give the newly filled row a subtle chalk outline that moves up one slot per frame. Keep the framing fixed and hold the complete board on the fifth frame, with “90 kg × 1” directly below the work-set slot.",
+  "kind": "sequence",
+  "size": [
+    512,
+    1024
+  ],
+  "frames": 3
+}

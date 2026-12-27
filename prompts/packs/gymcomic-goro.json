@@ -2020,6 +2020,126 @@
     0.54,
     0.21
    ]
+  },
+  "haunted-bed-insomnia": {
+   "aspect": "3:4",
+   "focus": [
+    0.42,
+    0.33
+   ],
+   "description": "Goro wide awake in bed, ghosts swirling overhead, work papers exploding from a laptop",
+   "prompt": "Front view from the foot of the bed: Coach Goro lies on his back with the blanket clutched up to his chin in both fists, eyes huge, bloodshot and wide open with dark bags, deadpan exhausted face centered in frame. Small cartoon ghosts and bats swirl around the crooked, creaking headboard like a haunted house. On the nightstand beside him a laptop bursts open, blasting blank sheets of paper into the air.",
+   "face": [
+    0.26,
+    0.2,
+    0.57,
+    0.46
+   ]
+  },
+  "party-hat-juicer-hug": {
+   "aspect": "4:3",
+   "focus": [
+    0.44,
+    0.28
+   ],
+   "description": "Goro in New Year's party hat, smugly hugging a giant shiny juicer amid confetti",
+   "prompt": "Waist-up front view: Coach Goro wears a cone party hat and a paper streamer around his neck, hugging a ridiculously oversized shiny countertop juicer against his chest with both muscular arms, cheek pressed to it. His eyes sparkle with absurd overconfidence and he grins smugly. Confetti falls around him, and a few oranges and carrots are balanced on top of the juicer.",
+   "face": [
+    0.33,
+    0.09,
+    0.55,
+    0.46
+   ]
+  },
+  "cat-looks-away-stairs": {
+   "aspect": "4:3",
+   "focus": [
+    0.81,
+    0.1
+   ],
+   "description": "Deadpan cat turns its face away as sore Goro clings to the stair railing behind it",
+   "prompt": "Low angle from the bottom of a home staircase: a house cat sits large in the foreground, head turned sharply away from the stairs, eyes half closed in deadpan second-hand embarrassment. Behind it, halfway up the stairs, Coach Goro descends backwards with his back to the viewer, both hands clamped on the railing, knees bent and trembling, looking over his shoulder at the cat with a sweaty, humiliated face.",
+   "face": [
+    0.75,
+    0,
+    0.87,
+    0.19
+   ]
+  },
+  "elevator-jelly-legs-cat": {
+   "aspect": "4:3",
+   "focus": [
+    0.51,
+    0.1
+   ],
+   "description": "Goro on jelly legs propped in an open elevator, dignified face, cat facing away beside him",
+   "prompt": "Straight-on view into an open elevator with both doors slid apart: Coach Goro stands inside facing the viewer, leaning back on the rear wall with both elbows hooked over the handrail, his legs wobbling like jelly with knees knocking together. His face is perfectly dignified and deadpan, with one bead of sweat. A house cat sits on the elevator floor beside his feet with its head turned away from him. The elevator walls are plain, with no buttons or signs visible.",
+   "face": [
+    0.45,
+    0.01,
+    0.56,
+    0.19
+   ]
+  },
+  "band-spaghetti-slack": {
+   "aspect": "3:4",
+   "focus": [
+    0.5,
+    0.07
+   ],
+   "description": "Gag: Goro at the bottom of a band curl, slack band drooping in limp noodle loops",
+   "prompt": "Three-quarter front view, full body: Coach Goro stands with feet close together on the middle of a long resistance band, arms straight down at his sides, one band end in each fist. The band is completely slack and droops in long limp loops like cooked spaghetti, piling into a big pasta bowl with a fork on the floor in front of his shoes. He has a small adhesive bandage over one eyebrow and stares at the viewer with a proud, clueless deadpan face.",
+   "face": [
+    0.41,
+    0,
+    0.59,
+    0.14
+   ]
+  },
+  "band-curl-tight-start": {
+   "aspect": "3:4",
+   "focus": [
+    0.5,
+    0.08
+   ],
+   "description": "Correct band curl start: wide stance on the band, arms straight, band already taut",
+   "prompt": "Front view, full body, slightly low angle: Coach Goro stands on the middle of one long resistance band with both feet flat and wider than his shoulders, the band pinned under both shoes. Both arms are straight down beside his thighs, palms forward, each fist gripping one band end, and the band runs in two perfectly straight, tight lines from the outer edges of his shoes up to his fists, with no slack. Thin curved motion lines show the path his fists will take up to his shoulders; chest tall, biceps tensed, small adhesive bandage over one eyebrow, silent fierce focus.",
+   "face": [
+    0.41,
+    0,
+    0.58,
+    0.15
+   ]
+  },
+  "band-split-squat": {
+   "aspect": "3:4",
+   "focus": [
+    0.52,
+    0.11
+   ],
+   "description": "Side view, correct band split squat: band under front foot, ends held at shoulders",
+   "prompt": "Strict side view, full body: Coach Goro at the bottom of a split squat, front foot flat on the floor with a long resistance band pinned under its middle, front knee bent about 90 degrees, back knee hovering just above the floor, back heel lifted. Both fists hold the band ends at the front of his shoulders with elbows bent, and the band stretches in tight straight lines from under the front foot up to his fists. Torso tall, front thigh and glute bulging with effort, small adhesive bandage over one eyebrow, teeth gritted. No dumbbells or barbell.",
+   "face": [
+    0.4,
+    0.01,
+    0.64,
+    0.21
+   ]
+  },
+  "band-snap-eyebrow": {
+   "aspect": "3:4",
+   "focus": [
+    0.45,
+    0.21
+   ],
+   "description": "Gag: old cracked band snaps mid-stretch and whips Goro right on the eyebrow",
+   "prompt": "Dramatic waist-up view: an old, worn resistance band stretched up from below by Coach Goro's fists has just snapped at a small crack, and the loose broken end whips up and smacks him right on one eyebrow with a starburst impact. His head jerks back, eyes bulging, mouth wide open in comic shock, with radiating speed lines. The torn, cracked rubber edge of the band is clearly visible in the foreground. No bandage on his face, no blood.",
+   "face": [
+    0.26,
+    0.06,
+    0.63,
+    0.36
+   ]
   }
  }
 }

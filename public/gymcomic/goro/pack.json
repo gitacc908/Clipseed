@@ -2281,6 +2281,142 @@
     0.54,
     0.21
    ]
+  },
+  "haunted-bed-insomnia": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Goro wide awake in bed, ghosts swirling overhead, work papers exploding from a laptop",
+   "focus": [
+    0.42,
+    0.33
+   ],
+   "face": [
+    0.26,
+    0.2,
+    0.57,
+    0.46
+   ]
+  },
+  "party-hat-juicer-hug": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Goro in New Year's party hat, smugly hugging a giant shiny juicer amid confetti",
+   "focus": [
+    0.44,
+    0.28
+   ],
+   "face": [
+    0.33,
+    0.09,
+    0.55,
+    0.46
+   ]
+  },
+  "cat-looks-away-stairs": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Deadpan cat turns its face away as sore Goro clings to the stair railing behind it",
+   "focus": [
+    0.81,
+    0.1
+   ],
+   "face": [
+    0.75,
+    0,
+    0.87,
+    0.19
+   ]
+  },
+  "elevator-jelly-legs-cat": {
+   "size": [
+    1100,
+    825
+   ],
+   "description": "Goro on jelly legs propped in an open elevator, dignified face, cat facing away beside him",
+   "focus": [
+    0.51,
+    0.1
+   ],
+   "face": [
+    0.45,
+    0.01,
+    0.56,
+    0.19
+   ]
+  },
+  "band-spaghetti-slack": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Gag: Goro at the bottom of a band curl, slack band drooping in limp noodle loops",
+   "focus": [
+    0.5,
+    0.07
+   ],
+   "face": [
+    0.41,
+    0,
+    0.59,
+    0.14
+   ]
+  },
+  "band-curl-tight-start": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Correct band curl start: wide stance on the band, arms straight, band already taut",
+   "focus": [
+    0.5,
+    0.08
+   ],
+   "face": [
+    0.41,
+    0,
+    0.58,
+    0.15
+   ]
+  },
+  "band-split-squat": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Side view, correct band split squat: band under front foot, ends held at shoulders",
+   "focus": [
+    0.52,
+    0.11
+   ],
+   "face": [
+    0.4,
+    0.01,
+    0.64,
+    0.21
+   ]
+  },
+  "band-snap-eyebrow": {
+   "size": [
+    825,
+    1100
+   ],
+   "description": "Gag: old cracked band snaps mid-stretch and whips Goro right on the eyebrow",
+   "focus": [
+    0.45,
+    0.21
+   ],
+   "face": [
+    0.26,
+    0.06,
+    0.63,
+    0.36
+   ]
   }
  }
 }
