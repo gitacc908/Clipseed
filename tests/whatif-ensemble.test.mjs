@@ -31,7 +31,7 @@ import {
 } from "../server/whatif-voice.js";
 import { noteSfx, sfxPlan } from "../server/sfx.js";
 import { parseVoiceTranslation, voicePrompt } from "../server/multilingual.js";
-import { inspectScene } from "../server/motion-lab/moments.js";
+import { inspectScene } from "../server/board/inspect.js";
 import { whatIfAssets } from "../server/whatif-art.js";
 import { releaseFile } from "../scripts/release-files.mjs";
 
@@ -78,7 +78,7 @@ test("the director selects the action rig from the premise, not a figurative use
     assert.equal(ensembleStory({ theme: "whatif", text }), false);
   assert.equal(ensembleStory({ theme: "lesson", text: "An inn" }), false);
 });
-test("Studio, Motion Lab and all six benchmark segments use the same event IDs, faces and visible contacts", () => {
+test("Studio and all six benchmark segments use the same event IDs, faces and visible contacts", () => {
   for (const rows of [sequences, ...skills.map((item) => [item])]) {
     const { shots, segments, text } = fixture(rows);
     const board = inspectScene(whatIfCode(shots), "whatif").shots;
@@ -1620,41 +1620,10 @@ test("multilingual questions, a private admission and a listener's delayed respo
   }
 });
 
-test("Motion Lab only rehearses bounded saved passages with the current cast", async () => {
-  const { labSpan, renderRehearsal } =
-    await import("../server/motion-lab/whatif-rehearsal.js");
+test("What If rehearsal rejects invalid jobs and respects cancellation", async () => {
+  const { renderRehearsal } = await import("../server/pipeline/whatif-rehearsal.js");
   const { shots } = makeBoard("open", ["look", "speak", "look"]);
-  const props = {
-    fps: 24,
-    whatIf: { assets: { production: "ensemble" } },
-    segments: [
-      { start: 0, end: 4 },
-      { start: 4, end: 60 },
-      { start: 60, end: 64.01 },
-    ],
-  };
-  const source = { style: "whatif", shots, props };
-  assert.equal(labSpan(source, 1, 2), "1-2");
-  for (const [a, b] of [
-    [1, 3],
-    [2, 3],
-    [0, 1],
-    [1, 4],
-    [2, 1],
-    ["1", 1],
-    [1.5, 2],
-  ])
-    assert.throws(() => labSpan(source, a, b), /range|minute/);
-  for (const variation of [
-    { style: "gainscan" },
-    { shots: [{ production: "clifftop" }] },
-    { shots: [] },
-    { props: {} },
-  ])
-    assert.throws(
-      () => labSpan({ ...source, ...variation }, 1, 1),
-      /regular cast/,
-    );
+  const props = { fps: 24, segments: [{ start: 0, end: 4 }] };
   await assert.rejects(
     renderRehearsal({ job: "../folder", shots, props, spans: ["1"] }),
     /saved/,
@@ -1673,7 +1642,7 @@ test("Motion Lab only rehearses bounded saved passages with the current cast", a
 
 test("a late rehearsal uses the voice delay and cuts the mix at exact frame boundaries", async () => {
   const { rehearsalSound } =
-    await import("../server/motion-lab/whatif-sound.js");
+    await import("../server/pipeline/whatif-sound.js");
   const { execFileSync } = await import("node:child_process");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");

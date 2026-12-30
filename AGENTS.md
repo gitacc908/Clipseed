@@ -1,12 +1,21 @@
+# Voice direction for every Clipseed video
+
+**Always use Lumean for every new voice.** This applies to Shorts and long-form videos in every language, including narration, character dialogue, commentary, auditions, retakes and dubs. Check the voice settings even when reopening a saved project or starting a batch. Never switch to Chatterbox, Edge TTS, direct ElevenLabs or another provider. If Lumean cannot record the required voice, stop the voice step and explain the issue.
+
+- **Choose for quality.** Use the best expressive model available through Lumean for the language and role. Start with Eleven v4 where supported. Check the actual model on the order. A voice name or an old template alone does not establish which model ran.
+- **Audition the performance.** When casting a narrator, compare voices on the same short passage from the script at matched loudness. Include a change of mood. Listen for crisp consonants, natural pronunciation and a believable reaction before recording the full story. Keep the chosen voice consistent for each speaker.
+- **Direct the reading.** Give each scene an intention. Let a thought flow across cuts, quicken through action, and give a reveal room to land. Vary emphasis, pitch, pace and pauses with the meaning. Avoid identical pauses at every paragraph. Keep acting cues out of the spoken words and captions.
+- **Listen before delivery.** Check the voice alone and in the final mix. Retake flat, muffled, clipped or mispronounced lines. Lower competing music and effects. Check timing again after edits. Report the voice, model and what you actually heard. Word alignment alone cannot establish voice quality.
+
 # Generating Gym and Anime reels from chat
 
 When the user asks for a video without specifying a topic, choose a fresh random topic that fits the requested style and character.
 
 For a random educational gym topic, vary the kind of lesson as well as the exercise. Possibilities include muscle function and technique, calisthenics skills and progressions, workout plans and weekly splits, equipment choices, conditioning, and recovery. For Gym Motion, nutrition lessons are as welcome as training ones (protein, meals around a session, calories, hydration, meal prep). Choose one practical question a viewer can answer during a rep, a session, a meal, or a training week. Use recent reels in the conversation to vary the topics. Honor a named topic when the user supplies one. Leave the narration and plot to Studio.
 
-For a reel or workflow test, use Clipseed's Studio controls or the same writer and render endpoints with the same inputs. Let the storyboard writer select shots, reuse registered artwork, and generate required missing artwork through the character's asset pipeline. Use Studio's narration and audio settings.
+For a reel or workflow test, use Clipseed's Studio controls or the same writer and render endpoints with the same inputs. Let the storyboard writer select shots, reuse registered artwork, and generate required missing artwork through the character's asset pipeline. Use Studio's narration and audio settings with Lumean selected for any new speech.
 
-Use hand-authored scene code, artwork, or audio when the user explicitly requests a custom production. When reporting a workflow test, identify any manual intervention and verify the published reel and its Motion Lab job.
+Use hand-authored scene code, artwork, or audio when the user explicitly requests a custom production. When reporting a workflow test, identify any manual intervention and verify the published reel and its saved Studio render job.
 
 # MuAPI access
 

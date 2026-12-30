@@ -160,6 +160,7 @@ const PROVIDERS = {
   // Every picture is drawn in code for its own film: the style's only fixed artwork is the skill's benchmark sheet.
   kutzergast: () => fixedGroup("benchmark", "Deep Dive", "Эталон мастерства: сценарист сверяет с ним каждый кадр. Все картинки рисуются кодом заново для каждого фильма.",
     [["benchmark", path.join(ROOT, "prompts/kutzergast/benchmark.jpg")]]).map((group) => ({ ...group, shape: "wide" })),
+  lifearc: () => previewGroup("lifearc").map((group) => ({ ...group, shape: "wide" })),
   toontales: () => previewGroup("toontales").map((group) => ({ ...group, shape: "wide" })),
   chronicle: chronicleGroups,
   ...Object.fromEntries(GAINSCAN_LOOKS.map((look) => [look.id, () => gainscanGroups(look)])),
@@ -178,10 +179,16 @@ function groupsOf(style, fresh = false) {
   return groups;
 }
 function find(style, groupId, itemId) {
-  const group = groupsOf(style).find((g) => g.id === groupId);
+  const cached = listed.get(style);
+  let group = groupsOf(style).find((g) => g.id === groupId);
   if (!group) throw Error("Нет такой группы материалов.");
   if (itemId === undefined) return { group };
-  const item = group.items.find((i) => i.id === itemId);
+  let item = group.items.find((i) => i.id === itemId);
+  // Progress can request a newly drawn frame while the Assets listing is still cached.
+  if (!item && listed.get(style) === cached) {
+    group = groupsOf(style, true).find((g) => g.id === groupId);
+    item = group?.items.find((i) => i.id === itemId);
+  }
   if (!item) throw Error("Нет такого материала.");
   return { group, item };
 }

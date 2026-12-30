@@ -284,6 +284,15 @@ button:disabled { cursor: not-allowed; }
 
 /* The style picker reads --style-slots to populate the visible row. */
 .style-card { container-type: inline-size; }
+#lifeHint { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+#lifeHint[hidden] { display: none; }
+#lifeHint, #lifeDialog .minor { white-space: normal; line-height: 1.4; }
+#lifeHint button { flex: none; font-weight: 600; color: var(--teal); }
+#lifeHint button.has-notes::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+#lifeDialog .minor { margin: 8px 0 0; }
+@container (max-width: 390px) {
+  #lifeHint { flex-wrap: wrap; gap: 3px; }
+}
 #styleCount { margin-right: auto; }
 .workspace #styleAssets { color: var(--muted); border-color: transparent; }
 .workspace :is(#browseStyles, [data-dialog=audioDialog]) { color: var(--teal); font-weight: 600; }

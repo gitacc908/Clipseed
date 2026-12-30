@@ -45,6 +45,23 @@ test("every Studio style lists its artwork in the Assets window", () => {
   assert.throws(() => styleAssetFile("gymcomic", "goro", "../pack", "image"));
 });
 
+test("progress can open a still drawn just after the character preview loaded", (t) => {
+  const previous = process.env.GAINSCAN_LIBRARY;
+  process.env.GAINSCAN_LIBRARY = temp(t);
+  t.after(() => {
+    if (previous === undefined) delete process.env.GAINSCAN_LIBRARY;
+    else process.env.GAINSCAN_LIBRARY = previous;
+    styleAssets("gainscan2");
+  });
+  const id = "a".repeat(32);
+  const dir = path.join(process.env.GAINSCAN_LIBRARY, "stills", id);
+  styleAssets("gainscan2");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "still.json"), JSON.stringify({ design: { character: "poppy" } }));
+  fs.writeFileSync(path.join(dir, "still.png"), "image");
+  assert.equal(styleAssetFile("gainscan2", "stills", id, "image").file, path.join(dir, "still.png"));
+});
+
 test("a removed pose leaves its pack and returns to the same place", (t) => {
   const dir = temp(t), root = path.join(dir, "removed"), pack = fakePack(dir);
   const before = [fs.readFileSync(pack.specFile, "utf8"), fs.readFileSync(path.join(pack.packDir, "pack.json"), "utf8")];

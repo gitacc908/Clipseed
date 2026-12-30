@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { budgetPoses, chronicleCode, parseCasting, parseShots } from "../server/board/chronicle.js";
-import { inspectScene } from "../server/motion-lab/moments.js";
+import { inspectScene } from "../server/board/inspect.js";
 import { STYLES, requestStyle } from "../server/styles.js";
 import { SPEAKERS } from "../server/chatterbox.js";
 import { voiceApi } from "../server/voiceapi.js";
@@ -63,7 +63,7 @@ test("unknown cast or sets are rejected", () => {
   assert.throws(() => parseShots(nowhere, lines, 0, casting), /not one of/);
 });
 
-test("the generated scene is a storyboard Motion Lab and params can read", () => {
+test("the generated scene is a storyboard Studio can read", () => {
   const shots = [{ mood: "calm", beats: [{ set: "a".repeat(24), framing: "wide", cast: [{ art: "b".repeat(24), pose: "stand" }], light: "day", move: "push" }] }];
   const scene = inspectScene(chronicleCode(shots), "chronicle");
   assert.equal(scene.kind, "storyboard");

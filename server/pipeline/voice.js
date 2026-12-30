@@ -1,3 +1,5 @@
+import { toonEdit } from "../toontales-edit.js";
+import { lifeRecording } from "../lifearc/timing.js";
 import { selectPerformance } from "./whatif-dialogue.js";
 // Этап «голос»: код сцены от ИИ (запись и проверка до рендера) и озвучка — каждый абзац отдельно,
 // голосом студии (edge-tts, с кэшем по тексту) или своя озвучка из загруженного файла с таймингами.
@@ -83,9 +85,17 @@ async function fileVoice(job, P, chunks, voicePath, generatedForTheseChunks, tex
     P.voiceTiming = await ensureTiming(P.voiceAudio, stripMarks(text), job, (l) => log(job, "🎧 " + l));
   }
   setStage(job, "Своя озвучка: поиск абзацев", 2);
+  const edit = await toonEdit(P, chunks);
+  if (edit) {
+    log(job, "Using the supplied Toon Tales soundtrack and cut times.");
+    await run(job, "ffmpeg", ["-y", "-i", path.join(VOICE_UPLOADS, P.voiceAudio), "-c:a", "libmp3lame", "-b:a", "256k", voicePath]);
+    return { durs: [], words: [], voiceDur: edit.duration, timedToon: edit };
+  }
   const all = readTimingWords(path.join(VOICE_UPLOADS, P.voiceTiming));
   let found;
-  try { found = directed ?? alignParagraphs(chunks.map(stripMarks), all); }
+  const take = P.theme === "lifearc" ? lifeRecording(path.join(VOICE_UPLOADS, P.voiceAudio), chunks.map(stripMarks), all, (msg) => log(job, msg)) : null;
+  if (take) generatedForTheseChunks = true;
+  try { found = directed ?? take ?? alignParagraphs(chunks.map(stripMarks), all); }
   catch (e) { throw new Error("Своя озвучка: " + e.message); }
   const src = path.join(VOICE_UPLOADS, P.voiceAudio);
   const total = await audioDuration(src);

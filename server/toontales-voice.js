@@ -9,6 +9,7 @@ import { VOICE_UPLOADS } from "./config.js";
 import { alignParagraphs, readTimingWords } from "./voicefile.js";
 import { createLumeanTemplate, lumeanTemplates, lumeanVoiceFile, lumeanVoices } from "./lumean.js";
 import { throwIfStopped } from "./operation.js";
+import { checkPerformance } from "./performance.js";
 import { turns } from "../shared/toontales.ts";
 
 const SR = 48000, BREAK = 0.9, LEVEL = 0.085; // every voice is set to this loudness (RMS while speaking)
@@ -36,19 +37,34 @@ export async function voiceTemplate(v) {
   if (had) return had.id; const made = await createLumeanTemplate(v.id, v.name, { stability: v.stability, speed: v.speed }, title); list.push(made); return made.id;
 }
 
+// V4 returns silent acting directions among the timed words. Keep the timing
+// of every spoken word and discard the instructions before splitting the take.
+export function performanceWords(words) {
+  let inside = false;
+  return words.filter(({ w }) => {
+    if (w.startsWith("[")) inside = true;
+    const tag = inside;
+    if (w.endsWith("]")) inside = false;
+    return !tag;
+  });
+}
+
 /**
  * Records a film. cast: { id: { voice: { id, name, stability, speed } } }; narrator: a Lumean template ID.
  * → { audio, timing } in the voice folder, like any other recording.
  */
-export async function toonVoiceFile({ paras, says, pauses = [], cast, narrator }, log = () => {}, isCancelled = () => false, { signal } = {}) {
+export async function toonVoiceFile({ paras, says, pauses = [], cast, narrator, performances, gaps }, log = () => {}, isCancelled = () => false, { signal } = {}) {
   const list = spokenTurns(paras, says), voices = [...new Set(list.map((t) => t.who))], ids = Object.fromEntries(await Promise.all(voices.map(async (w) => [w, w === "narrator" || !cast[w]?.voice?.id ? narrator : await voiceTemplate(cast[w].voice)])));
-  const key = crypto.createHash("sha1").update(JSON.stringify(["toon-voice-3", list, pauses, ids])).digest("hex").slice(0, 16), audio = `toon_${key}.mp3`, timing = `toon_${key}.json`, A = path.join(VOICE_UPLOADS, audio), T = path.join(VOICE_UPLOADS, timing);
+  const key = crypto.createHash("sha1").update(JSON.stringify(performances || gaps ? ["toon-acting-1", list, pauses, ids, performances, gaps] : ["toon-voice-3", list, pauses, ids])).digest("hex").slice(0, 16), audio = `toon_${key}.mp3`, timing = `toon_${key}.json`, A = path.join(VOICE_UPLOADS, audio), T = path.join(VOICE_UPLOADS, timing);
   if (fs.existsSync(A) && fs.existsSync(T)) { log("🔁 The film's voices from last time (same words, same voices)"); return { audio, timing }; }
   log(`🎙 ${voices.length} voices: ${voices.join(", ")}`);
   const takes = Object.fromEntries(await Promise.all(voices.map(async (who) => {
-    const lines = list.filter((t) => t.who === who).map((t) => t.text), text = lines.map((l) => `${l.trim()} {{pause=${BREAK}}}`).join("\n\n");
-    const r = await lumeanVoiceFile(text, ids[who], (l) => log(`[${who}] ${l}`), isCancelled, { signal }); if (!r.timing) throw Error(`The recording of ${who} came back without word times.`);
-    const words = splitTake(lines, readTimingWords(path.join(VOICE_UPLOADS, r.timing))), pcm = decode(path.join(VOICE_UPLOADS, r.audio)); let sum = 0, n = 0;
+    const lines = list.filter((t) => t.who === who).map((t) => t.text), acting = performances?.[who];
+    const script = acting ? lines.map((line, i) => checkPerformance(line, acting.spoken[i])) : lines;
+    const text = script.map((l) => `${l.trim()} {{pause=${BREAK}}}`).join("\n\n");
+    const r = await lumeanVoiceFile(text, ids[who], (l) => log(`[${who}] ${l}`), isCancelled, { signal, delivery: acting?.delivery }); if (!r.timing) throw Error(`The recording of ${who} came back without word times.`);
+    const timed = readTimingWords(path.join(VOICE_UPLOADS, r.timing));
+    const words = splitTake(lines, acting ? performanceWords(timed) : timed), pcm = decode(path.join(VOICE_UPLOADS, r.audio)); let sum = 0, n = 0;
     for (const w of words.flat()) for (let i = Math.round(w.start * SR); i < Math.min(pcm.length, w.end * SR); i += 3) { sum += pcm[i] ** 2; n++; }
     return [who, { words, pcm, gain: LEVEL / Math.sqrt(sum / (n || 1) || 1), next: 0 }];
   })));
@@ -58,7 +74,9 @@ export async function toonVoiceFile({ paras, says, pauses = [], cast, narrator }
   list.forEach((t, i) => {
     const k = takes[t.who], words = k.words[k.next], after = k.words[k.next + 1]?.[0]?.start ?? Infinity, before = k.next ? k.words[k.next - 1].at(-1).end : -1; k.next++;
     const a = Math.max(0, words[0].start - 0.07, before + 0.02), b = Math.min(k.pcm.length / SR, words.at(-1).end + 0.2, after - 0.05), prev = list[i - 1];
-    if (prev) at += prev.p === t.p ? (/[?？]["”»]?$/.test(prev.text) ? 0.3 : 0.17) : 0.3 + Math.min(2.4, Math.max(0, pauses[prev.p] ?? 0));
+    // A supplied gap is the extra space after this turn's audio tail.
+    if (prev && Number.isFinite(gaps?.[i - 1])) at += Math.min(2.4, Math.max(0, gaps[i - 1]));
+    else if (prev) at += prev.p === t.p ? (/[?？]["”»]?$/.test(prev.text) ? 0.3 : 0.17) : 0.3 + Math.min(2.4, Math.max(0, pauses[prev.p] ?? 0));
     parts.push([at, k, a, b]); for (const w of words) out.push({ word: w.w, start: +(at + w.start - a).toFixed(3), end: +(at + Math.min(w.end, b) - a).toFixed(3) }); at += b - a;
   });
   const N = Math.ceil((at + 0.1) * SR), mix = new Float32Array(N);

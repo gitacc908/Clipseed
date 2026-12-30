@@ -8,7 +8,7 @@ import { chapterPlan, spokenLength, writerGuide, writeTopicNarration } from "../
 import { normalize } from "../server/params.js";
 import { whatIfAssets, stageWhatIf, whatIfArt } from "../server/whatif-art.js";
 import { syncStudioPreview } from "../server/workspace.js";
-import { inspectScene, isBoardReel } from "../server/motion-lab/moments.js";
+import { inspectScene, isBoardReel } from "../server/board/inspect.js";
 import { cutsFor } from "../src/whatif/timing.ts";
 import { requestStyle, STYLES } from "../server/styles.js";
 
@@ -22,7 +22,7 @@ test("form membership is independent of duration and What If has its own fiction
     STYLES.filter((s) => s.contentForm === "long")
       .map((s) => s.id)
       .sort(),
-    ["chronicle", "ifyou", "kutzergast", "toontales", "whatif"],
+    ["chronicle", "ifyou", "kutzergast", "lifearc", "toontales", "whatif"],
   );
   assert.equal(requestStyle("whatif").format, "16:9");
   assert.match(writerGuide({ theme: "whatif" }), /second-person animated comedy/);
@@ -62,7 +62,7 @@ test("The rig keeps its action clock across a cut on a repeated word", () => {
     ],
   );
 });
-test("Studio can stage a registered What If board for rendering and inspect it in Motion Lab", async (t) => {
+test("Studio can stage a registered What If board for rendering and read it back", async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "whatif-"));
   const previous = process.env.STUDIO_ARTWORK_CACHE;
   process.env.STUDIO_ARTWORK_CACHE = tmp;

@@ -21,6 +21,7 @@ function fresh(group = form) {
     briefs: { topic: '', script: '' },
     theme: style?.id || 'gymmotion',
     cueText: '',
+    lifeDirection: '',
     plot: '',
     title: '',
     subtitle: '',
@@ -123,7 +124,10 @@ function syncForm() {
   byId('targetField').hidden = !long || draft.input === 'script';
   byId('longHint').hidden = !long;
   byId('whatIfCheck').hidden=draft.theme!=='whatif';
-  byId('toonShots').hidden=draft.theme!=='toontales';
+  byId('toonShots').hidden=!['toontales', 'lifearc'].includes(draft.theme);
+  byId('lifeHint').hidden = draft.theme !== 'lifearc';
+  byId('lifeHint').querySelector('button').classList.toggle('has-notes', !!draft.lifeDirection?.trim());
+  byId('toonShots').href='/toontales/?style=' + draft.theme;
   byId('fps').disabled = !!style.fps;
   byId('durationSeconds').min = style.minSeconds ?? 3;
   if (style.fps) draft.fps = String(style.fps);
@@ -148,6 +152,7 @@ function syncForm() {
 }
 const fields = [
   'cueText',
+  'lifeDirection',
   'plot',
   'title',
   'subtitle',
@@ -176,7 +181,7 @@ const voiceLangs = 'ar da de el en es fi fr he hi it ja ko ms nl no pl pt ru sv 
   ' ',
 );
 const addOption = (id, value, label) => byId(id).add(new Option(label, value));
-const coachNames = { gymmotion: 'Dex', gymcomic: 'Coach Goro', stickstory: 'Daniel', chronicle: 'Storyteller' };
+const coachNames = { gymmotion: 'Dex', gymcomic: 'Coach Goro', stickstory: 'Daniel', chronicle: 'Storyteller', lifearc: 'Life Arc narrator' };
 const selectedName = () => coachNames[draft.theme] || 'Narrator';
 const selectedText = () => String(draft.briefs[draft.input] || '').trim();
 function payload() {
@@ -188,6 +193,7 @@ function payload() {
     subtitle: draft.subtitle,
     introSeconds: Number(draft.introSeconds),
     idea: draft.mode === 'manual' ? draft.cueText : '',
+    ...(draft.theme === 'lifearc' && draft.lifeDirection?.trim() ? { lifeDirection: draft.lifeDirection.trim() } : {}),
     plot: draft.plot,
     plotMode: draft.plotMode,
     format: catalogStyle(draft.theme).format || draft.format,
@@ -316,7 +322,7 @@ function chooseStyle(style) {
   const levels = options.defaultMusicLevelByTheme || {};
   if (previous !== style && Number(draft.musicLevel) === (levels[previous] ?? 12)) draft.musicLevel = levels[style] ?? 12;
   if (previous !== style) styleVoice(previous);
-  if (style === 'flatscience' && previous !== style && draft.quality === '720') draft.quality = '1080';
+  if (['flatscience', 'lifearc'].includes(style) && previous !== style && draft.quality === '720') draft.quality = '1080';
   if (form === 'long' || style === 'flatscience') {
     const { defaultSeconds, minSeconds = 3 } = catalogStyle(style);
     if (draft.durationMode === 'auto') draft.durationSeconds = defaultSeconds;
@@ -426,6 +432,7 @@ function fromStudio() {
     draft.briefs[draft.input] = p.text || p.longTopic || '';
   }
   for (const id of [
+    'lifeDirection',
     'title',
     'subtitle',
     'introSeconds',
@@ -583,6 +590,11 @@ byId('targetLength').onchange = e => {
     byId('renderDialog').showModal();
     byId('durationSeconds').select();
   }
+};
+byId('lifeClear').onclick = () => {
+  byId('lifeDirection').value = '';
+  byId('lifeDirection').dispatchEvent(new Event('input'));
+  byId('lifeDirection').focus();
 };
 byId('cueEdit').onclick = () => byId('cuesDialog').showModal();
 byId('themeToggle').onclick = () => {

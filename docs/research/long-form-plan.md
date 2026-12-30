@@ -19,7 +19,7 @@
 
 ## 3. Validate before scaling
 
-- Check generated boards, asset references, duration settings, preview and render routing. Start with a short original Studio pilot and verify the published video and Motion Lab job. Review the visuals both muted and with narration.
+- Check generated boards, asset references, duration settings, preview and render routing. Start with a short original Studio pilot and verify the published video and Studio render job. Review the visuals both muted and with narration.
 - Only then test a multi-chapter episode, translated narration, resource use and recovery after interruption. Measure the actual cost of new drawings and motion before enabling scheduled production.
 
 ## Progress on 25 December 2026
@@ -30,7 +30,7 @@ The first working version has one animated lead, six camera views, six expressio
 
 ### Pilot review
 
-- [Watch the local pilot](../../renders/whatif_001.mp4) or open Motion Lab job `my2twh7xb274`. A 30-second target produced 27.92 seconds of 1280 × 720 video at 24 fps. Both the published file and Motion Lab original played back. The run took 322 seconds, including about 53 seconds to render.
+- [Watch the local pilot](../../renders/whatif_001.mp4) from Studio job `my2twh7xb274`. A 30-second target produced 27.92 seconds of 1280 × 720 video at 24 fps. Both the published file and the archived copy played back. The run took 322 seconds, including about 53 seconds to render.
 - I built the lead, movements, kitchen and style picker sample. I gave Studio a story premise and asked it to stay in the kitchen with the lead and suitcase. Studio wrote the narration, chose shots, requested drawings, recorded the voice with Chatterbox and rendered the film. There were no manual edits to the pilot.
 - The five passages contain 21 shots. The median shot is 1.30 seconds against an estimated 1.40 seconds for the whole reference. This sample runs at about 43 cuts a minute, close to the reference's action sequence. Longer scenes still need quieter stretches.
 - The body, hands and bag show the effort against resistance. The four new drawings took up 5.85 seconds across five shots, including one repeated view. The case becomes taller and its sticker changes in the drawings. Future suitcase requests now include the animated prop as a reference. This change needs a fresh drawing to judge the result.

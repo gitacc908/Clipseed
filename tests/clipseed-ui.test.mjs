@@ -294,3 +294,29 @@ test('Full Studio restores each form and shows its own style list', { skip: !ori
   assert.equal(await read(), 'Long script');
   assert.deepEqual(errors, []);
 });
+
+test('Full Studio restores a published video and review warning from one history request', { skip: !origin }, async t => {
+  const browser = await puppeteer.launch({ executablePath: process.env.PULT_CHROME || '/opt/google/chrome/chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const requests = [];
+  const item = {
+    name: 'saved.mp4', url: '/renders/saved.mp4', style: 'gymmotion', jobId: 'saved-reel', size: 4096, time: Date.now(),
+    review: { status: 'flagged', reason: 'Check the opening pose.' },
+  };
+  await page.evaluateOnNewDocument(() => localStorage.setItem('motion-last', '{"video":"saved.mp4"}'));
+  await page.setRequestInterception(true);
+  page.on('request', req => {
+    const path = new URL(req.url()).pathname;
+    requests.push(path);
+    if (path === '/api/history') return req.respond({ contentType: 'application/json', body: JSON.stringify([item]) });
+    if (path === item.url) return req.continue({ url: origin + '/examples/gymmotion.mp4' });
+    return req.continue();
+  });
+  await page.goto(origin + '/studio/');
+  await page.waitForSelector('#download:not(.hidden)');
+  assert.equal(await page.$eval('#download', a => a.getAttribute('href')), item.url);
+  assert.match(await page.$eval('#warnings', el => el.textContent), /Check the opening pose/);
+  assert.equal(requests.filter(p => p === '/api/history').length, 1);
+  assert.ok(!requests.some(p => p.includes('motion-lab')));
+});

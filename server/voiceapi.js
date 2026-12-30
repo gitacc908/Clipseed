@@ -38,7 +38,7 @@ export function voiceApi(P) {
   const A = APIS[mode];
   // Gym Motion and Gym Comic narrate in their coach's tuned voice.
   const coach = mode === "chatterbox" ? { gymmotion: "dex", gymcomic: "goro" }[P.theme] : undefined;
-  const storyteller = mode === "chatterbox" && P.theme === "chronicle" ? "chronicle" : undefined;
+  const storyteller = mode === "chatterbox" && ["chronicle", "lifearc"].includes(P.theme) ? P.theme : undefined;
   const speaker = storyteller ?? coach;
   const ensemble=mode==="chatterbox"&&P.whatIf?.assets?.production==="ensemble"?P.whatIf.board:null;
   // Goro reads each paragraph in the tone its storyboard page asks for.

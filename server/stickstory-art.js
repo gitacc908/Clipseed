@@ -121,7 +121,7 @@ export async function drawStickFrames(frames, task, onStage = () => {}, note = (
     if (result.reused) reused++;
     done++;
     progress();
-    if (done === 1 || result.reused) task.artworkPreview = { url: "/motion-lab/public/stickstory/" + result.id + "/scene.webp" };
+    if (done === 1 || result.reused) task.artworkPreview = { url: "/api/style-assets/stickstory/file/scenes/" + result.id + "/image" };
     return result.id;
   };
   const places = new Map();

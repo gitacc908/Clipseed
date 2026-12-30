@@ -6,9 +6,9 @@ import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import * as K from "../shared/toontales.ts";
 import { readFilm, readStaging, settleCameras, toontalesCode, toonSound, validateToonTales } from "../server/board/toontales.js";
-import { inspectScene } from "../server/motion-lab/moments.js";
+import { inspectScene } from "../server/board/inspect.js";
 import { mouthOf, toonPieces } from "../server/pipeline/toon-frames.js";
-import { spokenTurns } from "../server/toontales-voice.js";
+import { spokenTurns, performanceWords } from "../server/toontales-voice.js";
 import { requestStyle } from "../server/styles.js";
 import { maxSeconds } from "../server/config.js";
 import { spokenLength, writerGuide } from "../server/topic-narration.js";
@@ -55,4 +55,9 @@ test("mouths follow the recording", () => {
 test("the score is silent in a planned silence", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "toon-")), spec = path.join(dir, "s.json"), wav = path.join(dir, "o.wav"); fs.writeFileSync(spec, JSON.stringify({ duration: 14, seed: 5, chapters: [{ at: 0, mood: K.SCORES[0] }], hush: [[7, 9]], words: [] }));
   execFileSync(process.execPath, ["server/toontales-score.mjs", spec, wav]); const db = (ss, t) => Number(/mean_volume: (-?[\d.]+)/.exec(spawnSync("ffmpeg", ["-ss", ss, "-t", t, "-i", wav, "-af", "volumedetect", "-f", "null", "-"], { encoding: "utf8" }).stderr)?.[1]); assert.ok(db("2", "3") > -40); assert.ok(db("7.6", "1") < -60); fs.rmSync(dir, { recursive: true });
+});
+
+test("acting tags stay out of the spoken timing even when a cue contains spaces", () => {
+  const timed = words("[urgent] Stop! [more quietly] Come here.", 0);
+  assert.deepEqual(performanceWords(timed), [timed[1], timed[4], timed[5]]);
 });

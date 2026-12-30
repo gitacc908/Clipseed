@@ -63,7 +63,7 @@ Use Studio’s normal writer, asset pipeline, narration and renderer with a fres
 - Let the writer choose an ordinary task, a surprising obstacle, one witness and a later situation where the same physical skill helps someone. Show the hidden cause early. Leave enough time for a reaction after the payoff.
 - Budget roughly 50–60 shots. Reuse two locations and one distinctive prop. Check that the returning prop keeps its shape, hand contact and screen direction across cuts. Test a moving camera and a long hold with visible action.
 - Review once muted. The cause, effort, failed attempt and later success should all read. Keep every overlay and effect clear of all faces throughout camera moves. Then review with narration to catch early reveals, mistimed reactions and repeated words triggering the wrong cut.
-- Count unique drawings, reused shots, redraws, elapsed render time and cost. Verify the published file and Motion Lab job before scaling up. This test has not been run.
+- Count unique drawings, reused shots, redraws, elapsed render time and cost. Verify the published file and Studio render job before scaling up. This test has not been run.
 
 ## Camera motion check
 

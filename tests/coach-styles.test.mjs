@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { BOARDS, coachCode, coachPack, coachPrompt, parseCoachBoard, writeCoachBoard } from "../server/board/coach.js";
-import { inspectScene } from "../server/motion-lab/moments.js";
+import { inspectScene } from "../server/board/inspect.js";
 import { normalize } from "../server/params.js";
 import { lintScene } from "../server/lint.js";
 import { parseTranslation } from "../server/multilingual.js";
@@ -42,7 +42,7 @@ test("both coach styles are public 9:16 Studio styles with registered coach art"
   assert.equal(coachPack("gymcomic").kind, "panel");
 });
 
-test("a valid storyboard becomes a declarative Scene that Motion Lab can read", () => {
+test("a valid storyboard becomes a declarative Scene that Studio can read", () => {
   for (const [theme, shots, component] of [["gymmotion", motion, "GymMotion"], ["gymcomic", comic, "GymComic"]]) {
     const parsed = parseCoachBoard(json(shots), { theme, text });
     assert.deepEqual(parsed, shots);

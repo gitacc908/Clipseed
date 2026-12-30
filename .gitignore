@@ -5,9 +5,6 @@ __pycache__/
 /.runtime/
 /.cache/
 /.jobs/
-/.motion-lab/moments/
-/.motion-lab/references/
-/.motion-lab/curl-frames.png
 /renders/
 /screenshots/jobs/
 /.aws/
@@ -61,3 +58,7 @@ voice-keys.json
 
 # Local episode drafts, jobs, footage proxies and outputs
 /.long-form/
+
+# Life Arc paintings belong to the local library and the last Studio preview.
+/assets/lifearc/library/
+/public/lifearc/

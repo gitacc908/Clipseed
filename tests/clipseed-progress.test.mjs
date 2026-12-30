@@ -32,6 +32,9 @@ test('The preview panel follows a generation through refresh, render frames and 
   page.on('request', req => {
     const path = new URL(req.url()).pathname;
     let data;
+    // A real export on the same Studio server can switch this mobile viewport to its preview.
+    if (path === '/api/productions') data = { productions: [] };
+    if (path === '/renders/test-progress.mp4') return req.continue({ url: origin + '/examples/gymmotion.mp4' });
     if (path === '/test/rough-strip.webp') return req.continue({ url: origin + '/examples/gymmotion.jpg' });
     if (path === '/api/claude/auto') data = { id: 'test-progress' };
     if (path === '/api/claude/write/test-progress') data = stages[step];
@@ -51,7 +54,7 @@ test('The preview panel follows a generation through refresh, render frames and 
   assert.equal(await page.$eval('body', el => el.dataset.pane), 'stage');
   assert.equal(await page.$eval('#renderProgress', el => el.hasAttribute('value')), false);
   assert.equal(await page.$eval('#compositionKind', el => el.textContent), 'Character reference');
-  assert.equal(await page.$eval('#renderFrame', el => el.getAttribute('src')), '/motion-lab/public/gymmotion/dex/point.webp');
+  assert.equal(await page.$eval('#renderFrame', el => el.getAttribute('src')), '/api/style-assets/gymmotion/file/dex/point/image');
   step = 'art';
   await title('Preparing artwork');
   assert.equal(await page.$eval('#compositionShot', el => el.textContent), 'Scene 2 / 4');
@@ -72,7 +75,10 @@ test('The preview panel follows a generation through refresh, render frames and 
   step = 'done';
   await title('Export ready');
   assert.equal(await page.$eval('#watchResult', el => el.hidden), false);
-  assert.equal(await page.$eval('#jobLab', el => el.getAttribute('href')), '/motion-lab/?job=test-job');
+  await page.click('#watchResult');
+  await page.waitForFunction(() => document.querySelector('#player').readyState >= 1);
+  assert.equal(await page.$eval('#movieDownload', el => el.getAttribute('href')), '/renders/test-progress.mp4');
+  assert.equal(await page.$('a[href*="motion-lab"]'), null);
 });
 
 test('A restored voice preparation follows its own batch without submitting again', { skip: !origin }, async t => {

@@ -28,7 +28,7 @@
   }
   loadAssets();
   if (!o.demo) initStyleAssets(); // материалы по стилям — ui/js/style-assets.js
-  loadHistory();
+  const historyReady = loadHistory();
   claudeCheck();
   resumeLanguageUi();
   // Claude писал код, а страницу обновили — продолжить следить за той же задачей
@@ -43,8 +43,7 @@
       if (last.job) { try { j = await api("/api/jobs/" + last.job); } catch {} }
       if (j?.status === "done" && j.videoUrl) { currentJob = last.job; showJob(j); }
       else if ((await fetch("/renders/" + encodeURIComponent(last.video), { method: "HEAD" })).ok) {
-        const saved = last.theme && last.job ? {jobId:last.job,style:last.theme} :
-          (await api("/api/motion-lab/jobs").catch(()=>[])).find(r=>r.name===last.video);
+        const saved = (await historyReady).find(r => r.name === last.video) ?? { jobId: last.job, style: last.theme };
         currentJob = saved?.jobId || null;
         showJob({ ...saved, status:"done", stage:"Последнее собранное видео", progress:100, log:[], videoUrl:"/renders/"+last.video, warnings:[] });
       }

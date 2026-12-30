@@ -53,8 +53,8 @@ function prune() {
   if (drop.size) tasks = tasks.filter((t) => !drop.has(t));
 }
 const generatedKey = 'clipseed.generated-scene.v1';
-// Keep the empty fourth slot used by existing saved scenes.
-export const sceneKey = (p) => JSON.stringify([p.theme, p.text, p.fromTopic, null]);
+// The fourth slot stays null for saved scenes without Life Arc art direction.
+export const sceneKey = (p) => JSON.stringify([p.theme, p.text, p.fromTopic, p.theme === 'lifearc' && p.lifeDirection || null]);
 /** The focused production is still being sent or made. */
 export const taskBusy = () => isBusy(task);
 /** Studio cannot take another production from this window right now. */
@@ -141,7 +141,6 @@ function paintComposition(busy) {
 
 /** The frame review's objections travel with a finished video: it is published, and marked for a look. */
 const flagged = (t) => t?.status === 'done' && t.review?.status === 'flagged';
-const unreviewed = (t) => t?.status === 'done' && t.review?.status === 'unreviewed';
 const statusLabel = (t) => t?.waiting ? 'Needs input' : t?.launching
   ? 'Starting'
   : flagged(t) ? 'Complete · flagged' : {
@@ -251,11 +250,6 @@ function paint() {
   paintComposition(busy);
   byId('cancelTask').hidden = !task || !canStop(task);
   byId('watchResult').hidden = !task?.result;
-  byId('jobLab').hidden = !task?.jobId;
-  // The review's evidence frames, kept with the render's job.
-  byId('reviewEvidence').hidden = !(task?.jobId && (flagged(task) || unreviewed(task) || task?.review?.notes?.length));
-  if (task?.jobId) byId('reviewEvidence').href = '/motion-lab/?review=' + encodeURIComponent(task.jobId);
-  if (task?.jobId) byId('jobLab').href = '/motion-lab/?job=' + encodeURIComponent(task.jobId);
   paintList();
   document.dispatchEvent(new CustomEvent('clipseed:task', { detail: task }));
   // The tray dot shows the whole studio: amber while anything runs, otherwise the focused result.
@@ -466,6 +460,7 @@ export async function start(p, editedScene = false) {
       text: p.text,
       fromTopic: p.fromTopic,
       idea: p.idea,
+      ...(p.lifeDirection ? { lifeDirection: p.lifeDirection } : {}),
       plot: p.plot,
     },
   };

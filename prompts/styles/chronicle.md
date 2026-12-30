@@ -30,7 +30,7 @@ Studio draws each set once as an empty 16:9 diorama and each cast member once as
 
 ## Check the finished video
 
-Use the style's narrator: the local Chatterbox storyteller, in Chatterbox voice mode. Open the finished job in Motion Lab and step through the passages. Check that:
+Use the style's narrator: the local Chatterbox storyteller, in Chatterbox voice mode. Play the finished video from Exports and review each passage. Check the following.
 
 - puppets stand on the floor of each set;
 - labels point at the right person;

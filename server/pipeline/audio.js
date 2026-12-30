@@ -67,7 +67,10 @@ export async function audioStage(ctx) {
   fs.writeFileSync(filterPath, filter, "utf8");
   // Also supported by Ubuntu 24.04's FFmpeg 6.1 (the -/ syntax needs newer FFmpeg).
   aArgs.push("-filter_complex_script", filterPath, "-map", mapA, "-t", (totalFrames / P.fps).toFixed(3), "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", audioPath);
-  await run(job, "ffmpeg", aArgs);
+  // Long animation mixes can run below real time with thousands of delayed effects.
+  // Keep the standard watchdog for short clips and allow up to three times the running time for dense mixes.
+  const mixTimeout = mixIn.length > 2 ? Math.max(600000, Math.ceil(3000 * totalFrames / P.fps)) : undefined;
+  await run(job, "ffmpeg", aArgs, undefined, mixTimeout);
 
   // склейка кусков + звук, без пересжатия видео
   const listPath = path.join(dir, "parts.txt");

@@ -123,6 +123,7 @@ export const styleNames = {
   kutzergast: 'Deep Dive',
   tinycinema: 'Tiny Cinema',
   toontales: 'Toon Tales',
+  lifearc: 'Life Arc',
   chronicle: 'Chronicle',
   gainscan: 'GainScan Variation 0',
   gainscan2: 'GainScan Variation 2 · Clay Home Gym',

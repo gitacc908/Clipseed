@@ -31,7 +31,7 @@ async function stageYoutubeExtras(ctx) {
   const { job, P } = ctx;
   // Loaded only for Chronicle renders, so the pipeline's own imports stay as they were.
   const [{ RENDERS }, { inspectScene }, { youtubeExtras }] = await Promise.all([
-    import("../config.js"), import("../motion-lab/moments.js"), import("../youtube.js")]);
+    import("../config.js"), import("../board/inspect.js"), import("../youtube.js")]);
   const props = JSON.parse(fs.readFileSync(ctx.propsPath, "utf8"));
   const shots = inspectScene(P.code, "chronicle").shots ?? [];
   const extras = await youtubeExtras({ props, shots, publicDir: ctx.publicDir, workDir: ctx.output.dir });
@@ -69,7 +69,7 @@ export async function execute(job) {
       // The frame review's verdict travels with the video, so Exports can mark a flagged reel after a restart.
       stageRenderText(ctx.output, path.join(RENDER_META, job.outName + ".json"), JSON.stringify({ ...ctx.renderMeta, ...(job.review ? { review: job.review } : {}) }));
       if (P.theme === "chronicle") await stageYoutubeExtras(ctx).catch((e) => log(job, `⚠ YouTube extras not made: ${e.message}`));
-      if (P.theme === "toontales") await stageSubtitles(ctx).catch((e) => log(job, `⚠ Subtitles not made: ${e.message}`));
+      if (P.toonTales) await stageSubtitles(ctx).catch((e) => log(job, `⚠ Subtitles not made: ${e.message}`));
       job.videoUrl = await publishRender(ctx.output, job, ctx.totalFrames / P.fps);
       try { ctx.frameCheckpoint?.clear(); } catch (error) { log(job,"What If checkpoint: "+error.message); }
       try { if (!ctx.workoutExport) syncStudioPreview(ctx); } catch (e) { log(job, `⚠ Предпросмотр Studio не обновлён: ${e.message}`); }

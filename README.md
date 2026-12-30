@@ -95,13 +95,13 @@ For an existing dedicated installation, put a local `windows.json` in the Long-f
 
 1. Choose **Topic prompt** or **Paste script**. New short drafts start in Gym Motion.
 2. Choose the style and audio. Chatterbox is the default narrator. Manual cues open a field for giving the writer specific shot or pacing instructions.
-3. Press **Make video**. The Render tab follows the writer, artwork, audio, and render job. Open a completed export to play or download the MP4. The arrow in its player opens that moment in Motion Lab.
+3. Press **Make video**. The Render tab follows the writer, artwork, audio, and render job. Open a completed export to play or download the MP4.
 
 The resolution, frame rate, and aspect ratio controls sit above Make video. The language control below the brief selects narration and per-language editions. The language selector in the header changes the interface. The compact UI and Full Studio share the current draft when switching between them in the same tab.
 
-## Full Studio and Motion Lab
+## Full Studio
 
-**Full Studio** opens the original simple and manual workspaces, including scene code, provider accounts, materials, long-form batches, retries, montage, metrics, and feedback. Its Clipseed brand link returns to the compact workspace. **Motion Lab** shows saved reels alongside their storyboards. Choose a passage to jump to it in the video. [Full Studio](http://127.0.0.1:3210/studio/) · [Motion Lab](http://127.0.0.1:3210/motion-lab/)
+[Full Studio](http://127.0.0.1:3210/studio/) opens the original simple and manual workspaces, including scene code, provider accounts, materials, long-form batches, retries, montage, metrics, and feedback. Its Clipseed brand link returns to the compact workspace. For Toon Tales and Life Arc, **Cast & shots** opens the published MP4 and the storyboard from its Studio job.
 
 The writer, render queue, published files, and project history use this checkout. Provider account settings are available in Full Studio. This installation defaults to the signed-in Codex writer. Other writer and voice services use their own credentials. Blender and Chatterbox use this machine’s installed GPU runtimes. Run `./start.sh --check-gpu` to check both.
 
@@ -133,7 +133,7 @@ A finished reel whose frame review still objects is published and marked as flag
 
 Open **App updates** (the download icon in the compact header) to check the latest stable release from `gitacc908/Clipseed`. Review the version and notes, then choose **Install and restart**. Active jobs must finish first. Clipseed verifies the GitHub asset’s SHA-256, prepares changed dependencies locally, and checks the restarted server. A failed startup triggers rollback.
 
-Updates download application files and the reusable style artwork included in the release. Each user’s own generated art, renders, job history, Motion Lab work, agent workspace, credentials, and browser drafts stay on their machine. The button never stages, commits, or pushes files. When publishing from an author checkout, review staged files. The source repository already tracks a sample agent scene and Motion Lab rules, so manually committing edits to those paths would publish them independently of the updater. An installed copy receives the application package. A Git checkout on `main` fast-forwards to the exact release commit. If local edits conflict, the checkout has diverged, or the release would change a private workspace path, Clipseed stops and reports the reason. A local `updates-disabled.flag` or `STUDIO_UPDATES_DISABLED=1` disables updates.
+Updates download application files and the reusable style artwork included in the release. Each user’s own generated art, renders, job history, agent workspace, credentials, and browser drafts stay on their machine. The button never stages, commits, or pushes files. When publishing from an author checkout, review staged files. The source repository already tracks a sample agent scene, so manually committing edits to that file would publish them independently of the updater. An installed copy receives the application package. A Git checkout on `main` fast-forwards to the exact release commit. If local edits conflict, the checkout has diverged, or the release would change a private workspace path, Clipseed stops and reports the reason. A local `updates-disabled.flag` or `STUDIO_UPDATES_DISABLED=1` disables updates.
 
 ### Publishing an update
 

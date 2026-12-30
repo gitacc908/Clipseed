@@ -72,7 +72,7 @@ Left out:
 3. **Shot language.** Shots as data, automatic framing and light. This replaces the hand-written numbers in the test.
 4. **Checks and repairs.** All those in the brief. Move the camera first, then the actor, then ask the writer.
 5. **Writer, voices, sound.** Story, recording, then staging to the real word times. The score follows the chapters.
-6. **Studio.** Poster, cast and set preview, shot list, single-shot editing, translations, Motion Lab.
+6. **Studio.** Poster, cast and set preview, shot list, single-shot editing, translations, saved Studio jobs.
 
 Then the two short stories, and the 5-minute film only if both look good.
 

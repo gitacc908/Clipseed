@@ -28,7 +28,7 @@ export function lintScene(code, paragraphs, theme, niche = "", text = "", target
   if (theme === "atlastoons") return /<AtlasToons\b/.test(code) ? [] : ["Use AtlasToons to render this storyboard."];
   if (theme === "whatif") return /<WhatIf\b/.test(code) ? [] : ["Use WhatIf to render this storyboard."];
   if (theme === "ifyou") return /<IfYou\b/.test(code) ? [] : ["Use IfYou to render this storyboard."];
-  if (theme === "toontales") return /<ToonTales\b/.test(code) ? [] : ["Use ToonTales to render this storyboard."];
+  if (theme === "toontales" || theme === "lifearc") return /<ToonTales\b/.test(code) ? [] : ["Use ToonTales to render this storyboard."];
   if (theme === "tinycinema") return /<TinyCinema\b/.test(code) ? [] : ["Use TinyCinema to render this storyboard."];
   if (theme === "kutzergast") return /<Kutzergast\b/.test(code) ? [] : ["Use Kutzergast to render this storyboard."];
   if (theme === "chronicle") return /<Chronicle\b/.test(code) ? [] : ["Use Chronicle to render the Chronicle storyboard."];

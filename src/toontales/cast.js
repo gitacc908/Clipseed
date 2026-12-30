@@ -1,6 +1,7 @@
 // The Toon Tales players: a copy of El abuelo's (productions/abuelo/cast.js) with real hands, hands that hold a place in
 // the world while the body moves, and loose parts (caps, cords) that can trail behind.
 import { THREE, G, M, O, B, C, T, P, lathe, tube, line, span, blob, card, words, mat, paint, V, S, cl, mix, lin, sin, cos, abs, sqrt, max, min, hypot, PI, tau, drawFace, rnd } from "./engine.js";
+import { inflection } from "../lifearc/reaction.js";
 const FACE = new THREE.SphereGeometry(1, 40, 40, PI / 2 - 1.15, 2.3, PI / 2 - 1.0, 2.0);
 const SKIN = 0xfbeae0, BLK = 0x1d1a20, CREAM = 0xf3e6d0;
 // Hand places in the body's own space (x is mirrored for the left hand; y 0 is the hip, .62 the shoulder, 1.2 the head).
@@ -11,10 +12,15 @@ let uid = 0;
 
 export function actor(k, p, o = {}) {
   const { size = 1, leg = .86, girth = 1, headK = 1, skin = SKIN, limbs = BLK, armC = limbs, armR = .055, legR = .06, handC = BLK, shoe = 0x2458c8, sole = 0xf4efe6, who, outfit, hands = "mitt", face = {}, seed = ++uid } = o;
-  const root = G(p, 0, 0, 0), sc = G(root, 0, 0, 0, size), torso = G(sc), body = G(torso), neck = G(torso, 0, .78, 0), head = G(neck, 0, .4 * headK, 0, headK), sh = blob(root, 1.5 * size * girth, 1.1 * size, .62);
+  const root = G(p, 0, 0, 0), sc = G(root, 0, 0, 0, size), torso = G(sc), body = G(torso), neck = G(torso, 0, o.neckHeight ?? .78, 0), head = G(neck, 0, .4 * headK, 0, headK), sh = blob(root, 1.5 * size * girth, 1.1 * size, .62);
   const skull = O(head, mat(skin, { r: .62, sheen: .5 }), 0, 0, 0, .5, .485, .48);
   const cv = document.createElement("canvas"); cv.width = cv.height = 1024; const g = cv.getContext("2d"), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const fm = new THREE.MeshPhysicalMaterial({ map: tex, transparent: true, roughness: .75, envMapIntensity: .25, specularIntensity: .4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); fm.userData.own = true;
+  if (face.life) {
+    fm.emissive.set(0xfff3ec);
+    fm.emissiveMap = tex;
+    fm.emissiveIntensity = .162;
+  }
   const patch = M(head, FACE, fm); patch.scale.set(.503, .488, .483); patch.castShadow = false; patch.renderOrder = 2;
   k.faces?.push({ o: head, r: .46 * headK * size });
   const limbsG = G(sc), bones = [];
@@ -29,23 +35,60 @@ export function actor(k, p, o = {}) {
     const lv = (1 - still) * alive, w = walk ?? 0, moving = walk !== undefined;
     root.position.set(x, y + hop, z); root.rotation.set(0, yaw, 0); sh.position.y = .012 - hop; sh.material.opacity = .62 / (1 + hop * 2); sh.visible = !q.noShadow;
     let hip = leg * (1 - .5 * crouch) + .05 + (moving ? .035 * abs(sin(w * PI)) : 0); if (sit !== undefined) hip = sit / size;
-    const br = sin(t * 2.1) * .006 * lv;
+    const voice = open ?? (talk === false || !who ? 0 : k.voice(who));
+    const acting = face.life && inflection(k.t, seed, q, voice);
+    const br = (sin(t * 2.1) * .006 + (acting ? acting.breath * .012 : 0)) * lv;
     torso.position.set(side * -.05, hip + br, 0); torso.rotation.set(lean + crouch * .35 + (moving ? .05 : 0), twist, side + sin(t * 1.3) * .008 * lv);
     torso.scale.set(1 + squash * .1, 1 - squash * .12, 1 + squash * .1);
     neck.rotation.set(-lean * .55 - crouch * .25 + nod + sin(t * 1.7) * .016 * lv, turn + sin(t * .9) * .03 * lv, tilt + sin(t * 1.1) * .018 * lv);
     // face
-    const voice = open ?? (talk === false || !who ? 0 : k.voice(who)), cyc = 2.7 + (seed % 5) * .43, bp = ((k.frame ?? k.t) + seed * 1.37) % cyc, bl = blink ?? (bp < .13 ? sin((bp / .13) * PI) : 0);
-    if (voice > .1) neck.rotation.x -= voice * .05 * lv;
-    const f = { ...face, mood, open: Math.round(voice * 14) / 14, shut: mood === "shock" ? 0 : Math.round(bl * 5) / 5, look: [Math.round(look[0] * 16) / 16, Math.round(look[1] * 16) / 16], ...(q.face ?? {}) }, key = JSON.stringify(f);
+    const cyc = 2.7 + (seed % 5) * .43, bp = ((k.frame ?? k.t) + seed * 1.37) % cyc, bl = blink ?? (bp < .13 ? sin((bp / .13) * PI) : 0);
+    if (acting) {
+      torso.rotation.z += .027 * acting.shift * lv;
+      torso.rotation.x -= .026 * acting.breath * lv;
+      torso.position.x += .044 * acting.shift * lv;
+      neck.rotation.x += acting.nod * lv;
+      neck.rotation.z += acting.tilt * lv;
+      if (A.collar) {
+        // Compress the scarf and shirt points down towards the chest
+        // as the chin tucks. Leave the back of the collar at the nape.
+        const tuck = S(.19, .64, neck.rotation.x);
+        A.collar.scale.y = 1 - .27 * tuck;
+        A.collar.position.y = .704 * .27 * tuck - .022 * tuck;
+        A.collar.rotation.x = .226 * tuck;
+        A.collar.position.z = -.704 * A.collar.scale.y * sin(A.collar.rotation.x);
+      }
+    } else if (voice > .1) neck.rotation.x -= voice * .05 * lv;
+    const f = { ...face, mood, open: Math.round(voice * 14) / 14, shut: mood === "shock" ? 0 : Math.round((acting ? acting.blink : bl) * 5) / 5,
+      look: [Math.round((acting ? acting.x : look[0]) * 16) / 16, Math.round((acting ? acting.y : look[1]) * 16) / 16],
+      ...(acting ? { emphasis: acting.brow } : {}), ...(q.face ?? {}) }, key = JSON.stringify(f);
     if (key !== last && !k.quick) { last = key; drawFace(g, f); tex.needsUpdate = true; }
     const hs = q.headSq ?? 0; head.scale.set(headK * (1 + hs * .5), headK * (1 - hs), headK * (1 + hs * .5));
     // limbs
     torso.updateMatrix();
     arms.forEach(({ d, b, h, hold }) => {
-      let want = d > 0 ? R : L; const wd = want?.w ? want : null; if (wd) want = wd.b ?? "down"; const raw = typeof want === "string" ? HAND[want] ?? HAND.down : want, tg = typeof want === "string" ? V(raw[0] * d * (want === "down" ? girth : 1), raw[1], raw[2] * (raw[2] > 0 ? mix(1, girth, .6) : 1)) : V(...raw);
+      let want = d > 0 ? R : L; const wd = want?.w ? (face.life && !want.limit ? { ...want, limit: .775 } : want) : null; if (wd) want = wd.b ?? "down"; const raw = typeof want === "string" ? HAND[want] ?? HAND.down : want, tg = typeof want === "string" ? V(raw[0] * d * (want === "down" ? girth : 1), raw[1], raw[2] * (raw[2] > 0 ? mix(1, girth, .6) : 1)) : V(...raw);
+      // Both hands use distances out from their own side. Mirror once
+      // after blending, for stock gestures and directed poses alike.
+      if (face.life && d < 0 && typeof want !== "string") tg.x *= -1;
       if (typeof want === "string") { tg.y += sin(t * 2.1 + d) * .012 * lv; if (moving && want === "down") { tg.z += -d * .26 * sin(w * PI); tg.y += .05; } }
-      const a = V(d * (.27 * girth + (o.shoulder ?? 0)), .6, 0).applyMatrix4(torso.matrix), e = tg.applyMatrix4(torso.matrix); if (wd) e.lerp(V(wd.w[0] - x, wd.w[1] - y - hop, wd.w[2] - z).applyAxisAngle(YUP, -yaw).divideScalar(size), wd.k ?? 1); const m = solve(a, e, .37, .37, V(d * .9, -.35, -.55).applyQuaternion(torso.quaternion));
-      span(b[0], a, m); span(b[1], m, e); b[2].position.copy(m); b[3].position.copy(a); h.position.copy(e); const fw = e.clone().sub(m).normalize(), pn = d > 0 ? q.palmR : q.palmL; h.quaternion.setFromUnitVectors(YUP, fw); if (pn) { const aim = d > 0 ? q.aimR : q.aimL; if (aim) fw.lerp(V(...aim).applyAxisAngle(YUP, -yaw), .75).normalize(); const n = V(...pn).applyAxisAngle(YUP, -yaw); n.addScaledVector(fw, -n.dot(fw)).normalize(); h.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fw.clone().cross(n), fw, n)); } h.userData.curl?.((d > 0 ? q.curlR : q.curlL) ?? .55); hold.position.copy(e); hold.rotation.set(0, 0, 0);
+      const a = V(d * (.27 * girth + (o.shoulder ?? 0)), .6, 0).applyMatrix4(torso.matrix), e = tg.applyMatrix4(torso.matrix); if (wd) e.lerp(V(wd.w[0] - x, wd.w[1] - y - hop, wd.w[2] - z).applyAxisAngle(YUP, -yaw).divideScalar(size), wd.k ?? 1);
+      const pole = (wd?.limit ? V(d * .61, -1, -.17) : V(d * .9, -.35, -.55)).applyQuaternion(torso.quaternion);
+      if (wd?.limit) {
+        // The target sits inside the fingers. Moving the wrist changes the
+        // elbow solution, and with it the orientation of the palm. Iterate
+        // on the short palm offset in the forearm's current coordinates.
+        const grip = e.clone(), palm = V(0, .1, .052).multiplyScalar((wd.k ?? 1) * (o.handK ?? 1));
+        for (let n = 0; n < 5; n++) {
+          const elbow = solve(a, e, .37, .37, pole);
+          const orient = new THREE.Quaternion().setFromUnitVectors(YUP, e.clone().sub(elbow).normalize());
+          e.copy(grip).sub(palm.clone().applyQuaternion(orient));
+          if (a.distanceTo(e) > wd.limit) e.sub(a).setLength(wd.limit).add(a);
+        }
+      }
+      if (face.life && !wd && a.distanceTo(e) > .775) e.sub(a).setLength(.775).add(a);
+      const m = solve(a, e, .37, .37, pole);
+      span(b[0], a, m); span(b[1], m, e); b[2].position.copy(m); b[3].position.copy(a); h.position.copy(e); const fw = e.clone().sub(m).normalize(), pn = wd?.limit ? null : d > 0 ? q.palmR : q.palmL; h.quaternion.setFromUnitVectors(YUP, fw); if (pn) { const aim = d > 0 ? q.aimR : q.aimL; if (aim) fw.lerp(V(...aim).applyAxisAngle(YUP, -yaw), .75).normalize(); const n = V(...pn).applyAxisAngle(YUP, -yaw); n.addScaledVector(fw, -n.dot(fw)).normalize(); h.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fw.clone().cross(n), fw, n)); } h.userData.curl?.((d > 0 ? q.curlR : q.curlL) ?? .55); hold.position.copy(e); hold.rotation.set(0, 0, 0);
     });
     legs.forEach(({ d, b, f }, i) => {
       const a = V(d * .15 * girth, 0, 0).applyMatrix4(torso.matrix); let e;

@@ -69,6 +69,7 @@ export const NEEDS = {
   tinycinema: {}, // every set is built in code by the writer
   atlastoons: {}, // the writer builds every 3D set and player in code
   kutzergast: {}, // every picture is drawn in code by the writer
+  lifearc: { codex: "paints custom scenery for each story" },
   toontales: {}, // cast, sets and props are built from the kit in code
   chronicle: { chronicleArt: "draws the diorama sets and cast", codex: "checks the cast's eyes" },
   ...Object.fromEntries(GAINSCAN_LOOKS.map(({ id, character }) => [id, {

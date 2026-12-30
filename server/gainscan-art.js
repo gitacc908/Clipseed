@@ -16,6 +16,7 @@ import { codexJSON } from "./artwork-review.js";
 import { throwIfStopped } from "./operation.js";
 import { recordCheck } from "./runlog.js";
 import { animateStill, videoModel } from "./video-provider.js";
+import { GAINSCAN_LOOKS } from "./gainscan-looks.js";
 
 const exec = promisify(execFile);
 const VERSION = 2;
@@ -314,12 +315,13 @@ async function makeClip(character, shot, stillId, task, note) {
  */
 export async function drawGainScanShots(shots, task, onStage = () => {}, note = () => {}, characterId = GAINSCAN_CHARACTER) {
   const character = gainscanCharacter(characterId);
+  const look = GAINSCAN_LOOKS.find(l => l.character === character.id);
   const stills = limiter(2), clips = limiter(3);
   let drawn = 0, animated = 0, cost = 0, reused = 0;
   const ids = await Promise.all(shots.map(async (shot) => {
     const still = await stills(() => drawStill(character, shot, task, note));
     onStage(`GainScan · drawing stills ${++drawn}/${shots.length}`);
-    task.artworkPreview ??= { url: `/motion-lab/public/gainscan-library/stills/${still.id}/still.png` };
+    if (look) task.artworkPreview ??= { url: `/api/style-assets/${look.id}/file/stills/${still.id}/image` };
     const clip = await clips(() => makeClip(character, shot, still.id, task, note));
     onStage(`GainScan · animating clips ${++animated}/${shots.length}`);
     cost += clip.cost;
@@ -673,11 +675,4 @@ export function stageGainScanAssets(assets, publicDir) {
     fs.copyFileSync(library("clips", id, "clip.mp4"), path.join(dir, "clip.mp4"), fs.constants.COPYFILE_FICLONE);
     fs.copyFileSync(library("stills", registeredClip(id).still, "still.png"), path.join(dir, "still.png"), fs.constants.COPYFILE_FICLONE);
   }
-}
-
-/** A library file for Motion Lab and the progress preview: stills/<id>/still.png or clips/<id>/clip.mp4. */
-export function gainscanLibraryFile(kind, id, name) {
-  if (!["stills", "clips"].includes(kind) || !gainscanArtId(id) || !["still.png", "clip.mp4"].includes(name)) return null;
-  const file = library(kind, id, name);
-  return fs.existsSync(file) ? file : null;
 }

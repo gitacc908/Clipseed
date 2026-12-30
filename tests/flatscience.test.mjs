@@ -5,7 +5,7 @@ import { flatSciencePrompt, validateFlatScience, writeFlatScience } from "../ser
 import { writerGuide, spokenLength } from "../server/topic-narration.js";
 import { requestStyle } from "../server/styles.js";
 import { dims, normalize } from "../server/params.js";
-import { inspectScene, isBoardReel } from "../server/motion-lab/moments.js";
+import { inspectScene, isBoardReel } from "../server/board/inspect.js";
 import { styleAssets, styleAssetFile } from "../server/style-assets.js";
 import { STYLE_VOICES } from "../server/style-voices.js";
 import { voiceApi } from "../server/voiceapi.js";
@@ -55,7 +55,7 @@ test("Flat Science uses both skill templates, a Shorts script and a built-in ill
   assert.throws(() => validateFlatScience(scene.shots.slice(1), lines), /exactly 2/);
 });
 
-test("Immune response illustrations are available to the writer and survive the Motion Lab round trip", async () => {
+test("Immune response illustrations are available to the writer and survive the scene code round trip", async () => {
   const views = ["coated", "yshape", "binding", "tagged", "grip", "swallow", "digest", "fed"];
   const text = views.map((_, i) => `Look at stage ${i + 1}.`).join("\n\n");
   const out = await writeFlatScience({ theme, text }, {}, undefined, async (prompt) => {

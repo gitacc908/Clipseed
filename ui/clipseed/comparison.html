@@ -121,10 +121,10 @@
     </header>
     <main>
       <h1>Clipseed and ReelPilot feature comparison</h1>
-      <p>This historical comparison describes an earlier release. The current catalog and Motion Lab tools have changed.</p>
+      <p>This historical comparison describes an earlier release. The catalog and review tools have since changed.</p>
       <p>
         Compared the local ReelPilot working copy with Clipseed on 1 December 2026. The compact
-        creator, Full Studio, and Motion Lab are three entry points into the same Clipseed server.
+        creator and Full Studio share the same Clipseed server.
       </p>
       <p>
         <strong>No missing ReelPilot API routes or Full Studio controls were found.</strong>
@@ -183,7 +183,7 @@
             <tr>
               <th>ReelPilot capability</th>
               <th>Compact creator</th>
-              <th>Full Studio, Motion Lab, or API</th>
+              <th>Full Studio or API</th>
             </tr>
           </thead>
           <tbody>
@@ -204,15 +204,14 @@
               <td>Chalkboard Gym, Anime Explainer, Second Look</td>
               <td>Three style cards, cast, color accents, camera, and style-specific options</td>
               <td>
-                Full Studio has the style catalog and examples. Motion Lab has the movement library.
+                Full Studio has the style catalog and examples.
               </td>
             </tr>
             <tr>
               <td>Artwork production and review</td>
               <td>The render uses the Studio asset pipeline and reports its job state</td>
               <td>
-                Motion Lab has per-shot artwork, frozen references, revisions, comparisons, and
-                approvals.
+                Full Studio shows a contact sheet and warnings for a completed video.
               </td>
             </tr>
             <tr>
@@ -266,14 +265,6 @@
               </td>
             </tr>
             <tr>
-              <td>Motion Lab</td>
-              <td>Open an export or the current player frame</td>
-              <td>
-                Motion Lab has layer and movement editing, narration auditions, approved writer
-                rules, revision render/export, and artwork approval.
-              </td>
-            </tr>
-            <tr>
               <td>Accounts, app preferences, and maintenance</td>
               <td>
                 Writer connection status, English/Russian interface, appearance, and new drafts
@@ -322,16 +313,13 @@
       </p>
       <p>
         The source test suite passed 387 tests with nine optional checks skipped in its default run.
-        Five browser checks also passed when run separately, including the new compact test. The
-        Motion Lab check reopened a revision after a server restart, rendered it, and auditioned Gym
-        and Anime. Its temporary test cache was seeded with published-art observations from the
-        source checkout. TypeScript, dependency imports, video rendering and decoding, Blender GPU
+        Five browser checks also passed when run separately, including the new compact test.
+        TypeScript, dependency imports, video rendering and decoding, Blender GPU
         rendering, and Chatterbox CUDA also passed.
       </p>
       <p>
         The compact UI produced a Chalkboard Gym reel, a three-shot Second Look mystery, and an
-        Anime reel narrated by Mira. All three published MP4s played and had H.264 video, AAC audio,
-        and saved Motion Lab jobs. The writer selected the shots and artwork without manual
+        Anime reel narrated by Mira. All three published MP4s played and had H.264 video and AAC audio. The writer selected the shots and artwork without manual
         production changes. An earlier Anime curl draft failed artwork review when the count
         advanced too early. The final Anime test used another local server process so the preview
         stayed available.

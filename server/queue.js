@@ -116,7 +116,6 @@ export const view = (j) => ({
   log: j.log.slice(-60),
   error: j.error,
   videoUrl: j.videoUrl,
-  artworkIssue: j.artworkIssue?.reason,
   // The frame review's verdict on the published video: verified, flagged (objections) or unreviewed.
   review: j.review,
   theme: j.params?.theme,

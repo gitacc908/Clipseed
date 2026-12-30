@@ -44,4 +44,4 @@ Use the registered actors and props for all interactions. The kitchen player can
 
 Review the rehearsal poses at the size of a phone screen. A change of view should reveal evidence. Reserve the sideways move for a room with a camera track. Keep the start of a fall and the landing in the frame. Leave a listener time to react before the next sentence.
 
-Check the result in Motion Lab. Watch once with sound off to check the physical cause and effect. Then check the spoken cue against the first frame of each reveal. Check that the costume, prop shape and room match on both sides of each insert. Flag an illustration that needs another pass before planning more scenes around it.
+Open the finished video in Exports. Watch once with sound off to check the physical cause and effect. Then check the spoken cue against the first frame of each reveal. Check that the costume, prop shape and room match on both sides of each insert. Flag an illustration that needs another pass before planning more scenes around it.

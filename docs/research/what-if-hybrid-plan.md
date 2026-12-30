@@ -36,7 +36,7 @@ Three checks informed the choice.
 
 ## First proof · repair the last 157 frames
 
-Use [the saved pilot](../../renders/whatif_001.mp4#t=21.37) and [Motion Lab job my2twh7xb274](http://localhost:3210/motion-lab/?job=my2twh7xb274) as the baseline. Keep the original job intact. Reuse its narration and cut boundaries for a separate comparison. This isolates the visual changes before testing a fresh story through Studio.
+Use [the saved pilot](../../renders/whatif_001.mp4#t=21.37) and Studio job `my2twh7xb274` as the baseline. Keep the original job intact. Reuse its narration and cut boundaries for a separate comparison. This isolates the visual changes before testing a fresh story through Studio.
 
 The existing shot at 23.98 starts another lift during “set it back”. At 24.40 the wide case with a mountain sticker becomes a tall ribbed case in a new drawing. The fridge has also closed again. The writer currently has no lowering action, and it cannot carry the door's state into a new view.
 
@@ -86,7 +86,7 @@ After recording, resolve phrase and occurrence against the actual word times. Al
 
 **Integration details for the first build**
 
-- Preserve the existing `WhatIf` wrapper and literal `shots` array that Motion Lab reads. Put the version, place, events and views on each new passage. Unversioned passages keep their original `beats` behavior. Reject mixed versions within one job.
+- Preserve the existing `WhatIf` wrapper and literal `shots` array that Studio reads. Put the version, place, events and views on each new passage. Unversioned passages keep their original `beats` behavior. Reject mixed versions within one job.
 - Give each event an ID, subject, target, action, cue and completion condition. A camera view refers to an event and a registered angle. Repeating an angle cannot replay an event. An event can finish while it is off screen.
 - Compile the recorded timing once into compact tracks before rendering. The renderer samples a track by absolute frame number. Save the tracks and asset versions with the job. Avoid a mutable scene that depends on the order in which browser workers request frames.
 - In `server/multilingual.js`, preserve the sequence of event IDs, targets, views and assets. Remap each cue to its translated phrase and occurrence within the passage. Resolve it again after recording. Test repeated words and a language without whitespace between words.
@@ -116,16 +116,16 @@ The next two reusable places should form a connected route, for example a hallwa
 
 | Milestone | Work in Clipseed | How to accept it |
 |---|---|---|
-| 1. Preserve existing work | Version the board in `server/board/whatif.js`. Keep existing boards on their current renderer. Validate both writer output and direct submissions in `server/params.js`. | The original job still opens in Motion Lab. Tests reject impossible transitions and retain a raised case through a cutaway and a planning batch boundary. |
+| 1. Preserve existing work | Version the board in `server/board/whatif.js`. Keep existing boards on their current renderer. Validate both writer output and direct submissions in `server/params.js`. | The original video still plays and Studio can read its storyboard. Tests reject impossible transitions and retain a raised case through a cutaway and a planning batch boundary. |
 | 2. Prove the ending | Build the kitchen views and prop layers. Resolve the timed events after `server/pipeline/props.js` and before parallel frame rendering. Use `src/whatif` to project and composite the actor. | Pass the five-shot test above. Compare frame 576 rendered directly, after frame 575 and in a separate worker. At 720p, aim for at most two pixels of drift between a planted foot or gripping hand and its projected contact point. |
 | 3. Prove actual depth | Build one short sideways camera move past a foreground counter. Compare it with a fixed camera on the same performance. | Near and distant features move differently. A newly visible surface appears. Occlusion, shadows and hands stay aligned. Keep the fixed view if it tells the story better. |
-| 4. Prove a new story | Register a second connected location, a supporting actor and a prop handoff. Use Studio's regular topic, writer, narration, asset and render flow for a fresh 90-second story. | Studio selects the shots. Verify the published MP4 and Motion Lab job. Check setup and callback muted, then with narration and effects. Report any manual fixes. |
+| 4. Prove a new story | Register a second connected location, a supporting actor and a prop handoff. Use Studio's regular topic, writer, narration, asset and render flow for a fresh 90-second story. | Studio selects the shots. Verify the published MP4 and Studio render job. Check setup and callback muted, then with narration and effects. Report any manual fixes. |
 | 5. Prove scale | Try a second language, cancel and resume a render, then test an outline longer than six minutes before targeting 20 minutes. | Preserve object identity, cue meaning and coverage. Compare cold and warm render time, unique drawings, cache hits, disk use and cost per finished minute. Use those figures to budget the long episode. |
 
 ### Production safeguards
 
 - **Asset ownership.** Give rooms, actors and props stable IDs and versions. Key rendered assets by set, light, camera, prop state, resolution and renderer version. Snapshot the chosen versions into the job. Generate new set dressing through the existing art pipeline. Keep a recurring prop or character on its registered design.
-- **Preview and export.** Use the same timed data in Studio, parallel workers and the standalone preview. The current board view in Motion Lab plays the saved MP4. Add beat navigation there after timing is stable. Record missing assets, continuity errors and the exact frames to review.
+- **Preview and export.** Use the same timed data in Studio, parallel workers and the standalone preview. Review the saved MP4 in Exports. Record missing assets, continuity errors and the exact frames to review.
 - **Distribution.** The current Git release filter skips the three built-in `public/whatif` images. Include approved set assets and manifests in `scripts/release-files.mjs` and test a clean install. Keep generated libraries, temporary frame sequences and personal jobs out of releases.
 - **Long-form controls.** Keep the current target length and voice choices. Show cast, locations, missing actions and estimated new artwork before a long render. Offer a short preview of the hardest interaction. Keep lens settings and joint controls internal. Scheduling and short-form styles stay unchanged.
 

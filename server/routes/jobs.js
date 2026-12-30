@@ -1,6 +1,6 @@
 // Сборки и окно студии: настройки окна, прослушка голоса, запуск и ход сборки, история роликов, удаление,
 // инструкция для ИИ и сборка по запросу ИИ-агента (/api/update-code ждёт конца рендера).
-import { renderIndex } from "../motion-lab/moments.js";
+import { renderIndex } from "../render-history.js";
 import express from "express";
 import fs from "fs";
 import path from "path";
@@ -74,7 +74,7 @@ router.get("/api/options", (req, res) => {
     music: [...music, SCORE_TRACK],
     defaultMusicByTheme: DEFAULT_MUSIC_BY_THEME,
     // the music level each style starts at, in percent (a GainScan beat reel's soundtrack is loud)
-    defaultMusicLevelByTheme: Object.fromEntries([...GAINSCAN_LOOKS.map(({ id }) => id), "kutzergast", "atlastoons", "tinycinema", "toontales"].map((id) => [id, defaultMusicLevel(id)])),
+    defaultMusicLevelByTheme: Object.fromEntries([...GAINSCAN_LOOKS.map(({ id }) => id), "kutzergast", "atlastoons", "tinycinema", "toontales", "lifearc"].map((id) => [id, defaultMusicLevel(id)])),
     themes: stylesByWeeklyUse(process.env.STUDIO_METRICS || path.join(RENDERS, ".metrics")),
     privateNiches: niches,
     workoutExercises: !DEMO && niches.includes("fitness") ? workoutCatalog().map(({id, title, equipment}) => ({id, title, equipment})) : [],
@@ -173,13 +173,13 @@ router.post("/api/jobs/:id/cancel", (req, res) => {
 });
 
 router.get("/api/history", (req, res) => {
-  const lab = DEMO ? new Map() : renderIndex();
+  const exportsByName = DEMO ? new Map() : renderIndex();
   const list = fs
     .readdirSync(RENDERS)
     .filter((f) => f.endsWith(".mp4"))
     .map((f) => {
       const st = fs.statSync(path.join(RENDERS, f));
-      return { ...lab.get(f), name: f, url: `/renders/${f}`, size: st.size, time: st.mtimeMs };
+      return { ...exportsByName.get(f), name: f, url: `/renders/${f}`, size: st.size, time: st.mtimeMs };
     })
     .sort((a, b) => b.time - a.time)
     .slice(0, 15);

@@ -32,7 +32,7 @@ export const RENDERER = process.env.RENDERER === "remotion" ? "remotion" : "pult
 export const PULT_CHROME_BUILD = "157.0.8080.0";
 export const MAX_SECONDS = 600; // максимум длительности одного видео
 // Long-form styles may run longer (Chronicle: up to 20 minutes for YouTube).
-export const MAX_SECONDS_BY_THEME = { flatscience: 60, whatif: 1800, ifyou: 1800, toontales: 1200, chronicle: 1200, ...Object.fromEntries(GAINSCAN_LOOKS.map(({ id }) => [id, 90])) };
+export const MAX_SECONDS_BY_THEME = { flatscience: 60, whatif: 1800, ifyou: 1800, toontales: 1200, lifearc: 1200, chronicle: 1200, ...Object.fromEntries(GAINSCAN_LOOKS.map(({ id }) => [id, 90])) };
 export const maxSeconds = (theme) => MAX_SECONDS_BY_THEME[theme] ?? MAX_SECONDS;
 export const MAX_RENDER_MIN = 90; // таймаут рендера
 // How many productions (AI writing, batches, language editions) may run at once. Renders still take turns in the render
@@ -92,7 +92,7 @@ function gainscanTrack(id, character) {
 }
 // Not a file: the render composes a score for the video's own cuts (server/score.mjs).
 export const SCORE_TRACK = "Original score (made for each video)";
-export const DEFAULT_MUSIC_BY_THEME = { atlastoons: SCORE_TRACK, tinycinema: SCORE_TRACK, flatscience: SCORE_TRACK, kutzergast: SCORE_TRACK, toontales: SCORE_TRACK, chronicle: "Chronicle - storybook journey.mp3", ifyou: "Chronicle - storybook journey.mp3", ...Object.fromEntries(GAINSCAN_LOOKS.map(({ id, character }) => [id, gainscanTrack(id, character)])) };
+export const DEFAULT_MUSIC_BY_THEME = { atlastoons: SCORE_TRACK, tinycinema: SCORE_TRACK, flatscience: SCORE_TRACK, kutzergast: SCORE_TRACK, toontales: SCORE_TRACK, lifearc: SCORE_TRACK, chronicle: "Chronicle - storybook journey.mp3", ifyou: "Chronicle - storybook journey.mp3", ...Object.fromEntries(GAINSCAN_LOOKS.map(({ id, character }) => [id, gainscanTrack(id, character)])) };
 export const JOBS = outDir("STUDIO_JOBS", ".jobs");
 export const PREVIEW = path.join(JOBS, "preview");
 fs.mkdirSync(PREVIEW, { recursive: true });

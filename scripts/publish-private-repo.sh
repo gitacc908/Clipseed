@@ -24,7 +24,7 @@ if git remote | grep -Fxq origin; then
 fi
 
 git add -- .
-if [[ -n "$(git ls-files -- renders .jobs .motion-lab/moments .motion-lab/references)" ]]; then
+if [[ -n "$(git ls-files -- renders .jobs .motion-lab)" ]]; then
   echo "Stored render or job files are tracked. Review the index before publishing." >&2
   exit 1
 fi

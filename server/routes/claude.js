@@ -83,7 +83,7 @@ router.post("/api/claude/logout", async (req, res) => {
 router.post("/api/claude/write", (req, res) => {
   try {
     const b = req.body || {};
-    res.json(writeView(startWrite({ theme: b.theme, niche: b.niche, fromTopic: b.fromTopic, rate: b.rate, durationMode: b.durationMode, durationSeconds: b.durationSeconds, sourceLanguage: b.sourceLanguage, text: b.text, voiceMode: b.voiceMode, lumeanTemplate: b.lumeanTemplate, format: b.format, idea: b.idea, plot: b.plot, plotMode: b.plotMode, langNative: b.langNative, langTarget: b.langTarget })));
+    res.json(writeView(startWrite({ theme: b.theme, niche: b.niche, fromTopic: b.fromTopic, rate: b.rate, durationMode: b.durationMode, durationSeconds: b.durationSeconds, sourceLanguage: b.sourceLanguage, text: b.text, voiceMode: b.voiceMode, voiceAudio: b.voiceAudio, voiceTiming: b.voiceTiming, chatterboxLanguage: b.chatterboxLanguage, lumeanTemplate: b.lumeanTemplate, format: b.format, idea: b.idea, lifeDirection: b.lifeDirection, plot: b.plot, plotMode: b.plotMode, langNative: b.langNative, langTarget: b.langTarget })));
   } catch (e) { fail(res, e, e.status || 400); }
 });
 

@@ -60,8 +60,12 @@ export function compositionViews(task) {
   if (task.artworkPreview?.url) views.push({ ...task.artworkPreview, label: 'Storyboard artwork' });
   const theme = context.theme || task.previewTheme;
   const line = task.previewLine || context.text || '';
-  const coach = { gymmotion: 'gymmotion/dex/point.webp', gymcomic: 'gymcomic/goro/crossed.webp', stickstory: 'stickstory/tally/hero.webp', gainscan: 'gainscan/scan/sheet.png', gainscan2: 'gainscan/poppy/sheet.png', gainscan3: 'gainscan/aiko/sheet.png', gainscan6: 'gainscan/maya/sheet.png', gainscan7: 'gainscan/bruno/sheet.png' }[theme];
-  if (coach) views.push({ url: '/motion-lab/public/' + coach, line, label: 'Character reference' });
+  const coach = {
+    gymmotion: 'dex/point', gymcomic: 'goro/crossed', stickstory: 'tally/hero',
+    gainscan: 'character/sheet', gainscan2: 'character/sheet', gainscan3: 'character/sheet',
+    gainscan6: 'character/sheet', gainscan7: 'character/sheet',
+  }[theme];
+  if (coach) views.push({ url: '/api/style-assets/' + theme + '/file/' + coach + '/image', line, label: 'Character reference' });
   if (theme) views.push({ url: '/examples/' + encodeURIComponent(theme) + '.jpg', line, label: 'Style reference' });
   views.push({ line, label: 'Awaiting scene artwork' });
   return views;

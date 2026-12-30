@@ -6,10 +6,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { JOBS } from "../server/config.js";
-import { inspectScene } from "../server/motion-lab/moments.js";
+import { inspectScene } from "../server/board/inspect.js";
 import { estimates } from "../server/board/whatif-ensemble.js";
 import { splitText } from "../server/pipeline/segments.js";
-import { renderRehearsal } from "../server/motion-lab/whatif-rehearsal.js";
+import { renderRehearsal } from "../server/pipeline/whatif-rehearsal.js";
 
 const args = process.argv.slice(2);
 const audible = args[0] === "--sound";
@@ -42,7 +42,6 @@ try {
       props,
       spans,
       audible,
-      keep: true,
       report: console.log,
     }),
   );

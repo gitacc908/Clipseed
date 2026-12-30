@@ -31,7 +31,7 @@ import { actor, performanceAt } from "../src/whatif/ensemble/sampler.ts";
 import { dialogue } from "../server/whatif-voice.js";
 import { musicDips } from "../server/whatif-sound.js";
 import { whatIfCode } from "../server/board/whatif.js";
-import { inspectScene } from "../server/motion-lab/moments.js";
+import { inspectScene } from "../server/board/inspect.js";
 import { whatIfAssets } from "../server/whatif-art.js";
 import { releaseFile } from "../scripts/release-files.mjs";
 

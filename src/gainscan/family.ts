@@ -1,4 +1,4 @@
-// The GainScan family's style IDs and names in the renderer and Motion Lab (the catalog is server/gainscan-looks.js).
+// The GainScan family's style IDs and names in the renderer (the catalog is server/gainscan-looks.js).
 export const GAINSCAN_TITLES: Record<string, string> = {
   gainscan: "GainScan Variation 0",
   gainscan2: "GainScan Variation 2 · Clay Home Gym",

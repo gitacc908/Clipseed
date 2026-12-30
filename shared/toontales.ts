@@ -3,13 +3,17 @@
 import type { Segment } from "../src/types";
 import { cueTime, type Cue } from "./whatif.ts";
 
+export function repeatable(spec?: {kit?: string; parts?: unknown}) {
+  return !!spec?.kit && !spec.parts && ["soup", "plate", "cup", "bottle", "apple", "bread", "coin"].includes(spec.kit);
+}
+
 export const HOLD = 2.6; // seconds the last picture stays after the voice ends
 export const MOODS = ["happy", "laugh", "shout", "angry", "sly", "flat", "shock", "scared", "sad", "think", "proud", "soft", "grit", "sleepy"] as const;
 export const SPECIES = ["person", "fox", "rabbit", "bear", "mouse", "pig", "frog", "cat", "dog", "robot", "ghost", "alien", "bird"] as const;
 export const PETS = ["pet_dog", "pet_cat"] as const;
 export const HAIR = ["none", "short", "curly", "long", "bob", "bun", "tail", "braids", "spiky", "fringe", "sides", "mohawk"] as const;
-export const HATS = ["none", "cap", "beanie", "flatcap", "chef", "straw", "tophat", "hardhat", "crown", "hood", "headscarf", "helmet", "uniform", "party", "wizard"] as const;
-export const TOPS = ["shirt", "sweater", "jacket", "coat", "vest", "dress", "overalls", "stripes", "uniform", "robe", "tracksuit"] as const;
+export const HATS = ["none", "cap", "badge_cap", "headband", "beanie", "flatcap", "chef", "straw", "tophat", "hardhat", "crown", "hood", "headscarf", "helmet", "uniform", "party", "wizard"] as const;
+export const TOPS = ["shirt", "sweater", "hoodie", "jacket", "coat", "vest", "dress", "overalls", "stripes", "uniform", "robe", "tracksuit"] as const;
 export const EXTRAS = ["glasses", "sunglasses", "beard", "mustache", "earrings", "scarf", "apron", "bow", "tie", "backpack", "whistle", "cape", "medal", "badge", "freckles", "blush", "eyepatch", "gloves"] as const;
 /** Everything an actor can do. "to" is a person, a place in the set, a door or a prop; "what" is a prop. */
 export const ACTIONS = {
@@ -36,18 +40,21 @@ export const TIMES = ["morning", "day", "evening", "night"] as const;
 export const WEATHER = ["rain", "snow", "leaves", "fog"] as const;
 
 /** The names of the prop and furniture kits (src/toontales/things.js). */
-export const ITEM_NAMES = "coins coin letter paper map sign book notebook photo key cup paper_cup glass bottle plate soup bread cake sandwich apple egg ice_cream fish carrot flower bouquet plant leaf stone gem shell feather phone camera radio clock watch lantern flashlight box gift suitcase bag bucket basket trophy medal mask umbrella broom hammer wrench shovel brush pencil spoon pan wand sword ball football balloon teddy doll toy_car boat kite guitar drum trumpet money ring hat shoe scarf blanket pillow candle magnifier telescope net rope button paint ticket jar".split(" ");
-export const PIECE_NAMES = "table round_table chair stool armchair sofa bed counter kitchen stove fridge shelf wall_shelf wardrobe desk school_desk computer blackboard locker tv lamp desk_lamp plant rug picture poster clock_wall fireplace piano stall crate barrel bench workbench boxes hospital_bed door_frame curtain tree pine bush flowers rock log streetlamp fence mailbox bin car bus bike fountain house building goal tent campfire pond rowboat snowman signpost swing well bookcase podium microphone rocket".split(" ");
+export const ITEM_NAMES = "coins coin letter paper map sign flag book notebook photo key cup paper_cup glass bottle plate soup bread cake sandwich apple egg ice_cream fish carrot flower bouquet plant leaf stone gem shell feather phone camera radio clock watch lantern flashlight box gift suitcase bag bucket basket trophy medal mask umbrella broom hammer wrench shovel brush toothbrush pencil spoon pan wand sword ball football balloon teddy doll toy_car boat kite guitar drum trumpet money ring hat shoe scarf blanket pillow candle magnifier telescope net rope button paint ticket jar".split(" ");
+export const PIECE_NAMES = "table round_table chair stool armchair sofa bed counter kitchen stove fridge shelf wall_shelf wardrobe desk school_desk computer blackboard locker tv lamp desk_lamp plant rug picture poster clock_wall fireplace piano stall crate barrel bench workbench boxes hospital_bed door_frame curtain tree pine bush flowers rock log streetlamp fence mailbox bin car bus bike fountain house building goal finish_line time_bank suspended_rain escalator floating_bed tent campfire pond rowboat snowman signpost swing well bookcase podium microphone rocket".split(" ");
 export const GOODS = ["books", "jars", "bottles", "food", "bread", "tools", "toys", "clocks", "clothes", "flowers", "shoes"] as const;
 
 export type ToonCue = Cue & { id: string };
-export type ToonView = { on: string; size: (typeof SIZES)[number]; of: string[]; angle?: string; move?: string; enter?: string; light?: string; fix?: number; closer?: number };
+export type LifeGraphic = { kind: "name" | "count" | "quote" | "question"; text: string; sub?: string; who?: string; from?: number; to?: number };
+export type ToonView = { graphic?: LifeGraphic; study?: boolean; silhouette?: boolean; on: string; size: (typeof SIZES)[number]; of: string[]; angle?: string; move?: string; enter?: string; light?: string; fix?: number; closer?: number };
 export type ToonAct = { on: string; after?: number; who: string; do: string; to?: string; what?: string; mood?: string };
 export type ToonShot = {
-  title: string; story: string; set: string; cues: ToonCue[]; views: ToonView[]; acts: ToonAct[];
+  poses?: {who: string; on: string; after: number; hold: number; R?: number[]; L?: number[]; look?: number[]; lean?: number; tilt?: number; turn?: number; nod?: number; twist?: number; crouch?: number; curlR?: number; curlL?: number; open?: number}[];
+  effects?: {what: string; on: string; duration: number; work?: number; change?: number; rise?: number; angle?: number[]; power?: number; color?: string; burn?: number; flame?: number; slope?: number; spill?: number; surface?: string; roll?: number; sink?: number; slide?: number; lose?: string; recover?: string; foot?: "L" | "R"; touch?: string; to?: "L" | "R" | "chin"}[];
+  keepViews?: boolean; reset?: boolean; displayLine?: string; chapter?: string; title: string; story: string; set: string; cues: ToonCue[]; views: ToonView[]; acts: ToonAct[];
   /** Where each character is when this shot begins. Characters already in the scene may be left out. */
   cast?: { who: string; at: string; face?: string; mood?: string; holds?: string; pose?: string }[];
-  props?: { what: string; at: string }[];
+  props?: { what: string; at: string; platform?: number; copies?: number; hang?: string }[];
   /** Who says each quoted passage of the paragraph, in order. */
   says: string[];
   /** Seconds without voice after the paragraph. */
@@ -55,7 +62,45 @@ export type ToonShot = {
   look?: string; score?: string; hush?: string; gag?: boolean; time?: string; weather?: string;
   film?: ToonFilm;
 };
-export type ToonFilm = { title: string; cast: Record<string, any>; sets: Record<string, any>; props: Record<string, any>; motif?: string };
+export type ToonFilm = { life?: 1; lifeDirection?: string; title: string; cast: Record<string, any>; sets: Record<string, any>; props: Record<string, any>; motif?: string };
+
+/** An illustration reuses geometry, including later resculpts. It never
+ * places a second copy of the physical model on set. */
+export function illustration(film: ToonFilm, id: string, shots: ToonShot[]): string | undefined {
+  const page = film.props[id];
+  if (!film.life || !page || page.parts || !["map", "paper"].includes(page.kit)) return;
+  if (page.illustration && film.props[page.illustration]?.parts) return page.illustration;
+  if (page.kit !== "map") return;
+  // Older boards described the drawing in the beat or named the map
+  // after the object. Use a single unambiguous landmark in that case.
+  const models = Object.keys(film.props).filter((p) => p.length > 2 && film.props[p].parts);
+  const name = models.find((p) => id.toLowerCase().includes(p.toLowerCase()));
+  if (name) return name;
+  const sketch = shots.flatMap((s) => (s.story || "").toLowerCase().split(/[.!?]/))
+    .filter((s) => /\bdrawn\b|\bdrawing\b|\billustrated\b|\bon it\b|\bchildish\b/.test(s));
+  const found = models.filter((p) => sketch.some((s) => s.split(/[^a-z0-9_]+/).includes(p.toLowerCase())));
+  return found.length === 1 ? found[0] : undefined;
+}
+
+/** The director and the cache must agree on every actor and object in
+ * a continuous performance, including an installation with no lines. */
+export function sceneObjects(film: ToonFilm, shots: ToonShot[]) {
+  const ids = new Set<string>(), itemIds = new Set<string>();
+  for (const shot of shots) {
+    for (const c of shot.cast ?? []) ids.add(c.who);
+    for (const a of shot.acts) {
+      ids.add(a.who);
+      if (a.to && film.cast[a.to]) ids.add(a.to);
+    }
+    for (const p of shot.props ?? []) itemIds.add(p.what);
+    for (const c of shot.cast ?? []) if (c.holds) itemIds.add(c.holds);
+    for (const a of shot.acts) if (a.what && film.props?.[a.what]) itemIds.add(a.what);
+    for (const v of shot.views) for (const id of v.of ?? []) if (film.props?.[id]) itemIds.add(id);
+  }
+  const installed = film.life ? film.sets[shots[0].set]?.install : undefined;
+  for (const p of installed ?? []) itemIds.add(p.what);
+  return { ids, itemIds, installed };
+}
 
 const QUOTE = /[“„«「『][^”“»」』]*[”“»」』]|"[^"]*"/g;
 /** A paragraph as the turns that are spoken: narration, and the quoted passages that belong to characters. */
@@ -77,9 +122,9 @@ export function timeToon(shots: ToonShot[], segments: Segment[], duration?: numb
   });
 }
 /** Consecutive shots in one place at one time are one scene: people and props stay where they are between its shots. */
-export function scenesOf(shots: { set: string; look?: string; time?: string }[]) {
+export function scenesOf(shots: { set: string; look?: string; time?: string; reset?: boolean }[]) {
   const out: number[][] = [];
-  shots.forEach((s, i) => { const p = shots[i - 1]; if (p && p.set === s.set && (p.look ?? "") === (s.look ?? "") && (p.time ?? "") === (s.time ?? "")) out[out.length - 1].push(i); else out.push([i]); });
+  shots.forEach((s, i) => { const p = shots[i - 1]; if (p && !s.reset && p.set === s.set && (p.look ?? "") === (s.look ?? "") && (p.time ?? "") === (s.time ?? "")) out[out.length - 1].push(i); else out.push([i]); });
   return out;
 }
 const plain = (w: string) => w.toLowerCase().normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "");

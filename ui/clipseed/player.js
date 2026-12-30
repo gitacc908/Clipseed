@@ -38,9 +38,6 @@ function setVideo(url, poster, label, time = 0) {
   byId('previewRatio').textContent = '';
   syncLatestCut();
   byId('monitor').style.setProperty('--video-ratio', 9 / 16);
-  byId('playerLab').hidden = !selected?.jobId;
-  if (selected?.jobId)
-    byId('playerLab').href = '/motion-lab/?job=' + encodeURIComponent(selected.jobId);
   byId('movieDownload').hidden = !selected;
   if (selected) byId('movieDownload').href = selected.url;
   playback();
@@ -136,14 +133,6 @@ function exportCard(row) {
   a.setAttribute('aria-label', a.title);
   a.append(icon('download'));
   el.append(button, a);
-  if (row.jobId) {
-    const lab = document.createElement('a');
-    lab.href = '/motion-lab/?job=' + encodeURIComponent(row.jobId);
-    lab.title = 'Open ' + row.name + ' in Motion Lab';
-    lab.setAttribute('aria-label', lab.title);
-    lab.append(icon('upRight'));
-    el.append(lab);
-  }
   return el;
 }
 export async function loadExports() {
@@ -179,11 +168,6 @@ video.addEventListener('loadedmetadata', () => {
     byId('previewRatio').textContent = aspect ? aspect.join(':') : '';
   }
 });
-byId('playerLab').onclick = () => {
-  if (selected?.jobId)
-    byId('playerLab').href =
-      '/motion-lab/?' + new URLSearchParams({ job: selected.jobId, t: String(video.currentTime) });
-};
 byId('play').onclick = async () => {
   try {
     if (video.paused) await video.play();

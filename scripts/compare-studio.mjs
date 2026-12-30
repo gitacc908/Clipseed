@@ -12,7 +12,16 @@ if (process.argv[2] === '--registered') {
   const folder = process.cwd(),
     require = createRequire(path.join(folder, 'package.json'));
   let app;
-  require('express').application.listen = function () {
+  const { application } = require('express');
+  const { use } = application;
+  const mounts = new Map();
+  application.use = function (prefix, ...handlers) {
+    if (typeof prefix === 'string') {
+      for (const handler of handlers) if (handler.stack) mounts.set(handler, prefix);
+    }
+    return use.call(this, prefix, ...handlers);
+  };
+  application.listen = function () {
     app = this;
     return {
       on() {
@@ -22,16 +31,16 @@ if (process.argv[2] === '--registered') {
   };
   await import(pathToFileURL(path.join(folder, 'server.js')).href);
   const routes = [];
-  function walk(layers) {
+  function walk(layers, prefix = '') {
     for (const layer of layers) {
       if (layer.route) {
         for (const p of [layer.route.path].flat())
           for (const method of Object.keys(layer.route.methods))
-            routes.push(method.toUpperCase() + ' ' + p);
+            routes.push(method.toUpperCase() + ' ' + prefix + p);
       } else if (layer.handle.stack) {
-        if (!layer.regexp.fast_slash)
-          throw new Error('Inspect the new router prefix ' + layer.regexp);
-        walk(layer.handle.stack);
+        const mount = layer.regexp.fast_slash ? '' : mounts.get(layer.handle);
+        if (mount === undefined) throw new Error('Inspect the new router prefix ' + layer.regexp);
+        walk(layer.handle.stack, prefix + mount);
       }
     }
   }
@@ -103,22 +112,9 @@ async function snapshot(url) {
         ].join(' '),
       );
       const steps = [...document.querySelectorAll('section[data-step]')].map((e) => e.dataset.step);
-      const [options, library] = await Promise.all(
-        ['/api/options', '/motion-lab/library.json'].map(async (p) => {
-          const r = await fetch(p);
-          if (!r.ok) throw Error(p + ' returned ' + r.status);
-          return r.json();
-        }),
-      );
-      return {
-        elements,
-        controls,
-        steps,
-        options,
-        gym: library.gym,
-        characters: library.characters,
-        rules: library.rules,
-      };
+      const response = await fetch('/api/options');
+      if (!response.ok) throw Error('/api/options returned ' + response.status);
+      return { elements, controls, steps, options: await response.json() };
     });
   } finally {
     await page.close();
@@ -132,34 +128,10 @@ try {
   compare('Full Studio element IDs and types', a.elements, b.elements);
   compare('Full Studio controls', a.controls, b.controls);
   compare('Workflow sections', a.steps, b.steps);
-  for (const character of a.characters) {
-    const current = b.characters.find((c) => c.id === character.id);
-    const { moves, ...base } = character;
-    const { moves: currentMoves, ...currentBase } = current || {};
-    if (!isDeepStrictEqual(base, currentBase)) {
-      console.log(character.id + ' character definition differs');
-      gaps++;
-    }
-    const mismatches = Object.keys(moves).filter(
-      (id) => !isDeepStrictEqual(moves[id], currentMoves?.[id]),
-    );
-    gaps += mismatches.length;
-    console.log(
-      character.id +
-        ' published movements — ' +
-        (Object.keys(moves).length - mismatches.length) +
-        '/' +
-        Object.keys(moves).length +
-        ' matched',
-    );
-    for (const id of mismatches) console.log('  Missing or changed ' + id);
-  }
-  for (const k of ['options', 'gym', 'rules']) {
-    if (isDeepStrictEqual(a[k], b[k])) console.log(k + ' catalog matches');
-    else {
-      console.log(k + ' catalog differs');
-      gaps++;
-    }
+  if (isDeepStrictEqual(a.options, b.options)) console.log('options catalog matches');
+  else {
+    console.log('options catalog differs');
+    gaps++;
   }
 } finally {
   await browser.close();

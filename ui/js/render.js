@@ -1,14 +1,5 @@
 // Окно студии — шаг «Сборка»: сборка, видео, замечания, история; очистка шага 4.
 // ── шаг 4: рендер ──
-function motionMoment(jobId, theme) {
-  const button = $("openMotionMoment");
-  button.classList.toggle("hidden", !jobId || !visibleCards.some(card => card.id === theme) || isDemo());
-  button.onclick = () => {
-    const video = $("video");
-    video.pause();
-    location.assign("/motion-lab/?" + new URLSearchParams({ job:jobId, t:String(video.currentTime) }));
-  };
-}
 function showComposition(j) {
   const active = j?.status === "running";
   const count = $("frameCount");
@@ -50,13 +41,10 @@ function showJob(j) {
   pre.classList.toggle("err", j.status === "error");
   pre.scrollTop = pre.scrollHeight;
   lastLog = lines.join("\n");
-  $("artworkIssue").classList.toggle("hidden", !j.artworkIssue || isDemo());
-  if(j.artworkIssue) $("artworkIssue").href="/motion-lab/?review="+encodeURIComponent(j.id);
   $("copyLogBtn").classList.toggle("hidden", j.status !== "error");
   $("claudeFixErrBtn").classList.toggle("hidden", j.status !== "error");
   if (j.status === "done" && j.videoUrl) {
     pre.classList.add("hidden");
-    motionMoment(j.id || j.jobId, j.theme || j.style);
     $("video").src = j.videoUrl + "?t=" + Date.now();
     $("video").classList.remove("hidden");
     $("download").href = j.videoUrl;
@@ -72,7 +60,9 @@ function showJob(j) {
     $("warnings").innerHTML = "";
     // The frame review flags a published video instead of failing it: its objections lead the list, as text only.
     const review = j.review || {};
-    const flags = review.status === "flagged" ? (review.issues || []).map((r) => "🚩 Frame review" + (r.passage ? " · passage " + r.passage : r.view ? " · " + r.view : "") + ": " + r.reason)
+    // History retains the review summary after the live job has expired.
+    const issues = review.issues?.length ? review.issues : [{ reason: review.reason || "Check this video before posting." }];
+    const flags = review.status === "flagged" ? issues.map((r) => "🚩 Frame review" + (r.passage ? " · passage " + r.passage : r.view ? " · " + r.view : "") + ": " + r.reason)
       : review.status === "unreviewed" ? ["⚠ Frame review did not run: " + (review.reason || "")] : [];
     for (const w of [...flags, ...warns]) { const li = document.createElement("li"); li.textContent = w; $("warnings").appendChild(li); }
     if (!warns.length && !flags.length) $("warnings").innerHTML = '<li class="ok">Автопроверка замечаний не нашла — посмотрите контактный лист глазами.</li>';
@@ -118,7 +108,7 @@ function watchJob(id) {
   showComposition(null);
   showMetrics("jobMetrics", null);
   $("renderBtn").disabled = true;
-  for (const el of ["video", "openMotionMoment", "download", "sources", "feedback", "shotsBox", "copyLogBtn"]) $(el).classList.add("hidden");
+  for (const el of ["video", "download", "sources", "feedback", "shotsBox", "copyLogBtn"]) $(el).classList.add("hidden");
   $("fill").style.width = "0";
   $("log").classList.remove("err");
   currentJob = id;
@@ -167,7 +157,7 @@ async function loadHistory() {
   try {
     const list = await api("/api/history");
     $("history").innerHTML = "";
-    if (!list.length) { $("history").innerHTML = '<span class="empty">Пока пусто</span>'; return; }
+    if (!list.length) $("history").innerHTML = '<span class="empty">Пока пусто</span>';
     for (const it of list) {
       const d = document.createElement("div");
       const a = document.createElement("a");
@@ -184,7 +174,7 @@ async function loadHistory() {
         open.textContent = "Open reel";
         open.onclick = () => {
           currentJob = it.jobId;
-          showJob({id:it.jobId,theme:it.style,status:"done",stage:it.name,progress:100,log:[],warnings:[],videoUrl:it.url});
+          showJob({id:it.jobId,theme:it.style,review:it.review,status:"done",stage:it.name,progress:100,log:[],warnings:[],videoUrl:it.url});
           $("video").scrollIntoView({block:"center"});
         };
         s.appendChild(open);
@@ -192,13 +182,14 @@ async function loadHistory() {
       s.appendChild(add);
       d.append(a, s); $("history").appendChild(d);
     }
-  } catch {}
+    return list;
+  } catch { return []; }
 }
 // шаг 4: убрать результат с экрана; если видео собрано — удалить его и с диска (в Корзину), спросив прямо в шаге
 const clearResult = () => {
   showComposition(null);
   showMetrics("jobMetrics", null);
-  for (const id of ["video", "openMotionMoment", "download", "sources", "feedback", "shotsBox", "copyLogBtn", "log"]) $(id).classList.add("hidden");
+  for (const id of ["video", "download", "sources", "feedback", "shotsBox", "copyLogBtn", "log"]) $(id).classList.add("hidden");
   $("video").pause(); $("video").removeAttribute("src");
   $("log").textContent = ""; $("warnings").innerHTML = "";
   $("stage").textContent = "Ожидание"; $("pct").textContent = ""; $("timing").textContent = ""; $("fill").style.width = "0";

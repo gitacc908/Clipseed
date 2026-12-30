@@ -20,10 +20,10 @@ test("Studio lists styles by renders started in the last week", () => {
   fs.rmSync(dir, { recursive: true });
 });
 
-test("retired styles have no writer, assets, previews or Motion Lab entry", async () => {
+test("retired styles have no writer, assets, previews or storyboard entry", async () => {
   const { requestStyle } = await import("../server/styles.js");
   const { styleAssets } = await import("../server/style-assets.js");
-  const { isBoardReel } = await import("../server/motion-lab/moments.js");
+  const { isBoardReel } = await import("../server/board/inspect.js");
   const { STYLE_VOICES } = await import("../server/style-voices.js");
   assert.equal(requestStyle().id, "gymmotion");
   for (const id of ["chalkgym", "anime", "secondlook"]) {

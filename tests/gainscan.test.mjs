@@ -9,7 +9,7 @@ import { fillWorkflow, videoModel, videoProvider, videoStatus } from "../server/
 import { NEEDS } from "../server/requirements.js";
 import { STYLES } from "../server/styles.js";
 import os from "node:os";
-import { inspectScene } from "../server/motion-lab/moments.js";
+import { inspectScene } from "../server/board/inspect.js";
 import { lintScene } from "../server/lint.js";
 import { requestStyle } from "../server/styles.js";
 
@@ -177,6 +177,7 @@ test("every public style declares what it needs on this machine", () => {
   // These draw every picture in code, so they need only the writer and a narrator, which styleRequirements adds itself.
   const drawnInCode = ["atlastoons", "tinycinema", "kutzergast", "flatscience", "toontales"];
   for (const style of STYLES) assert.ok(NEEDS[style.id] && (drawnInCode.includes(style.id) || Object.keys(NEEDS[style.id]).length), style.id);
+  assert.deepEqual(Object.keys(NEEDS.lifearc), ["codex"]);
   assert.deepEqual(Object.keys(NEEDS.gainscan), ["codex", "video"]);
 });
 

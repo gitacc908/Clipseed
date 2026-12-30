@@ -9,6 +9,19 @@ export function jobDir(id) {
   if (!/^[a-z0-9_-]{1,80}$/i.test(String(id))) throw new Error("Некорректный номер задачи");
   return path.resolve(JOBS, String(id));
 }
+// Only read regular files in the expected workspace. A saved job may not redirect reads via symlinks.
+export function checkedFile(root, relative) {
+  if (!relative || relative.split(/[\\/]/).some(s=>!s || s==="." || s==="..")) throw Error("Invalid file path.");
+  const file=path.join(root,relative);
+  if (fs.realpathSync(file)!==path.join(fs.realpathSync(root),relative) || !fs.statSync(file).isFile()) throw Error("Missing local file.");
+  return file;
+}
+export function workspaceRoot(id) {
+  if (typeof id !== "string") throw Error("Invalid job ID.");
+  const dir=jobDir(id);
+  if (fs.realpathSync(dir)!==path.join(fs.realpathSync(JOBS),id)) throw Error("Missing job workspace.");
+  return dir;
+}
 export function createWorkspace(id) {
   const dir = jobDir(id);
   fs.mkdirSync(JOBS, { recursive: true });
@@ -35,7 +48,7 @@ export function preparePublic(dir, voicePath, musicPath, coachStyle) {
     for (const item of fs.readdirSync(source, { withFileTypes: true })) {
       if (item.name.startsWith(".") || (source === PUBLIC && /^(voiceover\.mp3|music\.)/i.test(item.name))) continue;
       // The standalone Studio preview holds its own copy. Each render snapshots its selected story art.
-      if (source === PUBLIC && ["stickstory","chronicle","whatif","whatif-preview.json","ifyou","gainscan"].includes(item.name)) continue;
+      if (source === PUBLIC && ["stickstory","chronicle","whatif","whatif-preview.json","ifyou","lifearc","gainscan"].includes(item.name)) continue;
       // Gym Motion and Gym Comic coach art goes only to renders of its own style.
       if (source === PUBLIC && ["gymmotion", "gymcomic"].includes(item.name) && item.name !== coachStyle) continue;
       const a = path.join(source, item.name), b = path.join(dest, item.name);
@@ -71,6 +84,8 @@ export function syncStudioPreview(ctx) {
   } else {
     fs.rmSync(whatIfPreview, {force:true});
   }
+  for (const id of ctx.P?.toonTales?.plates ?? [])
+    atomicCopy(path.join(ctx.publicDir, "lifearc", id + ".webp"), path.join(root, "public", "lifearc", id + ".webp"));
   for (const id of ctx.P?.ifYou?.plates ?? [])
     atomicCopy(path.join(ctx.publicDir, "ifyou", id + ".webp"), path.join(root, "public", "ifyou", id + ".webp"));
   if (ctx.sceneFile) atomicCopy(ctx.sceneFile, path.join(root, "agent-workspace", "Scene.tsx"));

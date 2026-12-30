@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { HERO, ifYouCode, maxViews, minViews, readProps, parseCasting, readShot, settleSpeech, validateIfYou, writeIfYou } from "../server/board/ifyou.js";
-import { inspectScene, isBoardReel } from "../server/motion-lab/moments.js";
+import { inspectScene, isBoardReel } from "../server/board/inspect.js";
 import { spokenLength, writerGuide } from "../server/topic-narration.js";
 import { normalize } from "../server/params.js";
 import { parseVoiceTranslation } from "../server/multilingual.js";
@@ -87,7 +87,7 @@ test("casting keeps our hero, caps painted places and reports bad references", (
   assert.deepEqual(Object.keys(sheet.scenes), ["pier"]);
   assert.throws(() => parseCasting({ ...good, passages: [{ place: "moonbase" }] }, [line]), /not in places/);
 });
-test("the board renders through the normal path, opens in Motion Lab and survives translation", () => {
+test("the board renders through the normal path and survives translation", () => {
   const shots = board(), code = ifYouCode(shots);
   assert.equal(inspectScene(code, "ifyou").kind, "storyboard");
   assert.equal(isBoardReel("ifyou"), true);

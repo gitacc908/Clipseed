@@ -21,6 +21,7 @@ import { stageGainScanAssets, stageGainScanBoard } from "../gainscan-art.js";
 import { preparePublic } from "../workspace.js";
 import { HOLD } from "../kutzergast-stage.js";
 import { HOLD as CINEMA_HOLD, hushes } from "../../shared/tinycinema.ts";
+import { stageLife } from "../lifearc/art.js";
 import { HOLD as TOON_HOLD, hushes as toonHushes, timeToon } from "../../shared/toontales.ts";
 import { cueTime } from "../../shared/whatif.ts";
 
@@ -40,15 +41,16 @@ export async function propsStage(ctx) {
   const intro = P.intro || 0;
   // A GainScan beat reel is timed by its soundtrack (./beat.js): its voice is the closing line, on the end card.
   const beat = P.gainScan?.beat ? await beatTiming({ P, chunks, voiceDur, words, fileSegs, maxSeconds: maxSeconds(P.theme) }) : null;
-  const lead = beat ? beat.voiceAt ?? 0 : LEAD + intro; // голос начинается после заставки
+  const lead = ctx.timedToon ? 0 : beat ? beat.voiceAt ?? 0 : LEAD + intro; // голос начинается после заставки
   let duration;
   // Chronicle: the chosen length sets how long the script is written; the video ends with the narration.
-  const manual = P.durationMode === "manual" && !(["chronicle", "whatif", "ifyou", "kutzergast", "atlastoons", "flatscience", "tinycinema", "toontales"].includes(P.theme) && voiceDur);
-  if (beat) duration = beat.duration;
+  const manual = P.durationMode === "manual" && !(["chronicle", "whatif", "ifyou", "kutzergast", "atlastoons", "flatscience", "tinycinema", "toontales", "lifearc"].includes(P.theme) && voiceDur);
+  if (ctx.timedToon) duration = ctx.timedToon.duration;
+  else if (beat) duration = beat.duration;
   else if (manual || !voiceDur) duration = P.durationSeconds;
   else duration = voiceDur + lead + (P.kutzergast ? HOLD : P.tinyCinema ? CINEMA_HOLD : P.toonTales ? TOON_HOLD : P.theme === "atlastoons" ? 1.4 : TAIL);
   const MAX_SECONDS = maxSeconds(P.theme);
-  if ((P.requireFullVoice || P.whatIf?.assets?.production==="ensemble") && duration > MAX_SECONDS)
+  if ((P.requireFullVoice || P.theme === "lifearc" || P.whatIf?.assets?.production==="ensemble") && duration > MAX_SECONDS)
     throw new Error(`Языковая версия слишком длинная (${Math.ceil(duration)} с). Максимум ${MAX_SECONDS} с: сократите текст или создайте несколько частей.`);
   duration = clamp(duration, 3, MAX_SECONDS);
   if (beat) markBeatPlayed(P.music);
@@ -78,7 +80,7 @@ export async function propsStage(ctx) {
     ]);
   }
 
-  job.segments = beat ? beat.segments : !chunks.length
+  job.segments = ctx.timedToon ? ctx.timedToon.segments : beat ? beat.segments : !chunks.length
     ? []
     : fileSegs
       // своя озвучка: границы сцен — посередине пауз между абзацами, время слов — из таймингов сервиса
@@ -121,6 +123,7 @@ export async function propsStage(ctx) {
 
   if (P.stickStory) stageStickAssets(P.stickStory.art, publicDir);
   if (P.whatIf) stageWhatIf(P.whatIf, publicDir);
+  if (P.toonTales?.plates) stageLife(P.toonTales.plates, publicDir);
   if (P.ifYou) stageIfYou(P.ifYou, publicDir);
   if (P.chronicle) stageChronicleAssets(P.chronicle, publicDir);
   if (P.gainScan) { stageGainScanAssets(P.gainScan.clips, publicDir); stageGainScanBoard(P.gainScan.board, publicDir); }

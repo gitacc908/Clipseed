@@ -112,6 +112,10 @@
               </button>
             </div>
             <div class="styles" id="styleCards" aria-label="Choose a visual style"></div>
+            <div id="lifeHint" class="minor" hidden>
+              <button type="button" data-dialog="lifeDialog" class="text-button" aria-haspopup="dialog">Art direction</button>
+              <span>Life Arc builds a cast, moving props and painted sets for your story. Allow extra time for artwork and shot reviews.</span>
+            </div>
           </section>
           <section class="card audio-card" aria-labelledby="audioHeading">
             <div class="card-line">
@@ -213,15 +217,8 @@
                 step="1"
                 aria-label="Seek preview"
               /><span id="timecode">0:00 / –:––</span>
-              <button id="mute" aria-label="Mute video"><i data-icon="volume"></i></button
-                ><a
-                  id="playerLab"
-                  hidden
-                  aria-label="Open this frame in Motion Lab"
-                  title="Open this frame in Motion Lab"
-                  ><i data-icon="upRight"></i></a
-                ><a id="movieDownload" hidden download aria-label="Download current MP4"
-                  ><i data-icon="download"></i>MP4</a>
+              <button id="mute" aria-label="Mute video"><i data-icon="volume"></i></button>
+              <a id="movieDownload" hidden download aria-label="Download current MP4"><i data-icon="download"></i>MP4</a>
             </div>
           </div>
           <div class="stage-view stage-panel" id="renderView" hidden>
@@ -256,18 +253,13 @@
               <ul id="renderFlagList"></ul>
             </div>
             <div class="panel-actions">
-              <button class="btn" id="cancelTask" hidden>Stop</button
-              ><button class="btn" id="watchResult" hidden>Play export</button
-              ><a class="btn" id="reviewEvidence" href="/motion-lab/" hidden>See the checked frames</a
-              ><a class="btn" id="jobLab" href="/motion-lab/" hidden
-                >Motion Lab <i data-icon="upRight"></i
-              ></a>
+              <button class="btn" id="cancelTask" hidden>Stop</button>
+              <button class="btn" id="watchResult" hidden>Play export</button>
             </div>
           </div>
           <div class="stage-view stage-panel" id="exportsView" hidden>
             <div class="panel-heading">
               <h2>Project exports</h2>
-              <a href="/motion-lab/">Motion Lab <i data-icon="upRight"></i></a>
             </div>
             <div id="exportList"></div>
           </div>
@@ -354,6 +346,20 @@
       </div>
       <p id="whatIfStatus" class="dialog-note" role="status"></p>
       <div class="dialog-actions"><button class="primary" id="whatIfRender" disabled>Render this storyboard</button></div>
+    </dialog>
+    <dialog id="lifeDialog" aria-labelledby="lifeDialogTitle">
+      <header>
+        <h2 id="lifeDialogTitle">Art direction</h2>
+        <button class="close" aria-label="Close">×</button>
+      </header>
+      <label for="lifeDirection">Cast, locations, objects and camera (optional)</label>
+      <textarea id="lifeDirection" rows="7" maxlength="2000"
+        placeholder="Keep her red mittens at every age. Show the little brass gears turning before the bell rings."></textarea>
+      <p class="minor">Studio uses these notes to design the film. They stay out of the narration.</p>
+      <div class="dialog-actions">
+        <button type="button" id="lifeClear" class="tool-link">Clear notes</button>
+        <button type="button" class="primary close">Done</button>
+      </div>
     </dialog>
     <dialog id="cuesDialog">
       <header>

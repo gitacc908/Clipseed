@@ -96,6 +96,14 @@ export const STYLES = [
     narrator: { provider: "lumean", name: "Jesse" },
   },
   {
+    id: "lifearc",
+    label: "Life Arc",
+    name: "Одна жизнь",
+    text: "Жизнь от второго лица с неожиданным поворотом. Для каждой истории студия создаёт персонажей, декорации и движущиеся модели.",
+    format: "16:9",
+    contentForm: "long", fps: 24, defaultSeconds: 90, minSeconds: 30,
+  },
+  {
     id: "chronicle",
     contentForm: "long", fps: 24, defaultSeconds: 180, minSeconds: 30,
     label: "Chronicle",

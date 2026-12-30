@@ -242,7 +242,7 @@ export async function drawChronicleArt({ sets, cast }, task, onStage = () => {},
       const r = await run(() => drawSet(s.look, task, note));
       setIds[s.key] = r.id; cost += r.cost; if (r.reused) reused++;
       done++; progress();
-      if (!task.artworkPreview) task.artworkPreview = { url: `/motion-lab/public/chronicle/sets/${r.id}/set.webp` };
+      if (!task.artworkPreview) task.artworkPreview = { url: `/api/style-assets/chronicle/file/sets/${r.id}/image` };
     }),
     ...cast.map(async (c) => {
       const r = await drawCast(c, ["stand", ...c.poses], task, note, run);
@@ -295,11 +295,4 @@ export function stageChronicleAssets(assets, publicDir) {
   for (const [id, { file }] of Object.entries(assets.sets)) copy(library("sets", id, "set.webp"), file);
   for (const [id, m] of Object.entries(assets.cast))
     for (const [pose, { file }] of Object.entries(m.poses)) copy(library("cast", id, pose + ".webp"), file);
-}
-
-/** A library file for Motion Lab: sets/<id>/set.webp or cast/<id>/<pose>.webp, or null. */
-export function chronicleLibraryFile(kind, id, file) {
-  if (!chronicleArtId(id) || !["sets", "cast"].includes(kind) || !/^[a-z]+\.webp$/.test(file)) return null;
-  const full = library(kind, id, file);
-  return fs.existsSync(full) ? full : null;
 }

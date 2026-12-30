@@ -1,13 +1,19 @@
+import { reusable } from "./resources.js";
 // Builds a place from shared/toontales-places.ts: floor, walls that step aside for the camera, doors that open, sky, light,
 // a walkable floor and a spot for every piece.
 import { THREE, G, M, O, B, C, P, mat, paint, card, glow, line, haze, V, cl, mix, S, sin, cos, abs, min, max, floor, PI, tau, rnd, outline } from "./engine.js";
 import { PLACES } from "../../shared/toontales-places.ts";
 import { PIECES, ITEMS } from "./things.js";
 import { hex } from "./people.js";
+import { crust, mineral, dryLake, surfaceOf, groundDetail, finishPiece, pier } from "../lifearc/surfaces.js";
+import { preparePiece, joinery, ceilingDetails } from "../lifearc/interiors.js";
+import { entrance, sideWall, fitRoom } from "../lifearc/architecture.js";
+import { windowField } from "../lifearc/windows.js";
+import { artwork, paintedWall, panorama } from "../lifearc/scenery.js";
 import { still } from "./sets.js";
 import { crowd } from "./cast.js";
 const css = (c) => "#" + new THREE.Color(c).getHexString(), sh = (c, k) => new THREE.Color(c).lerp(new THREE.Color(k < 0 ? 0x140a10 : 0xffffff), abs(k)).getHex();
-const tex = new Map(), tx = (k, f) => { if (!tex.has(k)) tex.set(k, f()); return tex.get(k); };
+const tex = new Map(), tx = (k, f) => { if (!tex.has(k)) tex.set(k, reusable(f())); return tex.get(k); };
 const planks = (c, rep, n = 6) => tx("pl" + c + rep, () => paint(512, 512, (g) => { const r = rnd(9), a = css(c), b = css(sh(c, -.16)); for (let i = 0; i < n; i++) { const y = i * 512 / n; g.fillStyle = a; g.fillRect(0, y, 512, 512 / n); g.globalAlpha = r() * .8; g.fillStyle = b; g.fillRect(0, y, 512, 512 / n); g.globalAlpha = 1; for (let j = 0; j < 22; j++) { g.strokeStyle = `rgba(40,18,6,${.04 + r() * .08})`; g.lineWidth = 1 + r() * 2; const q = y + r() * 512 / n; g.beginPath(); g.moveTo(0, q); g.bezierCurveTo(170, q + r() * 10 - 5, 340, q + r() * 10 - 5, 512, q); g.stroke(); } g.fillStyle = "#2a120680"; g.fillRect(0, y, 512, 2.5); const x = r() * 512; g.fillRect(x, y, 2.5, 512 / n); } }, rep));
 const tiled = (c, rep, k = .1) => tx("ti" + c + rep, () => paint(512, 512, (g) => { const r = rnd(4); g.fillStyle = css(sh(c, -.25)); g.fillRect(0, 0, 512, 512); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = css(sh(c, (x + y) % 2 ? k : 0)); g.fillRect(x * 128 + 2, y * 128 + 2, 124, 124); g.fillStyle = `rgba(20,10,20,${r() * .08})`; g.fillRect(x * 128, y * 128, 128, 128); } }, rep));
 const speck = (c, rep, n = 900) => tx("sp" + c + rep + n, () => paint(512, 512, (g) => { const r = rnd(6); g.fillStyle = css(c); g.fillRect(0, 0, 512, 512); for (let i = 0; i < n; i++) { g.fillStyle = css(sh(c, (r() - .5) * .35)) + "90"; const s = 2 + r() * 9; g.beginPath(); g.ellipse(r() * 512, r() * 512, s, s * (.3 + r() * .5), r() * 3, 0, tau); g.fill(); } }, rep));
@@ -51,42 +57,77 @@ const fixP = (q) => ["left", "right", "back", "front"].includes(q) ? q : "right"
 
 /** A finished place. spot(name) finds any named position; walk holds the floor and what stands on it. */
 export function build(k, spec, opt = {}) {
-  const base = PLACES[spec.kit] ?? PLACES.living_room, T = TIME[opt.time ?? spec.time] ?? TIME.day, g = G(k.scene), s = G(g), ticks = [], spots = {}, tops = {}, uses = {}, boxes = [], hideable = [], indoor = !!base.indoor, back = base.back, pal = spec.colors ?? {};
+  const room = PLACES[spec.kit] ?? PLACES.living_room;
+  const base = opt.life ? fitRoom(room, spec) : room, T = TIME[opt.time ?? spec.time] ?? TIME.day, g = G(k.scene), s = G(g), ticks = [], spots = {}, tops = {}, uses = {}, boxes = [], hideable = [], indoor = !!base.indoor, back = base.back, pal = spec.colors ?? {};
+  const map = artwork(spec);
+  spec = { ...spec };
   const W = base.w ?? 60, D = base.d ?? 40, H = base.h ?? 3.4, fl = FLOORS[base.floor], fc = hex(pal.floor ?? base.floorColor, fl[0]), wc = hex(pal.wall ?? base.wall, 0x9aa8a0), wc2 = pal.wall ? sh(wc, -.08) : hex(base.wall2, sh(wc, -.08)), lamps = [];
+  const field = indoor && map ? windowField(map, spec, W, H) : null;
+  const surface = map ? surfaceOf(spec, base, fc) : base.floor;
+  const surfaceKey = { pier: "planks", earth: "sand" }[surface] ?? surface;
+  const crusted = map && !indoor && dryLake(spec, surface);
+  const flooring = indoor ? fl : FLOORS[surfaceKey] ?? fl;
   if (indoor && back !== "space") { const c = sh(wc, -.62), d = M(g, new THREE.SphereGeometry(40, 16, 10), new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, color: c })); d.castShadow = d.receiveShadow = false; d.renderOrder = -5; const apron = B(g, mat(sh(fc, -.6), { r: 1 }), 0, -.16, 0, 50, .1, 50, 0); apron.castShadow = false; apron.userData.beyond = true; } else ticks.push(sky(g, T, back));
+  const pierDeck = !!map && !indoor && surface === "pier";
   // floor
   if (indoor) B(s, mat(fl[1](fc), { r: .75 }), 0, -.05, 0, W, .1, D, 0).castShadow = false;
-  else { const f = back === "sea" ? 13 : 60, o = B(s, mat(fl[1](fc), { r: .95 }), 0, -.05, back === "sea" ? 2.6 : -4, 90, .1, f, 0); o.castShadow = false; if (base.floor === "road") { B(s, 0x565660, 0, .0, .4, 90, .02, 3.4, 0).castShadow = false; for (let i = -12; i < 12; i++) B(s, 0xf4ecd0, i * 2.6, .012, .4, 1.3, .01, .12, 0).castShadow = false; } if (base.floor === "pavement") { B(s, 0x565660, 0, .0, 6.2, 90, .02, 5.6, 0).castShadow = false; B(s, 0xb8b0a4, 0, .03, 3.35, 90, .12, .2, 0); } if (base.floor === "grass" || base.floor === "snow") { const r = rnd(5); if (base.floor === "grass" && back !== "crowd") for (let i = 0; i < 150; i++) { const x = (r() - .5) * 24, z = -6 + r() * 10, q = M(s, new THREE.ConeGeometry(.03, .16 + r() * .12, 4), sh(fc, r() * .3 - .15), x, .07, z); q.rotation.z = (r() - .5) * .5; q.castShadow = false; } if (base.floor === "snow") for (let i = 0; i < 16; i++) O(s, 0xf4f8fd, (r() - .5) * 26, -.1, -3 - r() * 9, 1.4 + r() * 1.6, .35, 1).castShadow = false; } if (base.floor === "moon") { const r = rnd(8); for (let i = 0; i < 15; i++) { const q = new THREE.Mesh(new THREE.TorusGeometry(.5 + r() * .7, .1, 8, 24), mat(sh(fc, -.1))); q.position.set((r() - .5) * 22, 0, -8 + r() * 11); q.rotation.x = PI / 2; q.receiveShadow = true; s.add(q); } } }
+  else if (!pierDeck) { const f = back === "sea" ? 13 : 60, o = B(s, mat(crusted ? crust(fc) : flooring[1](fc), { r: .95 }), 0, -.05, back === "sea" ? 2.6 : -4, 90, .1, f, 0); o.castShadow = false; if (surface === "road") { B(s, 0x565660, 0, .0, .4, 90, .02, 3.4, 0).castShadow = false; for (let i = -12; i < 12; i++) B(s, 0xf4ecd0, i * 2.6, .012, .4, 1.3, .01, .12, 0).castShadow = false; } if (surface === "pavement") { B(s, 0x565660, 0, .0, 6.2, 90, .02, 5.6, 0).castShadow = false; B(s, 0xb8b0a4, 0, .03, 3.35, 90, .12, .2, 0); } if (surface === "grass" || surface === "snow") { const r = rnd(5); if (surface === "grass" && back !== "crowd") for (let i = 0; i < 150; i++) { const x = (r() - .5) * 24, z = -6 + r() * 10, q = M(s, new THREE.ConeGeometry(.03, .16 + r() * .12, 4), sh(fc, r() * .3 - .15), x, .07, z); q.rotation.z = (r() - .5) * .5; q.castShadow = false; } if (surface === "snow") for (let i = 0; i < 16; i++) O(s, 0xf4f8fd, (r() - .5) * 26, -.1, -3 - r() * 9, 1.4 + r() * 1.6, .35, 1).castShadow = false; } if (surface === "moon") { const r = rnd(8); for (let i = 0; i < 15; i++) { const q = new THREE.Mesh(new THREE.TorusGeometry(.5 + r() * .7, .1, 8, 24), mat(sh(fc, -.1))); q.position.set((r() - .5) * 22, 0, -8 + r() * 11); q.rotation.x = PI / 2; q.receiveShadow = true; s.add(q); } } }
   // walls: each its own group, hidden while the camera looks through it
   const door = { side: fixP(base.door?.[0]), at: base.door?.[1] ?? 0 };
   if (indoor) {
     const side = { back: [0, -D / 2, 0, W], front: [0, D / 2, PI, W], left: [-W / 2, 0, PI / 2, D], right: [W / 2, 0, -PI / 2, D] };
     for (const [n, [x, z, yaw, len]] of Object.entries(side)) {
-      const w = G(g, x, 0, z); w.rotation.y = yaw; const holes = []; if (door.side === n) holes.push([n === "left" ? -door.at : n === "right" ? door.at : door.at, 0, 1.15, 2.3, "door"]); for (const [q, at] of base.windows ?? []) if (q === n) holes.push([n === "left" ? -at : at, 1.05, 1.7, 1.35, "win"]); holes.sort((a, b) => a[0] - b[0]);
-      const m = mat(walls[base.pattern ?? "plain"](wc, wc2, [max(1, Math.round(len / 2.2)), 1]), { r: .92 }), skirt = mat(sh(wc, -.45), { r: .8 }), slab = (x0, x1, y0, y1) => { if (x1 - x0 < .02 || y1 - y0 < .02) return; const o = B(w, m, (x0 + x1) / 2, (y0 + y1) / 2, -.08, x1 - x0, y1 - y0, .16, 0); o.castShadow = false; if (base.pattern === "half" && y0 < 1.2) { const h = min(1.2, y1) - y0; B(w, mat(wc2, { r: .9 }), (x0 + x1) / 2, y0 + h / 2, .006, x1 - x0, h, .02, 0).castShadow = false; B(w, sh(wc2, -.3), (x0 + x1) / 2, min(1.2, y1), .015, x1 - x0, .06, .04, 0); } if (y0 === 0) B(w, skirt, (x0 + x1) / 2, .07, .02, x1 - x0, .14, .05, 0); };
+      const painted = map && n === "back";
+      const w = G(g, x, 0, z); w.rotation.y = yaw; const holes = []; if (door.side === n) holes.push([n === "left" ? -door.at : n === "right" ? door.at : door.at, 0, 1.15, 2.3, "door"]); for (const [q, at] of base.windows ?? []) if (!painted && q === n) holes.push([n === "left" ? -at : at, 1.05, 1.7, 1.35, "win"]); holes.sort((a, b) => a[0] - b[0]);
+      const m = mat(walls[base.pattern ?? "plain"](wc, wc2, [max(1, Math.round(len / 2.2)), 1]), { r: .92 }), skirt = mat(sh(wc, -.45), { r: .8 }), slab = (x0, x1, y0, y1) => { if (x1 - x0 < .02 || y1 - y0 < .02) return; const o = B(w, m, (x0 + x1) / 2, (y0 + y1) / 2, -.08, x1 - x0, y1 - y0, .16, 0); o.castShadow = false; if (painted) paintedWall(w, map, len, H, x0, x1, y0, y1); else if (base.pattern === "half" && y0 < 1.2) { const h = min(1.2, y1) - y0; B(w, mat(wc2, { r: .9 }), (x0 + x1) / 2, y0 + h / 2, .006, x1 - x0, h, .02, 0).castShadow = false; B(w, sh(wc2, -.3), (x0 + x1) / 2, min(1.2, y1), .015, x1 - x0, .06, .04, 0); } if (y0 === 0) B(w, skirt, (x0 + x1) / 2, .07, .02, x1 - x0, .14, .05, 0); };
       let px = -len / 2; for (const [hx, y0, hw, hh, kind] of holes) { slab(px, hx - hw / 2, 0, H); slab(hx - hw / 2, hx + hw / 2, 0, y0); slab(hx - hw / 2, hx + hw / 2, y0 + hh, H); px = hx + hw / 2; const fr = mat(kind === "door" ? sh(0x7a4a2c, 0) : 0xf6efe2, { r: .7 }); for (const d of [-1, 1]) B(w, fr, hx + d * (hw / 2 + .04), y0 + hh / 2, .0, .1, hh + .1, .24, .02); B(w, fr, hx, y0 + hh + .04, 0, hw + .18, .1, .24, .02);
         if (kind === "win") { B(w, fr, hx, y0 - .04, .05, hw + .24, .09, .3, .02); B(w, fr, hx, y0 + hh / 2, -.04, .05, hh, .05, 0); B(w, fr, hx, y0 + hh / 2, -.04, hw, .05, .05, 0); if (back !== "space") P(w, mat(T.pane, { flat: 1 }), hx, y0 + hh / 2, -.13, hw, hh); else P(w, mat(0x141638, { flat: 1 }), hx, y0 + hh / 2, -.13, hw, hh); if (back === "moving") { const q = Array.from({ length: 5 }, (_, i) => { const o = B(w, mat(sh(T.pane, -.25 - .06 * i), { flat: 1 }), hx, y0 + .3 + i * .1, -.11 + i * .002, .5, .5 + i * .08, .002, 0); o.userData.keep = true; return o; }); ticks.push((t) => q.forEach((o, i) => { const u = ((t * 1.6 + i * .37) % 1); o.position.x = hx - hw / 2 + .28 + u * (hw - .56); })); } else if (T !== TIME.night) glow(w, hx, y0 + hh / 2, .1, 2.6, T.pane, .22); if (["day", "evening", "morning"].includes(opt.time ?? spec.time ?? "day") && back !== "moving") for (const d of [-1, 1]) for (let i = 0; i < 3; i++) C(w, mat(hex(pal.accent, 0xf4e6cc), { r: .95 }), hx + d * (hw / 2 + .02 + i * .1), y0 + hh / 2 - .1, .1 + .02 * (i % 2), .06, hh + .5); }
         else { const leaf = G(w, hx - hw / 2, 0, .0), dc = hex(pal.door, 0x8a5230); leaf.userData.keep = true; B(leaf, mat(dc, { r: .55 }), hw / 2, y0 + hh / 2, 0, hw - .02, hh - .02, .07, .02); for (const y of [.62, 1.62]) B(leaf, sh(dc, .1), hw / 2, y, .03, hw - .34, .72, .03, .02); O(leaf, mat(0xe0a82e, { m: .5, r: .4, smooth: true }), hw - .14, 1.05, .08, .045); P(w, mat(T === TIME.night ? 0x1a2450 : 0xffecc4, { flat: 1 }), hx, y0 + hh / 2, -.5, hw + .8, hh + .4); uses.door = (u) => (leaf.rotation.y = -1.9 * u); } }
-      slab(px, len / 2, 0, H); still(w); outline(w, .3); hideable.push({ o: w, n: V(sin(yaw), 0, cos(yaw)), p: V(x, 0, z) });
+      slab(px, len / 2, 0, H); if (map && !painted) sideWall(w, spec, len, H, holes); still(w); outline(w, .3); hideable.push({ o: w, n: V(sin(yaw), 0, cos(yaw)), p: V(x, 0, z) });
     }
-    const c = B(g, sh(wc, .35), 0, H + .05, 0, W, .1, D, 0); c.castShadow = false; hideable.push({ o: c, n: V(0, -1, 0), p: V(0, H, 0) });
+    const roof = G(g);
+    const c = B(roof, sh(wc, map ? -.08 : .35), 0, H + .05, 0, W, .1, D, 0);
+    c.castShadow = false;
+    if (map) { ceilingDetails(roof, spec, W, H, D); still(roof); }
+    hideable.push({ o: roof, n: V(0, -1, 0), p: V(0, H, 0) });
     const q = { back: [door.at, -D / 2 + .75, 0], front: [-door.at, D / 2 - .75, PI], left: [-W / 2 + .75, door.at, PI / 2], right: [W / 2 - .75, door.at, -PI / 2] }[door.side]; spots.door = { x: q[0], z: q[1], yaw: q[2] }; const o = { back: [0, -1.6], front: [0, 1.6], left: [-1.6, 0], right: [1.6, 0] }[door.side]; spots.outside = { x: q[0] + o[0], z: q[1] + o[1], yaw: q[2], out: 1 };
   } else { Object.assign(spots, { door: { x: 7.4, z: .6, yaw: -PI / 2, out: 1 }, outside: { x: 9, z: .6, yaw: -PI / 2, out: 1 } }); }
-  const bd = !indoor || back === "space" ? backdrop(k, g, back, T) : {}; if (bd.tick) ticks.push(bd.tick);
+  if (map && !indoor) panorama(g, map, opt.time ?? spec.time);
+  if (map && !indoor) ticks.push(groundDetail(s, k, map, surface, base, fc));
+  const bd = (!indoor || back === "space") && !map ? backdrop(k, g, back, T) : {}; if (bd.tick) ticks.push(bd.tick);
   // furniture
   const list = [...base.pieces.filter(([n, , , , , a]) => !(spec.remove ?? []).includes(a ?? n)), ...(spec.add ?? []).map((a) => [a.piece, a.x, a.z, a.turn ?? 0, a, a.id])], frozen = G(g);
+  if (pierDeck) pier(s, list, fc);
   for (const [name, x, z, yaw = 0, o0 = {}, alias = name] of list) {
-    const fn = PIECES[name], custom = opt.custom?.[name], o = { ...o0, ...(spec.change?.[alias] ?? {}), lit: T === TIME.night || T === TIME.evening ? 1 : 0 }; if (!fn && !custom) continue;
-    if (o.goods === "*") o.goods = spec.goods ?? "jars"; if (o.text === "*") o.text = spec.sign; const live = G(null, x, o.on ?? 0, z); live.rotation.y = yaw; frozen.add(live);
+    const mineralBed = crusted && name === "bush" && !o0.id && !spec.change?.[alias];
+    const fn = mineralBed ? (p) => mineral(p, fc) : PIECES[name], custom = opt.custom?.[name], o = { ...o0, ...(spec.change?.[alias] ?? {}), lit: T === TIME.night || T === TIME.evening ? 1 : 0 }; if (!fn && !custom) continue;
+    if (map && indoor) preparePiece(name, o, spec, alias, H);
+    if (field && name === "kitchen" && Math.abs(yaw) < .16 && Math.abs(field.x - x) < field.w / 2 + 1.38 &&
+      Math.abs(field.y - 1.95) < field.h / 2 + .35) o.clearWindow = true;
+    if (o.goods === "*") o.goods = spec.goods ?? "jars"; if (o.text === "*") o.text = spec.sign; const draft = pierDeck && name === "rowboat" ? -.205 : 0; const live = G(null, x, (o.on ?? 0) + draft, z); live.rotation.y = yaw; frozen.add(live);
     const r = custom ? { box: [.4, .4, .8], ...custom(live, o) } : fn(live, o) ?? {}; const c = cos(yaw), n = sin(yaw), at = (lx, lz) => [x + c * lx + n * lz, z - n * lx + c * lz]; for (const q of [r.keep].flat().filter(Boolean)) q.userData.keep = true;
     const near = (r.box?.[1] ?? .2) + .52, [fx, fz] = at(0, near), [bx, bz] = at(0, -near), sp = (spots[alias] = { x: fx, z: fz, yaw: yaw + PI, piece: 1, cx: x, cz: z, h: r.box?.[2] ?? 1, w: r.box?.[0] ?? .5 }); spots["behind " + alias] = { x: bx, z: bz, yaw, piece: 1, cx: x, cz: z, h: sp.h, w: sp.w };
     if (r.box && !r.onTop) { const [hw, hd, h] = r.box, ex = abs(c) * hw + abs(n) * hd, ez = abs(n) * hw + abs(c) * hd; boxes.push({ x0: x - ex, x1: x + ex, z0: z - ez, z1: z + ez, h, alias }); }
-    const seat = (q, i) => { const [sx, sz] = at(q[0], q[2]); (sp.seats ??= []).push({ x: sx, z: sz, y: q[1], yaw: yaw + (q[4] ?? 0), legs: q[3] }); }; if (r.seat) seat(r.seat); r.seats?.forEach(seat); if (r.bed) { const [sx, sz] = at(r.bed[0], r.bed[2]); sp.bed = { x: sx, z: sz, y: r.bed[1], yaw }; }
+    const seat = (q, i) => { const [sx, sz] = at(q[0], q[2]); (sp.seats ??= []).push({ x: sx, z: sz, y: q[1] + draft, yaw: yaw + (q[4] ?? 0), legs: q[3], swivel: name === "rowboat" || name === "stool" }); }; if (r.seat) seat(r.seat); r.seats?.forEach(seat); if (r.bed) { const [sx, sz] = at(r.bed[0], r.bed[2]); sp.bed = { x: sx, z: sz, y: r.bed[1], yaw }; }
+    if (opt.life && name === "desk" && !list.some(([piece, px, pz]) =>
+      piece === "computer" && Math.hypot(x - px, z - pz) < 1)) r.top = [1.47, .737, .79];
     if (r.top) { const [w, d, h, ox = 0, oz = 0] = r.top, [tx2, tz] = at(ox, oz); tops[alias] = { x: tx2, z: tz, y: h + (o.on ?? 0), w, d, yaw, n: 0 }; }
     for (const [q, [lx, , lz, ly]] of Object.entries(r.place ?? {})) { const [sx, sz] = at(lx, lz); if (q === "front") Object.assign(sp, { x: sx, z: sz, yaw: yaw + ly }); else spots[q === "behind" ? "behind " + alias : q === "door" ? alias + " door" : q] = { x: sx, z: sz, yaw: yaw + ly }; }
     if (r.stand) for (const [q, p] of Object.entries(r.stand)) { const [sx, sz] = at(p[0], p[2]); spots[q] = { x: sx, z: sz, y: p[1], yaw }; }
     if (r.tick) ticks.push(r.tick); if (r.use) uses[alias] = r.use; if (r.amb) spec.amb = r.amb;
     if (r.light) { const [lx, ly, lz, col, pw] = r.light, [sx, sz] = at(lx, lz); if (lamps.length < 3) lamps.push([sx, ly + (o.on ?? 0), sz, col, pw * T.lamp]); } if (r.wheels) { const w = r.wheels, b = r.keep; uses[alias] = (u, t) => { b.position.x = u * 14; w.forEach((q) => (q.rotation.z = -u * 40)); }; sp.vehicle = b; }
+    if (map) {
+      const move = finishPiece(live, name, o);
+      if (move) uses[alias] = move;
+      if (indoor && name === "door_frame") {
+        // A secondary doorway belongs to its wall. It has to leave
+        // with the wall when a reverse shoots through the back of it.
+        live.userData.keep = true;
+        hideable.push({ o: live, n: V(n, 0, c), p: V(x, 0, z) });
+      }
+    }
+    if (map && indoor) joinery(live, name, o, spec, Math.abs(yaw) < .12 ? D * .5 + z : 0);
+    if (map && !indoor && name === "door_frame") entrance(g, hideable, spec, surface, x, z, yaw);
     outline(live, indoor ? .06 : .12);
   }
   still(frozen); still(s);
@@ -94,6 +135,9 @@ export function build(k, spec, opt = {}) {
   Object.assign(spots, { center: { x: 0, z: .55, yaw: 0 }, left: { x: max(xw[0] + .2, -2.2), z: .7, yaw: .5 }, right: { x: min(xw[1] - .2, 2.2), z: .7, yaw: -.5 }, front: { x: 0, z: min(zw[1] - .2, 1.8), yaw: 0 }, back: { x: .4, z: max(zw[0] + .4, -1.6), yaw: 0 }, "far left": { x: xw[0] + .2, z: .8, yaw: PI / 2 }, "far right": { x: xw[1] - .2, z: .8, yaw: -PI / 2 } });
   k.light({ sky: T.sky[1], key: T.key, power: T.power * (indoor ? .82 : 1), from: indoor ? [T.from[0] * .55, 7, 6] : T.from, hemi: T.hemi * (indoor ? .85 : 1), up: indoor ? 0xfff0dc : T.up, down: T.down, rim: T.rim, rimP: T.rimP, rimFrom: [4, 6, -6], area: indoor ? 7 : 9.5 });
   for (const [x, y, z, c, p] of lamps) { const l = new THREE.PointLight(c, p, 9, 1.4); l.position.set(x, y, z); g.add(l); k.lamps.push([l, p]); }
-  ticks.push(weather(k, g, opt.weather ?? spec.weather)); if (opt.weather === "rain" || spec.weather === "rain") spec.amb = "amb_rain";
-  return { g, spots, tops, uses, boxes, hideable, indoor, bounds: [...xw, ...zw], size: [W, H, D], rig: indoor ? T.rig : "set", night: T === TIME.night, floor: base.floor, tone: spec.amb ?? { birds: "amb_wind", wind: "amb_wind", street: "amb_wind", sea: "if_sea", room: "if_room", train: "if_motor", hum: "if_hum", crowd: "if_gym1" }[base.tone] ?? "if_room", crowd: bd.crowd, tick: (t) => ticks.forEach((f) => f(t)), T };
+  const atmosphere = weather(k, g, opt.weather ?? spec.weather);
+  if (map) k.atmosphere = atmosphere;
+  else ticks.push(atmosphere);
+  if (opt.weather === "rain" || spec.weather === "rain") spec.amb = "amb_rain";
+  return { g, window: field, spots, tops, uses, boxes, hideable, indoor, bounds: [...xw, ...zw], size: [W, H, D], rig: indoor ? T.rig : "set", night: T === TIME.night, floor: FLOORS[surfaceKey] ? surfaceKey : base.floor, tone: spec.amb ?? { birds: "amb_wind", wind: "amb_wind", street: "amb_wind", sea: "if_sea", room: "if_room", train: "if_motor", hum: "if_hum", crowd: "if_gym1" }[base.tone] ?? "if_room", crowd: bd.crowd, tick: (t) => ticks.forEach((f) => f(t)), T };
 }

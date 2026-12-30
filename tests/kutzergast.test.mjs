@@ -9,7 +9,7 @@ after(() => fs.rmSync(temp, { recursive: true, force: true }));
 
 const { changed, kutzergastCode, planPrompt, readPlan, validateKutzergast, worldPrompt, writeKutzergast } = await import("../server/board/kutzergast.js");
 const { estimateSegments, openStage, readDrawing } = await import("../server/kutzergast-stage.js");
-const { inspectScene, isBoardReel } = await import("../server/motion-lab/moments.js");
+const { inspectScene, isBoardReel } = await import("../server/board/inspect.js");
 const { spokenLength, writerGuide } = await import("../server/topic-narration.js");
 const { normalize } = await import("../server/params.js");
 const { parseVoiceTranslation, voicePrompt } = await import("../server/multilingual.js");

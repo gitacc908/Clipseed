@@ -1,3 +1,4 @@
+import { lifeGuide } from "./lifearc/guides.js";
 import { whatIfGuide } from "./whatif-guide.js";
 import { STYLES } from "./styles.js";
 import { storyLoopGuide } from "./story-loop.js";
@@ -50,7 +51,8 @@ Facts must be accurate. Dates, names and numbers come from the historical record
 const chronicleEdit = `Read it as a listener hearing it once, while pictures change every few seconds. Every passage must move the story forward with a new event, place or decision; cut summaries that repeat what was just shown. Keep sentences short and concrete enough to picture. Keep the storyteller's calm voice and dry humour; cut forced jokes. Check that the opening question is answered by the end, that the recap list matches the story told, and that the final line returns to the opening image. Keep every date, name and number accurate, and keep legends marked as legends.`;
 const isIfYou = params => params.theme === "ifyou";
 const isToon = params => params.theme === "toontales"; // narrated cartoon stories (prompts/toontales/story.md)
-const isFiction = params => params.theme === "whatif" || isIfYou(params) || isToon(params);
+const isLife = params => params.theme === "lifearc";
+const isFiction = params => isLife(params) || params.theme === "whatif" || isIfYou(params) || isToon(params);
 // If You Were: learned from long second-person animated stories (docs/research/ifyou-reference.md): an impossible gift in
 // an ordinary life, one small lie, a cost paid by a friend, and a quiet human act that settles it.
 const ifYouGuide = `Write an original animated story told to "you", in second person and present tense, about the viewer being something impossible while trying to live an ordinary life. The author's topic is the premise; invent the people, the town and every event. Cast it with children, families, teachers and neighbours with first names.
@@ -61,8 +63,8 @@ SETUPS. Choose the ending first. Plant every object, rule and person it needs as
 FACTS. Once or twice in a long video, let a true, checkable fact make a silly thing suddenly real (what something weighs, how many there are, what happened once somewhere). Only facts you are sure of; everything else stays plainly fictional. No real people, brands, franchises, religions' figures as characters, gore or crimes to copy.
 PICTURES. Each paragraph is one place and one stretch of time, 15 to 35 words. Name things a drawing can show: a bus, a snowfall, a notebook, a crowd that goes quiet, a number on a screen, a text message. Avoid abstract sentences. No headings, chapter names, stage directions, recap, moral or subscribe line.`;
 const ifYouEdit = `Read it aloud once as a viewer who may leave at any second. Split every sentence over 14 words. Cut any sentence that explains a feeling the action already showed, and any joke that needs a second sentence to work. Check the chain: each event must happen because of the one before. Check who knows the secret, who holds which object, how many days have passed. Make sure the opening states the premise, the friend's loss is caused by your lie, the small kindness is an action and not a speech, an early joke returns changed, and the last line is one short question. Keep second person, present tense and the deadpan tone.`;
-const guideOf = params => isToon(params) ? toonStory() : isIfYou(params) ? ifYouGuide : fictionGuide + "\n" + whatIfGuide("story");
-const editOf = params => isToon(params) ? toonStoryEdit() : isIfYou(params) ? ifYouEdit : fictionEdit + "\n" + whatIfGuide("story");
+const guideOf = params => isLife(params) ? lifeGuide("story") : isToon(params) ? toonStory() : isIfYou(params) ? ifYouGuide : fictionGuide + "\n" + whatIfGuide("story");
+const editOf = params => isLife(params) ? lifeGuide("story-edit") : isToon(params) ? toonStoryEdit() : isIfYou(params) ? ifYouEdit : fictionEdit + "\n" + whatIfGuide("story");
 const fictionGuide = `Write an original second-person animated comedy in present tense. The viewer is the hero. Open on an ordinary task going visibly wrong. Give us a question we can answer by watching, then let the audience catch one thing the hero misses. Work backwards from a final choice. Show an attempt, a costly failure, a changed tactic and proof of success. Each earlier challenge must teach a different part or expose a new motive.
 Before writing decide what each person wants to keep private, what each will do without being asked and what could damage their trust. Let a small freely chosen kindness matter before anything is at risk. Have another person make a decision that changes the outcome. A reveal must reframe something specific we saw or heard earlier. Recall a gesture later with a different meaning. The last exchange should give someone a chance to change their behaviour. Leave space between that choice and the last laugh.
 Write for a human voice. Vary sentence length, questions, interruptions and viewpoint. Use quoted dialogue sparingly and put a new speaker in a separate paragraph when possible. Let characters be funny by protecting their dignity, exploiting a loophole or getting caught. No repeated quip pattern, object personification as a running filler, recaps, headings, lecture, franchise characters or subscription outro. Trust a silent beat. Let a piece of dialogue carry over a change in the picture. Do not say the sound effects, count off a noise or explain an obvious expression. Give each voice its own vocabulary and comic timing. Hide an emotional admission under a practical argument. If a joke needs a caption, cut it. Spell out numbers and abbreviations as spoken. Never put camera, voice or action instructions in spoken copy.
@@ -172,6 +174,7 @@ const examples = {
   gainscanLesson: "Open with the payoff or the mistake in one line of 8–12 words. Then one paragraph per exercise: name it, one cue to check mid-rep, and the sets and reps aloud. Close with one line the viewer can take into their next session.",
   gainscanSoft: "Open with the payoff or the mistake in one short sentence of 6–8 words. Then one paragraph per exercise: name it, one cue to check mid-rep, and the sets and reps aloud. Close the way a coach would on the way out, for example: \"Add one rep next week. I log every set in GainScan, so I always know the number to beat.\" Write your own close; do not reuse this one.",
   gainscan: "Open with the payoff or the mistake in one line of 8–12 words. Then one paragraph per exercise: name it, one cue to check mid-rep, and the sets and reps aloud. Close with GainScan: log the sets, scan your progress and see what changed.",
+  lifearc: "You keep the town's clocks. Tomorrow you'll stop every one of them for sixty years. Tonight you're six, and your first watch won't tick. (Use a different premise and fresh words.)",
   toontales: "Grandpa's clock stopped at four minutes past three, and Lia still had the key in her fist. / She pushed it deep into her pocket. “I didn't touch it!” (Use a different story and your own lines.)",
   stickstory: "Open on the find, the offer or the mistake, with its exact amount or time. Give the reality check next, then the twist, then the choice.",
   whatif: "Your shadow is three seconds ahead of you. It ducks. You keep walking.",
@@ -201,6 +204,12 @@ export function spokenLength({theme, rate, durationMode, durationSeconds, durati
     const seconds = durationMode === "manual" ? num(durationSeconds ?? durationInSeconds, 30, maxSeconds(theme), 90) : 90;
     const target = Math.round(155 * seconds / 60);
     return { manual: true, seconds, target, min: Math.round(target * 0.88), max: Math.round(target * 1.12), minBeats: Math.ceil(target / 38), maxBeats: Math.ceil(target / 16) };
+  }
+  if (theme === "lifearc") {
+    const seconds = durationMode === "manual" ? num(durationSeconds ?? durationInSeconds, 30, maxSeconds(theme), 90) : 90;
+    const target = Math.round((seconds - 3) * 190 / 60);
+    return { manual: true, seconds, target, min: Math.round(target * .88), max: Math.round(target * 1.1),
+      minBeats: Math.ceil(target / 29), maxBeats: Math.ceil(target / 12), life: true };
   }
   if (theme === "toontales") {
     // The storyteller reads about 150 words a minute; quoted lines, reactions and silences take roughly a sixth of the film.
@@ -380,7 +389,7 @@ const retention = `Hold a YouTube viewer for the whole video:
 const PASSAGE_WORDS = 30;
 
 export function chapterPlan(length) {
-  const chapters = Math.max(4, Math.min(12, Math.round(length.seconds / 100)));
+  const chapters = length.life ? Math.min(22, Math.round(length.seconds / 51)) : Math.max(4, Math.min(12, Math.round(length.seconds / 100)));
   const words = Math.round(length.target / chapters);
   return { chapters, words, minWords: Math.round(words * 0.85), maxWords: Math.round(words * 1.15),
     minPassages: Math.max(2, Math.round(words / 40)), maxPassages: Math.max(3, Math.round(words / 20)) };
@@ -425,6 +434,7 @@ function chapterPrompt(params, outline, i, plan, prior) {
   if (isFiction(params)) return `Write only chapter ${i+1} of ${n} in ${outline.language} from this outline. ${guideOf(params)}
 ${i===0 ? isIfYou(params) || isToon(params) ? "Start in the middle of the opening moment." : "Start with the first physical surprise." : "Continue from the previous chapter without a recap."}
 ${params.theme === "whatif" ? `Aim for 12–20 words per paragraph on average. Use shorter exchanges at the turns. Leave both people in a clear pose at the end. ${prior?.length ? `The actual preceding lines are quoted below. Continue in the same instant. Never reintroduce the characters, explain the rule again or replay that moment.\n${JSON.stringify(prior.slice(-6))}` : ""}` : ""}
+${isLife(params) && i ? `The future opening and rewind are over. Continue the same life from these last lines without repeating them or restarting the clock: ${JSON.stringify(prior?.slice(-5))}` : ""}
 ${i===n-1 ? "Finish the story." : "Stop exactly at this chapter's ending. Save later reveals."}
 Write ${plan.minPassages}–${plan.maxPassages} single-line spoken paragraphs, ${plan.minWords}–${plan.maxWords} words total in English or equivalent in the requested language. No chapter titles. Return JSON only: {"beats":["passage","..."]}.
 Author: ${writingContext(params)}
@@ -490,7 +500,7 @@ async function inBatches(items, size, fn) {
 
 async function writeLongNarration(params, ask, length, onRetry, checkpoint) {
   const plan = chapterPlan(length);
-  const continuous = params.theme === "whatif";
+  const continuous = params.theme === "whatif" || isLife(params);
   if (continuous) plan.maxPassages = Math.ceil(plan.words / 10);
   else checkpoint = undefined;
   const outline = await readStage(outlinePrompt(params, length, plan), "Chapter outline", ask, (d) => readOutline(d, narrationLanguage(params), plan), onRetry, checkpoint);

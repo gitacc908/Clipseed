@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseStickBoard, stickCode, stickPrompt, stickTones } from "../server/board/stickstory.js";
 import { stickCharacter } from "../server/stickstory-art.js";
-import { inspectScene } from "../server/motion-lab/moments.js";
+import { inspectScene } from "../server/board/inspect.js";
 import { lintScene } from "../server/lint.js";
 import { requestStyle } from "../server/styles.js";
 import { voiceApi } from "../server/voiceapi.js";

@@ -1,3 +1,4 @@
+import { reusable } from "./resources.js";
 // Copied from productions/abuelo/sets.js for Toon Tales; the film's own file is unchanged.
 // Places. y 0 is the floor, metres roughly. Every set returns handles the shots use.
 import { THREE, G, M, O, B, C, T, P, lathe, tube, line, extrude, card, words, mat, paint, rnd, glow, blob, sin, cos, abs, min, max, PI, tau, mix, FONT, HAND, BIG, V } from "./engine.js";
@@ -17,7 +18,7 @@ const keep = (o) => { o.userData.keep = true; return o; };
 const wood = (c1 = "#8a5832", c2 = "#6d4224", rep = [2, 2], n = 6) => paint(512, 512, (g) => { const r = rnd(9); g.fillStyle = c1; g.fillRect(0, 0, 512, 512); for (let i = 0; i < n; i++) { const y = (i * 512) / n; g.fillStyle = r() > .5 ? c1 : c2; g.globalAlpha = .55; g.fillRect(0, y, 512, 512 / n); g.globalAlpha = 1; for (let j = 0; j < 26; j++) { g.strokeStyle = `rgba(40,18,6,${.05 + r() * .1})`; g.lineWidth = 1 + r() * 2; const yy = y + r() * (512 / n); g.beginPath(); g.moveTo(0, yy); g.bezierCurveTo(170, yy + r() * 12 - 6, 340, yy + r() * 12 - 6, 512, yy); g.stroke(); } g.fillStyle = "#2a120690"; g.fillRect(0, y, 512, 2.5); } }, rep);
 const tiles = (c1, c2, grout, rep = [6, 6]) => paint(512, 512, (g) => { const r = rnd(4); g.fillStyle = grout; g.fillRect(0, 0, 512, 512); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? c1 : c2; g.fillRect(x * 128 + 2, y * 128 + 2, 124, 124); g.fillStyle = `rgba(20,10,20,${r() * .1})`; g.fillRect(x * 128, y * 128, 128, 128); } }, rep);
 const paper = (c, c2, rep = [6, 3]) => paint(256, 256, (g) => { g.fillStyle = c; g.fillRect(0, 0, 256, 256); g.fillStyle = c2; for (let i = 0; i < 4; i++) g.fillRect(i * 64, 0, 26, 256); }, rep);
-const cache = {}, tx = (k, f) => (cache[k] ??= f());
+const cache = {}, tx = (k, f) => (cache[k] ??= reusable(f()));
 const floorOf = (p, map, w, d, x = 0, z = 0, r = .8) => { const o = B(p, mat(map, { r }), x, -.05, z, w, .1, d, 0); o.castShadow = false; return o; };
 
 // ───────── live screens

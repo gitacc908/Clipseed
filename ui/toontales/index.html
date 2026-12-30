@@ -2,16 +2,38 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Toon Tales · Cast &amp; shots</title><link rel="icon" href="/icon.png" /><link rel="stylesheet" href="/clipseed/theme.css" /><link rel="stylesheet" href="/toontales/page.css" />
+    <title>Toon Tales · Cast &amp; shots</title><link rel="icon" href="/clipseed/icon.png" /><link rel="stylesheet" href="/clipseed/theme.css" /><link rel="stylesheet" href="/toontales/page.css" />
     <script type="module" src="/toontales/page.js"></script>
   </head>
   <body>
-    <header><a href="/">← Studio</a><h1>Cast &amp; shots</h1><select id="films" aria-label="Film"></select><a id="lab" hidden>Motion Lab</a><button id="render" hidden>Render the changed film</button></header>
+    <header><a href="/">← Studio</a><h1>Cast &amp; shots</h1><select id="films" aria-label="Film"></select><select id="jump" aria-label="Jump to a chapter or review note" hidden></select><button id="render" hidden>Render the changed film</button></header>
     <p id="message" role="status"></p>
+    <p id="draft" role="status" hidden></p>
     <main id="film" hidden>
-      <section class="top"><video id="video" controls preload="metadata"></video><div><h2 id="title"></h2><p id="motif"></p><ul id="cast"></ul></div></section>
+      <section class="top">
+        <div id="screen">
+          <video id="video" controls preload="metadata"></video>
+          <div id="review" hidden>
+            <div class="strip">
+              <button id="cutBack" title="Previous cut  [">‹ Cut</button>
+              <select id="cut" aria-label="Published camera cut"></select>
+              <button id="cutNext" title="Next cut  ]">Cut ›</button>
+            </div>
+            <div class="strip">
+              <a id="timecode" target="_blank" rel="noopener" title="Open this frame in a new tab or right-click to copy its link" aria-live="off"></a>
+              <button id="frameBack" title="Previous frame  ,">−1 frame</button>
+              <button id="frameNext" title="Next frame  .">+1 frame</button>
+              <button id="shotLink"></button>
+            </div>
+          </div>
+        </div>
+        <div><h2 id="title"></h2><p id="motif"></p><p id="facts" hidden></p>
+          <details id="visualNotes" hidden><summary>Original art direction</summary><p></p></details>
+          <ul id="cast"></ul></div>
+      </section>
       <section><h2>Cast</h2><img id="castPicture" alt="The cast of this film" /></section>
       <section><h2>Sets</h2><div id="sets"></div></section>
+      <section id="propPanel" hidden><h2>Working models</h2><div id="models"></div></section>
       <section><h2>Shots</h2><ol id="shots"></ol></section>
     </main>
   </body>

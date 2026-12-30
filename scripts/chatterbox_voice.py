@@ -30,6 +30,7 @@ def main():
     parser.add_argument("language")
     parser.add_argument("script", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--takes", type=Path)
     parser.add_argument("--reference", type=Path)
     # Delivery tuning (Chatterbox defaults: 0.5 / 0.5 / 0.8).
     parser.add_argument("--exaggeration", type=float, default=0.5)
@@ -60,11 +61,13 @@ def main():
         perform(model, args, voices["turns"])
         return
     conditionals = {}
+    takes = []
     with wave.open(str(args.output), "wb") as output, torch.inference_mode():
         output.setparams((1, 2, model.sr, 0, "NONE", "not compressed"))
         for index, paragraph in enumerate(paragraphs):
             if index:
                 output.writeframes(b"\x00\x00" * int(model.sr * 0.25))
+            first, last = None, None
             tuning = default
             if voices:
                 tone = voices["paragraphs"][min(index, len(voices["paragraphs"]) - 1)]
@@ -77,7 +80,21 @@ def main():
                 audio = model.generate(part, language_id=args.language, exaggeration=tuning["exaggeration"],
                                        cfg_weight=tuning["cfg"], temperature=tuning["temperature"])
                 pcm = (audio.clamp(-1, 1) * 32767).cpu().numpy().astype("<i2")
+                if args.takes:
+                    # Preserve the exact sample interval of this narration.
+                    # Surrounding silence is shared between adjacent shots.
+                    active = (abs(pcm.astype("int32").ravel()) > 235).nonzero()[0]
+                    if len(active):
+                        if first is None:
+                            first = output.getnframes() + int(active[0])
+                        last = output.getnframes() + int(active[-1]) + 1
                 output.writeframes(pcm.tobytes())
+            if args.takes:
+                if first is None or last - first < model.sr * .05:
+                    raise ValueError(f"Empty performance in paragraph {index + 1}")
+                takes.append({"text": paragraph, "start": first / model.sr, "end": last / model.sr})
+    if args.takes:
+        args.takes.write_text(json.dumps(takes, ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":

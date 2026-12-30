@@ -60,7 +60,7 @@ Have the writer look at frames from every shot, then at the whole film as a cont
 
 ## Step 4: Studio
 
-Add Toon Tales under Long form with a poster and hover clip, cast and set preview, a shot list with single-shot editing and re-render, subtitles, translations that change only the voice, and a Motion Lab job for each film. Existing styles must keep working exactly as before.
+Add Toon Tales under Long form with a poster and hover clip, cast and set preview, a shot list with single-shot editing and re-render, subtitles, translations that change only the voice, and a saved Studio job for each film. Existing styles must keep working exactly as before.
 
 ## Rules
 

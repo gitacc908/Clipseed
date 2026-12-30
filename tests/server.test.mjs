@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { coachCode } from "../server/board/coach.js";
+import { toontalesCode } from "../server/board/toontales.js";
 import { MONTAGE_UP } from "../server/montage.js";
 import os from "node:os";
 import path from "node:path";
@@ -52,7 +53,7 @@ const probe = (file) => JSON.parse(execFileSync("ffprobe", ["-v", "error", "-sho
 const fileOf = (videoUrl) => path.join(RENDERS, path.basename(videoUrl));
 
 before(async () => {
-  server = spawn(process.execPath, ["--experimental-test-module-mocks", "tests/helpers/render-server.mjs"], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), STUDIO_RENDERS: RENDERS, STUDIO_SHOTS: path.join(TMP, "shots"), STUDIO_JOBS: path.join(TMP, "jobs"), STUDIO_ARTWORK_CACHE: path.join(TMP, "artwork"), STUDIO_MOTION_LAB_DIR: path.join(TMP, "motion-lab"), STUDIO_PREVIEW_ROOT: path.join(TMP, "studio-preview") }, windowsHide: true });
+  server = spawn(process.execPath, ["--experimental-test-module-mocks", "tests/helpers/render-server.mjs"], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), STUDIO_RENDERS: RENDERS, STUDIO_SHOTS: path.join(TMP, "shots"), STUDIO_JOBS: path.join(TMP, "jobs"), STUDIO_ARTWORK_CACHE: path.join(TMP, "artwork"), STUDIO_PREVIEW_ROOT: path.join(TMP, "studio-preview") }, windowsHide: true });
   server.stdout.on("data", (d) => (serverLog += d));
   server.stderr.on("data", (d) => (serverLog += d));
   for (let i = 0; i < 60; i++) {
@@ -69,10 +70,58 @@ after(() => {
 // ───────── окно студии ─────────
 test("options: стили студии, голоса, лимит длительности", async () => {
   const o = await api("/api/options");
-  assert.deepEqual(o.themes.map((t) => t.id), ["gymmotion", "gymcomic", "stickstory", "tinycinema", "atlastoons", "flatscience", "whatif", "ifyou", "kutzergast", "toontales", "chronicle", "gainscan", "gainscan2", "gainscan3", "gainscan6", "gainscan7"]);
-  assert.deepEqual(o.themes.filter(t => t.contentForm === "long").map(t => t.id), ["whatif", "ifyou", "kutzergast", "toontales", "chronicle"]);
+  assert.deepEqual(o.themes.map((t) => t.id), ["gymmotion", "gymcomic", "stickstory", "tinycinema", "atlastoons", "flatscience", "whatif", "ifyou", "kutzergast", "toontales", "lifearc", "chronicle", "gainscan", "gainscan2", "gainscan3", "gainscan6", "gainscan7"]);
+  assert.deepEqual(o.themes.filter(t => t.contentForm === "long").map(t => t.id), ["whatif", "ifyou", "kutzergast", "toontales", "lifearc", "chronicle"]);
   assert.ok(o.voices.length > 5);
   assert.ok(o.maxSeconds >= 300);
+});
+
+test("Studio pages and artwork previews work without the retired Motion Lab routes", async () => {
+  for (const url of ["/", "/studio/", "/toontales/"]) {
+    const page = await fetch(BASE + url);
+    assert.equal(page.status, 200);
+    assert.doesNotMatch(await page.text(), /motion[ -]?lab/i);
+  }
+  for (const url of ["/motion-lab/", "/motion-lab/player.js", "/api/motion-lab/jobs", "/motion-lab/jobs/test/original.mp4"]) {
+    assert.equal((await fetch(BASE + url)).status, 404, url);
+  }
+  assert.equal((await fetch(BASE + "/api/motion-lab/jobs/test/whatif-rehearsal", { method: "POST" })).status, 404);
+  for (const url of ["gymmotion/file/dex/point", "gymcomic/file/goro/crossed", "stickstory/file/tally/hero", "gainscan/file/character/sheet"]) {
+    const image = await fetch(BASE + "/api/style-assets/" + url + "/image", { method: "HEAD" });
+    assert.equal(image.status, 200, url);
+    assert.match(image.headers.get("content-type"), /^image\//);
+  }
+});
+
+test("Cast & shots reads the published film and matching job, including older render records", async (t) => {
+  const id = "saved-toon", name = "saved_toon", job = path.join(TMP, "jobs", id);
+  const video = path.join(RENDERS, name + ".mp4"), meta = path.join(RENDERS, ".meta", name + ".json");
+  const metric = path.join(RENDERS, ".metrics", id + ".json");
+  const theme = "toontales", film = { title: "The key", cast: {}, sets: {} };
+  const shots = [{ title: "Arrival", film, cues: [], views: [] }];
+  const props = { jobId: id, theme, durationInSeconds: 5, segments: [{ text: "She arrived.", start: 0, end: 5 }] };
+  for (const dir of [job, path.dirname(meta), path.dirname(metric)]) fs.mkdirSync(dir, { recursive: true });
+  t.after(() => {
+    for (const file of [job, video, meta, metric]) fs.rmSync(file, { recursive: true, force: true });
+  });
+  fs.copyFileSync(path.join(ROOT, "ui/examples/toontales.mp4"), video);
+  fs.writeFileSync(meta, JSON.stringify({ theme, review: { status: "flagged", reason: "Check this shot." } }));
+  fs.writeFileSync(metric, JSON.stringify({ kind: "render", status: "done", taskId: id, context: { theme, output: name } }));
+  fs.writeFileSync(path.join(job, "Scene.tsx"), toontalesCode(shots));
+  fs.writeFileSync(path.join(job, "props.json"), JSON.stringify(props));
+  const route = "/api/toontales/films/" + id;
+  const info = await api(route);
+  assert.equal(info.http, 200);
+  assert.equal(info.title, film.title);
+  assert.equal(info.video, "/renders/" + name + ".mp4");
+  const first = await fetch(BASE + info.video, { headers: { Range: "bytes=0-31" } });
+  assert.equal(first.status, 206);
+  assert.deepEqual(Buffer.from(await first.arrayBuffer()), fs.readFileSync(video).subarray(0, 32));
+  assert.deepEqual(await (await fetch(BASE + route + "/board")).json(), shots);
+  const history = await (await fetch(BASE + "/api/history")).json();
+  assert.equal(history.find(r => r.jobId === id)?.review.reason, "Check this shot.");
+  fs.writeFileSync(path.join(job, "props.json"), JSON.stringify({ ...props, jobId: "other" }));
+  assert.equal((await api(route)).http, 400);
 });
 
 test("assets: списки персонажей, фонов, клипартов", async () => {
@@ -188,10 +237,10 @@ test("звуковые эффекты выключены — меток в сб�
   const j = await renderAndWait({ code: gym, text: TEXT, theme: "gymmotion", ...fv, sfx: "off" });
   assert.equal(j.status, "done", j.error ?? "");
   assert.ok(!j.log.some((l) => /🔊/.test(l)), "без звуков");
-  const moment = await api("/api/motion-lab/jobs/" + j.id);
-  assert.equal(moment.http, 200);
-  assert.equal(moment.style, "gymmotion");
-  assert.equal(moment.name, path.basename(j.videoUrl));
+  const row = (await (await fetch(BASE + "/api/history")).json()).find(r => r.jobId === j.id);
+  assert.equal(row.style, "gymmotion");
+  assert.equal(row.name, path.basename(j.videoUrl));
+  assert.equal(row.url, j.videoUrl);
 });
 
 test("своя озвучка: текст не из этой озвучки — сборка останавливается с понятной причиной", { timeout: 120000 }, async () => {
@@ -211,10 +260,11 @@ test("Gym Comic renders the supplied narration with its registered coach", { tim
   assert.equal(j.status, "done", j.error ?? "");
   assert.match(j.videoUrl, /gymcomic_001\.mp4$/);
   assert.ok(probe(fileOf(j.videoUrl)).streams.some(stream => stream.codec_type === "audio"));
-  const moment = await api("/api/motion-lab/jobs/" + j.id);
-  assert.equal(moment.http, 200);
-  assert.equal(moment.name, path.basename(j.videoUrl));
-  assert.equal(moment.props.coach.id, "goro");
+  const row = (await (await fetch(BASE + "/api/history")).json()).find(r => r.jobId === j.id);
+  assert.equal(row.name, path.basename(j.videoUrl));
+  assert.equal(row.style, "gymcomic");
+  const props = JSON.parse(fs.readFileSync(path.join(TMP, "jobs", j.id, "props.json"), "utf8"));
+  assert.equal(props.coach.id, "goro");
 });
 
 test("удаление ролика: только .mp4 из папки с видео, чужие пути — отказ", async () => {
