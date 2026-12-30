@@ -175,7 +175,7 @@ test("a missing MuAPI key or a stopped ComfyUI is reported with a fix", async ()
 
 test("every public style declares what it needs on this machine", () => {
   // These draw every picture in code, so they need only the writer and a narrator, which styleRequirements adds itself.
-  const drawnInCode = ["atlastoons", "tinycinema", "kutzergast", "flatscience", "toontales"];
+  const drawnInCode = ["atlastoons", "tinycinema", "kutzergast", "flatscience", "inkstage", "toontales"];
   for (const style of STYLES) assert.ok(NEEDS[style.id] && (drawnInCode.includes(style.id) || Object.keys(NEEDS[style.id]).length), style.id);
   assert.deepEqual(Object.keys(NEEDS.lifearc), ["codex"]);
   assert.deepEqual(Object.keys(NEEDS.gainscan), ["codex", "video"]);

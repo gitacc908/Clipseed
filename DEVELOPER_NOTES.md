@@ -50,8 +50,8 @@ Gym Motion, Gym Comic and GainScan still try three claims people may disagree ab
 - **Mixing time.** Studio gives mixes with three or more inputs at least ten minutes to finish. For longer videos, it allows three times the running time. Thousands of timed effects can take longer than the video itself.
 - **Finished videos.** Play or download the MP4 in **Exports**. Full Studio restores saved review warnings when you reopen a recent export. It shows a contact sheet when the render finishes. For Toon Tales and Life Arc, **Cast & shots** pairs the published MP4 with its saved Studio storyboard. Keep the video and its job files together if you want to edit it later. Opening a film makes no second video copy. Neither shorts nor long videos need a separate review archive.
 - **Drafts and shared work.** Shorts and Stories each remember their own style list, recent picks, brief, script, narrator, language and export settings. New short drafts use Gym Motion. If a saved style is gone, Studio keeps the text and opens an available style. Saved story premises open as topics. They share Studio's production queue, asset manager and finished library. Scheduled jobs keep their settings.
-- **Long stories.** Start with a topic or paste a script. Choose a target length for a topic. Every long style uses widescreen 16:9. What If, Chronicle, Toon Tales and Life Arc run at 24 frames per second. If You Were and Deep Dive run at 30. The recording determines the finished length. A pasted script keeps its wording.
-- **Length choices.** What If starts at 90 seconds and accepts a target up to 30 minutes. Chronicle starts at 3 minutes and goes up to 20. If You Were starts at 90 seconds and accepts up to 30 minutes. Toon Tales starts at 75 seconds and goes from 1 to 20 minutes. Life Arc starts at 90 seconds and goes from 30 seconds to 20 minutes. For those five styles the writer drafts separate chapters above 6 minutes. Deep Dive starts at one minute and accepts up to 10. The plan and remaining checks are in `docs/research/long-form-plan.md`.
+- **Long stories.** Start with a topic or paste a script. Choose a target length for a topic. Every long style uses widescreen 16:9. What If, Chronicle, Toon Tales, Life Arc and Ink Stage run at 24 frames per second. If You Were and Deep Dive run at 30. The recording determines the finished length. A pasted script keeps its wording.
+- **Length choices.** What If starts at 90 seconds and accepts a target up to 30 minutes. Chronicle starts at 3 minutes and goes up to 20. If You Were starts at 90 seconds and accepts up to 30 minutes. Toon Tales starts at 75 seconds and goes from 1 to 20 minutes. Life Arc and Ink Stage start at 90 seconds and go from 30 seconds to 20 minutes. For those six styles the writer drafts separate chapters above 6 minutes. Deep Dive starts at one minute and accepts up to 10. The plan and remaining checks are in `docs/research/long-form-plan.md`.
 
 ## Flat Science
 
@@ -181,6 +181,7 @@ Tiny Cinema is a style for narrated 9:16 shorts of up to a minute. It is bound t
 
 ## Toon Tales: 3D cartoon stories
 
+- **The Second Sandwich.** Play `toon_tales_011.mp4` in Exports. Open **Cast & shots** for Studio job `mya45lmc7a2b`. This one-minute English film uses Jesse as narrator, Munni as Pia and Grampa Werthers as Grandpa. Keep `.long-form/lunchbell` and the matching recording and word times in Studio’s voice folder for revisions. The English subtitles are separate.
 
 - **Alex’s full episode.** Open `toon_tales_003.mp4` for the full Spanish version. Its first 48 shots follow the earlier Toon Tales pilot. The next 324 shots cover the rematch through the gravity app. The nine dubs keep the Spanish picture and mouth movements. Each has a separate voice mix and optional subtitle file. The two taps and one reply are the friends’ signal throughout the story.
 - **Episode files.** Keep `.long-form/alex-full` for the translations, recordings, music, timing and saved Studio request. Keep the pilot mixes under `.long-form/alex-tt` too. The progress page at `/renders/alex-progress.html` tracks this production alone. Its percentage weights the production steps. The counts come from the files and the active Studio job.
@@ -199,7 +200,27 @@ Tiny Cinema is a style for narrated 9:16 shorts of up to a minute. It is bound t
 - **No words in the picture.** Subtitles are a separate file, so nothing can cover a face.
 - **Cast & shots page.** Studio shows a **Cast & shots** button when Toon Tales is selected. It opens a page with the cast, the sets and every shot of a finished film. One shot can be given another camera or staged again from a note, then the film is rendered again.
 - **Interrupted films.** Finished shots are kept for two weeks. A stopped film goes on from there. A changed shot is drawn again together with the later shots of its scene, because people start where it leaves them.
-- **Translations.** Only the voices change. The staging stays and follows the new word times. This is built but has not been tried on a film yet.
+- **Translations.** Studio keeps the staging and follows each translation’s word times. The ten-language version of *A dos por hora* uses a separate process to keep exactly the same pictures in every language.
+- **A dos por hora.** The local player is at `/renders/kito-g5LrOcNgcBg/film.html`. Spanish sets the picture timing and mouth movements. Each language has a separate Lumean Eleven v4 cast with one narrator and five speaking roles. The new recordings use performance cues, 48 kHz WAV files and room for pauses. Spanish stays at the recorded speed. Other tracks can shift slightly within a scene to avoid rushing the lines. This film needs a longer export limit than the 20 minutes offered in Studio. A regular Studio remake still has that limit.
+
+## Ink Stage: hand-inked puppet films
+
+Open **Long-form → Stories → Ink Stage**. Give a topic or paste a script. The film is widescreen at 24 frames per second. Choosing the style raises a 720p draft to 1080p.
+
+- **What it is.** A look based on the "ends" YouTube channel. Flat ink puppets act on a stage with real depth. Code draws and moves everything. It uses no AI video and no generated pictures. We borrow the technique. The heroes, places and stories are our own.
+- **The rule that makes it work.** The hero is one bright colour with a cream edge. Everybody else has thick dark ink and hatched shadows. The hero colour changes from film to film.
+- **How it moves.** Poses change in a few frames and then hold. Eyes lead, the head follows, the hand comes last. Cuts and new poses land on exact spoken words.
+- **Worlds for any script.** The writer first casts the story: people, animals, places and props. Places can be rooms, long halls, staircases, streets, open country, vehicle cabins or an empty stage. Each has its own walls, floor, view, hour, weather and landmarks near and far. Things in it can sway, drift or pass by.
+- **Props of its own.** When a story needs an object the kit does not have, Studio draws one for that film. A lighthouse lamp and a narwhal are examples. Longer films can have more of them, up to sixteen.
+- **What people can do in a world.** They walk, run, climb stairs, ride, row, swim and hold things. Water can rise in a room. Lamps and windows shine at night. A story can take the moon away.
+- **Script.** Topics go to the same story writer as the other long styles, with this style's own guide. The voice is dry and quick, in the second person or about a character. A pasted script keeps its wording.
+- **Checks before drawing.** Studio tests every view for hidden faces and covered bubbles and moves people or the camera. Claude then looks at pictures of every view, and at the film as a whole, and stages the weak passages again.
+- **Voice and sound.** Lumean reads the whole film. The narrator is a lively, clear male voice picked from three on the same passage. The music is written for the film and follows its moods. Steps, doors, bells and weather make their own sounds.
+- **Time and cost.** The one-minute and two-minute test films each took about eight minutes to stage from a ready script. Drawing takes about two minutes for each minute of film. Writing and reviews use Claude. The voice uses Lumean credits. Nothing else is paid.
+- **First films.** “The Second Moon” is a night fable about a lighthouse keeper and her dog. “The King’s Food Taster” is a comic history piece with a castle, a kitchen, a courtyard and a churchyard. Play `ink_stage_005.mp4` and `ink_stage_004.mp4` in Exports. Numbers 001 to 003 are earlier versions.
+- **Limits.** One storyteller reads everything, quoted lines included. Characters do not have their own voices. Mouths move with a speech bubble and do not follow the recording. The film cannot be edited shot by shot yet. A kind of movement the puppets do not know must first be drawn in code.
+- **Another computer.** The style, its writing guide and its sounds come with the code. After pulling, restart Clipseed. That computer needs its own Claude sign-in and Lumean key. How to make a film is in `docs/ink-stage.md`.
+- **Where it came from.** The first 33-second test is in `productions/inkstage` on the Ubuntu computer and is not in the repository. The study is in `docs/research/ink-stage-study.md`.
 
 ## Life Arc
 
@@ -304,6 +325,34 @@ Measured on 2026-12-12 with Studio's normal settings, three reels at a time.
 
 ## Change log
 
+### 2026-12-30 — Ink Stage became a long-form style in Studio
+
+- Studio can now write, cast, stage, voice and draw films in the ink puppet look from a topic or a script. The aim is rich, moving worlds for very different stories.
+- The director builds each place from walls, ground, view, weather, hour and landmarks, and can draw props for one film. We added staircases people climb, rising water, rowing boats, horses, and lamps and windows that shine at night.
+- Nights outside are brighter than in the test. The test was darker than the videos it is modelled on.
+- The narrator was picked from three voices on the same passage at the same volume. The choice rests on measured clarity and liveliness. Nobody has listened to it yet. The order record confirms Eleven v4.
+- Checked with two films made through Studio. No face is hidden in any view. The recordings match the scripts, apart from words the automatic listener misheard. Sound level and file details were checked too. The scripts came from Studio’s own writer. Both films were staged again after the drawing kit improved.
+- It applies to Ink Stage only. Other styles are unchanged. A Studio window that was already open needs a restart to show it.
+- Shared through the GitHub repository so the other computer can pull it. The extra gym artwork and the film project folders stay out of it, as before.
+
+### 2026-12-30 — Tested the look of the "ends" videos
+
+- Studied one of their videos frame by frame and built a separate 33-second test in the same technique. The aim is to get as close as possible to that animation with our own characters and stories.
+- It is a hand-staged production and does not change any Studio style. The next decision is whether to make it a style in Studio.
+- Checked the walk, turns, torch and handoff frame by frame, looked at every scene, and compared movement and line detail with the reference. Beams, bubbles and signs stay off the main actors' faces. The sound level was measured, but nobody has listened to the mix yet.
+
+### 2026-12-30 — Made The Second Sandwich in Toon Tales
+
+- Studio wrote and staged a story about a second sandwich in Pia’s lunchbox. We set the pauses and final hug to fit one minute at the original recording speed. These choices apply to this film only.
+- Compared Jesse and Moses at the same volume. Recorded Grandpa again so his first “I already ate” sounds hesitant and the last one sounds delighted. Verified Eleven v4 on all three Lumean voices and listened to the dialogue alone and with the score and effects.
+- Renamed a conflicting variable in the generated lunchbox prop. Restaged the garden and kitchen shots and raised the final camera to keep faces clear. The first render stopped before publication. The finished job passed all 36 camera checks. Verified the 1,440 video frames, the separate subtitles and playback of the revised cuts.
+
+### 2026-12-30 — Matched Ubuntu and the work PC
+
+- Both installations use Clipseed 2.1.28 at `5e508b2`. Open **Clipseed (Linux)** on Windows or refresh the existing tab. This was a one-time update.
+- Shared the extra Gym Comic and Gym Motion artwork, Life Arc paintings and missing theme music directly between the two computers. Kept these additions out of the public update. Both now have the optional Fitness library enabled.
+- Checked both running copies. All 17 styles, 44 exercises, default music and 1,070 application and artwork files matched. The Life Arc preview opened on both. No finished videos or job folders were transferred. We did not compare a new render.
+
 ### 2026-12-30 — Prepared Clipseed 2.1.28 for both computers
 
 - Brought Life Arc, the Toon Tales editor and the latest Studio changes together for Ubuntu and the work PC. Left production folders and finished videos on their original computers.
@@ -397,6 +446,16 @@ Measured on 2026-12-12 with Studio's normal settings, three reels at a time.
 - Added a story editor, a shared cast across ages, art direction, painted locations, moving models, word-timed performances and a whole-film review. These give a new story its own artwork and actions. The video clock fix also applies to Toon Tales.
 - Added frame links, side-by-side comparisons, camera choices, movement controls and narrated drafts to **Cast & shots**. Tested saving, restoring and switching drafts, rebuilding missing artwork and resuming interrupted work. Art revision and translation checks used test inputs.
 - Started two films from topics in Studio. Reran the same storyboards as the renderer improved. **One Flash for Marn** has 1,831 frames and 44 camera views. **One Year Nearer** has 11,905 frames and 254 views. Both final camera checks reported no warnings. A visual pass caught a turn on a bunk and a key hidden by the covers. Updated how people kneel and hand over objects. The silent style example uses selected shots from the two films. Both exports matched their originals in Motion Lab byte for byte. Four narrated shot previews matched all 485 picture frames in the final train film. The films stay on this computer.
+
+### 2026-12-30 — Recast A dos por hora in ten languages
+
+- The first dub sounded mechanical. For this film, we chose voices separately in each language and recorded all six parts again. Studio’s usual voice settings stayed the same.
+- The reference folder keeps the Spanish auto-captions and YouTube’s ten-second storyboard samples separate from the adapted script. Studio staged the story with a new cast in 59 scenes.
+- We listened to samples and matched all 147 Spanish paragraphs to the new recording. The opening, hospital conversation and rescue can be heard at `/renders/kito-g5LrOcNgcBg/voces.html`.
+- The new cut runs 26 minutes 58 seconds. Of 2,390 spoken lines across ten languages, 2,099 stayed at the speed Lumean delivered. The largest speed increase was 9%. Language checks matched the expected language at the start, middle and end of all ten tracks.
+- A separate render process raised the length limit for this film. It used Studio’s shot editor and tried additional camera angles. We checked the race close-up after moving a background runner. We kept three flagged views after looking at them. Two show brief overlaps between characters and one shows the judge from behind.
+- Studio reused 213 of 275 video pieces for that last change. We mixed the score and effects in short sections so all languages could use the same background sound. The player also offers the voices alone in lossless FLAC and smaller M4A files.
+- The final Spanish cut is `toon_tales_009.mp4` in Studio and Motion Lab. The earlier cut is `toon_tales_008.mp4`. We checked all 147 shots in the job listings, played each language in Chrome and verified all ten tracks in `A-dos-por-hora.mp4`. The full production took about 3 hours 13 minutes, including the new recordings and camera revisions.
 
 ### 2026-12-27 — Added El abuelo to the private What If folder
 

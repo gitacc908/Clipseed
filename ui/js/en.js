@@ -8,6 +8,8 @@ window.STUDIO_EN = {
   "Вертикальный научный ролик. Один вопрос, двухцветная анимация и крупные субтитры в ритме голоса.": "A vertical science Short. One question, two-tone animation and big captions timed to the voice.",
   "Что, если": "What If",
   "Если бы ты был": "If You Were",
+  "Чернильная сцена": "Ink Stage",
+  "Рисованный фильм под гравюру: куклы с большими глазами играют на маленькой сцене с глубиной, светом и тенями. Для каждого сценария студия строит свой мир: дворец, море, космос, офис или пустыню.": "A hand-inked film in the look of an old print: big-eyed puppets act on a small stage with depth, light and shadow. Studio builds a new world for every script: a palace, the sea, space, an office or a desert.",
   "Маленькое кино": "Tiny Cinema",
   "Короткий фильм с диктором в миниатюрных 3D-декорациях: у каждой сцены свои движение, свет, камера и звук, поставленные по словам рассказа.": "A narrated short film on miniature 3D sets: every scene has its own movement, light, camera and sound, directed to the words of the story.",
   "Глубокое погружение": "Deep Dive",

@@ -9,6 +9,7 @@ const boards = {
   stickstory: ["StickStory", "tone"],
   whatif: ["WhatIf", "place"],
   ifyou: ["IfYou", "place"],
+  inkstage: ["InkStage", "place"],
   flatscience: ["FlatScience", "view"],
   kutzergast: ["Kutzergast", "title"],
   atlastoons: ["AtlasToons", "title"],

@@ -74,7 +74,7 @@ router.get("/api/options", (req, res) => {
     music: [...music, SCORE_TRACK],
     defaultMusicByTheme: DEFAULT_MUSIC_BY_THEME,
     // the music level each style starts at, in percent (a GainScan beat reel's soundtrack is loud)
-    defaultMusicLevelByTheme: Object.fromEntries([...GAINSCAN_LOOKS.map(({ id }) => id), "kutzergast", "atlastoons", "tinycinema", "toontales", "lifearc"].map((id) => [id, defaultMusicLevel(id)])),
+    defaultMusicLevelByTheme: Object.fromEntries([...GAINSCAN_LOOKS.map(({ id }) => id), "kutzergast", "atlastoons", "tinycinema", "inkstage", "toontales", "lifearc"].map((id) => [id, defaultMusicLevel(id)])),
     themes: stylesByWeeklyUse(process.env.STUDIO_METRICS || path.join(RENDERS, ".metrics")),
     privateNiches: niches,
     workoutExercises: !DEMO && niches.includes("fitness") ? workoutCatalog().map(({id, title, equipment}) => ({id, title, equipment})) : [],

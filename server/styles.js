@@ -74,6 +74,16 @@ export const STYLES = [
     contentForm: "long", fps: 30, defaultSeconds: 90, minSeconds: 30,
   },
   {
+    id: "inkstage",
+    // Hand-inked puppet films: a film is data (cast, places, own props, views), drawn by src/inkstage frame by frame.
+    label: "Ink Stage",
+    name: "Чернильная сцена",
+    text: "Рисованный фильм под гравюру: куклы с большими глазами играют на маленькой сцене с глубиной, светом и тенями. Для каждого сценария студия строит свой мир: дворец, море, космос, офис или пустыню.",
+    format: "16:9",
+    contentForm: "long", fps: 24, defaultSeconds: 90, minSeconds: 30,
+    narrator: { provider: "lumean", name: "Brian Faulkner" },
+  },
+  {
     id: "kutzergast",
     // The style's name in Studio. Its id is the skill that directs it (prompts/kutzergast).
     label: "Deep Dive",

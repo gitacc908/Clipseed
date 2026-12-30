@@ -14,7 +14,7 @@ The launcher starts the server on loopback and opens the browser. Its default ad
 
 ## Choose a workspace
 
-Use the header switch to choose **Shorts** or **Long-form**. In [Shorts](http://127.0.0.1:3210/?form=short), open **Browse styles** and choose **Flat Science** to preview a vertical science experiment. Long-form opens [Stories](http://127.0.0.1:3210/?form=long) with What If, If You Were, Deep Dive and Chronicle. Choose [BeamNG.drive](http://127.0.0.1:3210/long-form) beside Stories for the gameplay editor. Return with **Stories** or **Shorts**.
+Use the header switch to choose **Shorts** or **Long-form**. In [Shorts](http://127.0.0.1:3210/?form=short), open **Browse styles** and choose **Flat Science** to preview a vertical science experiment. Long-form opens [Stories](http://127.0.0.1:3210/?form=long) with What If, If You Were, Ink Stage, Deep Dive and Chronicle. Choose [BeamNG.drive](http://127.0.0.1:3210/long-form) beside Stories for the gameplay editor. Return with **Stories** or **Shorts**.
 
 Shorts and Stories keep separate drafts, styles and output settings. They share Studio's asset manager, queue and finished library. BeamNG.drive has its own episodes, settings, templates, jobs and exports. Switching editors saves the draft and leaves jobs running.
 

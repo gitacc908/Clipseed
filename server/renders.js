@@ -6,7 +6,7 @@ import { RENDERS } from "./config.js";
 import { GAINSCAN_LOOKS } from "./gainscan-looks.js";
 
 // Префиксы имён по стилю; номера резервирует render-output с учётом готовых файлов, сведений и прежних попыток.
-export const RENDER_PREFIX = { paper: "paper_cut", tactical: "tactic_map", stickman: "stickman", flat: "what_if", stock: "chronicle", lesson: "lesson", gymmotion: "gymmotion", gymcomic: "gymcomic", stickstory: "stickstory", kutzergast: "deep_dive", atlastoons: "atlas_toons", tinycinema: "tiny_cinema", ifyou: "if_you_were", toontales: "toon_tales", lifearc: "life_arc", chronicle: "storybook", whatif: "whatif", flatscience: "flat_science", ...Object.fromEntries(GAINSCAN_LOOKS.map(({ id }) => [id, "gainscan"])) };
+export const RENDER_PREFIX = { paper: "paper_cut", tactical: "tactic_map", stickman: "stickman", flat: "what_if", stock: "chronicle", lesson: "lesson", gymmotion: "gymmotion", gymcomic: "gymcomic", stickstory: "stickstory", kutzergast: "deep_dive", atlastoons: "atlas_toons", tinycinema: "tiny_cinema", ifyou: "if_you_were", inkstage: "ink_stage", toontales: "toon_tales", lifearc: "life_arc", chronicle: "storybook", whatif: "whatif", flatscience: "flat_science", ...Object.fromEntries(GAINSCAN_LOOKS.map(({ id }) => [id, "gainscan"])) };
 
 // сведения о сборках (стиль, паузы до и после голоса) — рядом с самими видео; по ним склейка укорачивает паузы на стыках
 export const RENDER_META = path.join(RENDERS, ".meta");

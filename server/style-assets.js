@@ -161,6 +161,7 @@ const PROVIDERS = {
   kutzergast: () => fixedGroup("benchmark", "Deep Dive", "Эталон мастерства: сценарист сверяет с ним каждый кадр. Все картинки рисуются кодом заново для каждого фильма.",
     [["benchmark", path.join(ROOT, "prompts/kutzergast/benchmark.jpg")]]).map((group) => ({ ...group, shape: "wide" })),
   lifearc: () => previewGroup("lifearc").map((group) => ({ ...group, shape: "wide" })),
+  inkstage: () => previewGroup("inkstage").map((group) => ({ ...group, shape: "wide" })),
   toontales: () => previewGroup("toontales").map((group) => ({ ...group, shape: "wide" })),
   chronicle: chronicleGroups,
   ...Object.fromEntries(GAINSCAN_LOOKS.map((look) => [look.id, () => gainscanGroups(look)])),

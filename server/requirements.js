@@ -70,6 +70,7 @@ export const NEEDS = {
   atlastoons: {}, // the writer builds every 3D set and player in code
   kutzergast: {}, // every picture is drawn in code by the writer
   lifearc: { codex: "paints custom scenery for each story" },
+  inkstage: {}, // people, places and a film's own things are drawn in code
   toontales: {}, // cast, sets and props are built from the kit in code
   chronicle: { chronicleArt: "draws the diorama sets and cast", codex: "checks the cast's eyes" },
   ...Object.fromEntries(GAINSCAN_LOOKS.map(({ id, character }) => [id, {

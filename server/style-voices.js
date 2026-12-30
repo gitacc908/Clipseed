@@ -16,6 +16,8 @@ export const STYLE_VOICES = {
   atlastoons: { voice: "uPdPVJPZIryn3WAH8mKG", name: "Moses - Relatable, Engaging Storyteller", why: "young, witty male storyteller for fast 3D cartoons", stability: 0.42, speed: 1.08 },
   toontales: { voice: "h2xIjZ55vV0VPubOhQSe", name: "Jesse - Warm Storyteller", why: "warm, grounded male storyteller for cartoon tales", stability: 0.45, speed: 1.0, variant: "tales" },
   ifyou: { voice: "h2xIjZ55vV0VPubOhQSe", name: "Jesse - Warm Storyteller", why: "warm, grounded male storyteller with a dry delivery, read quickly", stability: 0.5, speed: 1.15, variant: "quick" },
+  // Picked from three readings of the same passage with the expressive model: the clearest consonants with a lively pitch.
+  inkstage: { voice: "evbdtmWHmrpiAYubOLzg", name: "Brian Faulkner - Calm storyteller", why: "calm, dry male storyteller with clear consonants for inked puppet films", stability: 0.42, speed: 1.0, model: "eleven_v4", variant: "inked v4 steady" },
   // Picked for the calm, wondering register of narrated science films. The listing: "calm, well spoken British narrator full of
   // intrigue and wonder ... Nature, Science, Mystery & History documentaries".
   kutzergast: { voice: "j9jfwdrw7BRfcR43Qohk", name: "Frederick Surrey - Calm British science narrator", why: "calm British documentary narrator with a sense of wonder", stability: 0.5, speed: 1.04 },
@@ -43,7 +45,7 @@ export function styleTemplates(templates) {
     for (const [style, v] of Object.entries(STYLE_VOICES)) {
       const name = templateName(style) + (v.variant ? ` · ${v.variant}` : "");
       const found = list.find((t) => t.voice === v.voice && t.name === name);
-      out[style] = found?.id ?? (await createLumeanTemplate(v.voice, name, { stability: v.stability, speed: v.speed }, name)).id;
+      out[style] = found?.id ?? (await createLumeanTemplate(v.voice, name, { stability: v.stability, speed: v.speed, model: v.model }, name)).id;
     }
     return out;
   })().finally(() => { pending = null; });

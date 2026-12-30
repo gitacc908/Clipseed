@@ -34,3 +34,7 @@ Update the standing sections when something changes, so they always describe how
 # What If implementation context
 
 For work on Long form → What If, the local `NEXT_SESSION.md` handoff links the design plan, saved pilot and first animation test.
+
+# Ink Stage films
+
+For work on Long form → Ink Stage, read `docs/ink-stage.md`: how to make a film, where the writing and staging instructions live, and how to extend the kit.

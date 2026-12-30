@@ -3,6 +3,7 @@ import { isCoachStyle, coachPrompt, writeCoachBoard } from "./board/coach.js";
 import { stickPrompt, writeStickBoard } from "./board/stickstory.js";
 import { whatIfPrompt, writeWhatIf } from "./board/whatif.js";
 import { ifYouPrompt, writeIfYou } from "./board/ifyou.js";
+import { inkStagePrompt, writeInkStage } from "./board/inkstage.js";
 import { flatSciencePrompt, writeFlatScience } from "./board/flatscience.js";
 import { tinycinemaPrompt, writeTinyCinema } from "./board/tinycinema.js";
 import { lifeGuide } from "./lifearc/guides.js";
@@ -85,6 +86,7 @@ export function writePrompt(params) {
   if (style.id === "stickstory") return stickPrompt(params);
   if (style.id === "whatif") return whatIfPrompt(params);
   if (style.id === "ifyou") return ifYouPrompt(params);
+  if (style.id === "inkstage") return inkStagePrompt(params);
   if (style.id === "flatscience") return flatSciencePrompt(params);
   if (style.id === "atlastoons") return atlasPrompt(params);
   if (style.id === "kutzergast") return kutzergastPrompt(params);
@@ -162,6 +164,7 @@ async function writeStoryboard(params, task, onStage) {
   if (params.theme === "stickstory") return writeStickBoard(params, task, onStage);
   if (params.theme === "whatif") return writeWhatIf(params, task, onStage);
   if (params.theme === "ifyou") return writeIfYou(params, task, onStage);
+  if (params.theme === "inkstage") return writeInkStage(params, task, onStage);
   if (params.theme === "flatscience") return writeFlatScience(params, task, onStage);
   if (params.theme === "atlastoons") return writeAtlasToons(params, task, onStage);
   if (params.theme === "kutzergast") return writeKutzergast(params, task, onStage);
@@ -371,7 +374,7 @@ export async function polish(task, params, { text, code, prev = null, extraNotes
   keep(job);
   for (let round = 1; !archived && round <= MAX_FIXES; round++) {
     // Studio builds these scenes from a validated storyboard; a code edit cannot improve them.
-    if (isCoachStyle(params.theme) || params.theme === "stickstory" || params.theme === "whatif" || params.theme === "ifyou" || params.theme === "flatscience" || params.theme === "kutzergast" || params.theme === "atlastoons" || params.theme === "tinycinema" || ["toontales", "lifearc"].includes(params.theme) || params.theme === "chronicle" || isGainScan(params.theme)) break;
+    if (isCoachStyle(params.theme) || params.theme === "stickstory" || params.theme === "whatif" || params.theme === "ifyou" || params.theme === "inkstage" || params.theme === "flatscience" || params.theme === "kutzergast" || params.theme === "atlastoons" || params.theme === "tinycinema" || ["toontales", "lifearc"].includes(params.theme) || params.theme === "chronicle" || isGainScan(params.theme)) break;
     // Translated editions keep the source design. Style suggestions remain visible
     // for review; only an actual render error can trigger a localized code repair.
     if (params.outputLanguage && job.status === "done") break;

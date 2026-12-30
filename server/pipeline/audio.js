@@ -29,7 +29,7 @@ export async function audioStage(ctx) {
   // A beat reel's closing line is lifted to the loudness of the soundtrack around it (−16 LUFS, about 8 dB over the
   // ducked music), so the CTA is not buried and the reel does not drop in level on its end card.
   // A Deep Dive film is mastered to its skill's target (about −15 LUFS), so its voice is levelled the same way.
-  const lift = (beat || P.kutzergast || P.theme === "atlastoons" || P.tinyCinema || P.theme === "flatscience" || P.toonTales) && !P.muteVoice ? `,loudnorm=I=${P.kutzergast ? -14.3 : -16}:TP=-1.5:LRA=11,aresample=48000` : "";
+  const lift = (beat || P.kutzergast || P.theme === "atlastoons" || P.tinyCinema || P.theme === "flatscience" || P.toonTales || P.inkStage) && !P.muteVoice ? `,loudnorm=I=${P.kutzergast ? -14.3 : -16}:TP=-1.5:LRA=11,aresample=48000` : "";
   const directed = P.whatIf?.assets?.production === "ensemble";
   const stereo = directed ? "aformat=channel_layouts=stereo," : "";
   let filter = `[0:a]asetpts=PTS-STARTPTS${lift},${stereo}adelay=${delayMs}:all=1${P.muteVoice ? ",volume=0" : ""},apad[v]`;
@@ -59,7 +59,7 @@ export async function audioStage(ctx) {
   }
   let mapA = "[v]";
   if (mixIn.length > 1) {
-    filter += `;${mixIn.join("")}amix=inputs=${mixIn.length}:duration=first:normalize=0,alimiter=limit=${P.kutzergast || P.theme === "atlastoons" || P.tinyCinema || P.toonTales ? 0.84 : 0.97}:level=false${directed?":latency=true":""}[a]`;
+    filter += `;${mixIn.join("")}amix=inputs=${mixIn.length}:duration=first:normalize=0,alimiter=limit=${P.kutzergast || P.theme === "atlastoons" || P.tinyCinema || P.toonTales || P.inkStage ? 0.84 : 0.97}:level=false${directed?":latency=true":""}[a]`;
     mapA = "[a]";
   }
   // схема смешивания бывает длинной (сотня звуков) — передаём файлом

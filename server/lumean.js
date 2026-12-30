@@ -115,7 +115,7 @@ export async function createLumeanTemplate(voiceId, name, settings = {}, title =
     name: title || `Студия · ${String(name || voiceId).slice(0, 60)}`,
     config: {
       tts_settings: {
-        mode: "mode_v1", model_id: "eleven_multilingual_v2", voice_id: voiceId, advanced_voice_settings: true,
+        mode: "mode_v1", model_id: settings.model ?? "eleven_multilingual_v2", voice_id: voiceId, advanced_voice_settings: true,
         voice_settings: { stability: settings.stability ?? 0.5, similarity_boost: 0.75, use_speaker_boost: true, speed: settings.speed ?? 1.0 },
       },
     },

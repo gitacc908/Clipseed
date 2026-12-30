@@ -1,6 +1,7 @@
 import { cueOffset } from "../shared/whatif.ts";
 import { whatIfCode } from "./board/whatif.js";
 import { ifYouCode } from "./board/ifyou.js";
+import { inkStageCode } from "./board/inkstage.js";
 import { tinycinemaCode } from "./board/tinycinema.js";
 import { quotes } from "../shared/toontales.ts";
 import { toontalesCode } from "./board/toontales.js";
@@ -70,7 +71,7 @@ function anchorPlan(source) {
 // The translator never rewrites the board. One shared spoken position can drive
 // several actors and cuts. Keep those references linked in the new recording.
 function hybridPlan(source, localize = false) {
-  if(!["whatif","ifyou","kutzergast","atlastoons","tinycinema","toontales","lifearc"].includes(source.theme))return;
+  if(!["whatif","ifyou","inkstage","kutzergast","atlastoons","tinycinema","toontales","lifearc"].includes(source.theme))return;
   const shots=inspectScene(source.code,source.theme).shots;
   if(source.theme==="whatif"&&shots[0]?.version!==2)return;
   const toon = ["toontales","lifearc"].includes(source.theme);
@@ -104,7 +105,8 @@ function hybridPlan(source, localize = false) {
     if(source.theme==="kutzergast"||source.theme==="atlastoons"||source.theme==="tinycinema"||toon)shot.cues.forEach((c,k)=>add(shot.cues,k,c.id));
     if(!toon)for(const v of shot.views??[]){
       add(v,"cue",(v.angle??v.screen?.kind??v.frame??"wide")+" cut");
-      if(source.theme==="ifyou")for(const a of v.cast??[])for(const c of a.then??[])add(c,"cue",a.who+" "+(c.pose??c.emotion??"change"));
+      if(source.theme==="ifyou"||source.theme==="inkstage")for(const a of v.cast??[])for(const c of a.then??[])add(c,"cue",a.who+" "+(c.pose??c.emotion??"change"));
+      for(const c of v.lights??[])add(c,"cue","light "+c.to);
     }
     return [...points].sort(([a],[b])=>a-b).map(([,v])=>v);
   });
@@ -152,7 +154,7 @@ function localizeHybrid(source,plan,data) {
     });
     return row.text.trim();
   }).join("\n\n");
-  const result={...source,text,code:({ifyou:ifYouCode,kutzergast:kutzergastCode,atlastoons:atlasCode,tinycinema:tinycinemaCode,toontales:toontalesCode,lifearc:toontalesCode}[source.theme]??whatIfCode)(plan.shots)};
+  const result={...source,text,code:({ifyou:ifYouCode,inkstage:inkStageCode,kutzergast:kutzergastCode,atlastoons:atlasCode,tinycinema:tinycinemaCode,toontales:toontalesCode,lifearc:toontalesCode}[source.theme]??whatIfCode)(plan.shots)};
   normalize(result);
   return result;
 }
@@ -238,6 +240,7 @@ function sceneResources(code, theme) {
     isGainScan(theme) ? ["kind", "view", "clip", "dose"] :
     theme === "whatif" ? ["place", "action", "angle", "emotion", "art"] :
     theme === "ifyou" ? ["place", "who", "pose", "item", "art", "set"] :
+    theme === "inkstage" ? ["place", "who", "pose", "item", "kind", "tone", "score", "species", "motion", "color"] :
     theme === "flatscience" ? ["view", "sound", "count"] :
     ["toontales", "lifearc"].includes(theme) ? ["effects", "film", "set", "says", "acts", "views", "cast", "props", "look", "score", "time", "weather", "hush", "pause", "gag"] :
     theme === "tinycinema" ? ["draw", "world", "bed", "hush", "cue", "label", "place"] :
@@ -250,7 +253,7 @@ function sceneResources(code, theme) {
       const key = node.name.getText(source).replace(/["']/g, "");
       if (fixedStrings.includes(key)) resources.add(key + "=" + node.initializer.text);
     }
-    if ((["stickstory","chronicle","whatif","ifyou","kutzergast","atlastoons","tinycinema","toontales","lifearc","flatscience",...Object.keys(BOARDS)].includes(theme) || isGainScan(theme)) && ts.isVariableDeclaration(node) && node.name.getText(source) === "shots" && node.initializer && ts.isArrayLiteralExpression(node.initializer)) {
+    if ((["stickstory","chronicle","whatif","ifyou","inkstage","kutzergast","atlastoons","tinycinema","toontales","lifearc","flatscience",...Object.keys(BOARDS)].includes(theme) || isGainScan(theme)) && ts.isVariableDeclaration(node) && node.name.getText(source) === "shots" && node.initializer && ts.isArrayLiteralExpression(node.initializer)) {
       node.initializer.elements.forEach((shot, i) => {
         if (!ts.isObjectLiteralExpression(shot)) return;
         for (const prop of shot.properties) {

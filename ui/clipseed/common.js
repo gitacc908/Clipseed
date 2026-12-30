@@ -119,6 +119,7 @@ export const styleNames = {
   flatscience: 'Flat Science',
   whatif: 'What If',
   ifyou: 'If You Were',
+  inkstage: 'Ink Stage',
   atlastoons: 'Atlas Toons',
   kutzergast: 'Deep Dive',
   tinycinema: 'Tiny Cinema',

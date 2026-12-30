@@ -322,7 +322,7 @@ function chooseStyle(style) {
   const levels = options.defaultMusicLevelByTheme || {};
   if (previous !== style && Number(draft.musicLevel) === (levels[previous] ?? 12)) draft.musicLevel = levels[style] ?? 12;
   if (previous !== style) styleVoice(previous);
-  if (['flatscience', 'lifearc'].includes(style) && previous !== style && draft.quality === '720') draft.quality = '1080';
+  if (['flatscience', 'lifearc', 'inkstage'].includes(style) && previous !== style && draft.quality === '720') draft.quality = '1080';
   if (form === 'long' || style === 'flatscience') {
     const { defaultSeconds, minSeconds = 3 } = catalogStyle(style);
     if (draft.durationMode === 'auto') draft.durationSeconds = defaultSeconds;
